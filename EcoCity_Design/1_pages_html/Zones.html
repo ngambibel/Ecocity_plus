@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoCity · Zones</title>
+<link rel="stylesheet" href="assets/eco.css">
+<style>@font-face{font-family:'Sora';src:url(assets/sora-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'Inter';src:url(assets/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-500-normal.woff2) format('woff2');font-weight:500}</style>
+
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</head>
+<body>
+
+<div class="app">
+<aside class="side">
+<div class="brand"><img src="assets/emblem.png" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
+<nav class="navg"><span>Pilotage</span>
+<a class="nav" href="TableauDeBord.html"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+<a class="nav" href="Rentabilite.html"><i class="ic i-chart"></i>Rentabilité</a></nav>
+<nav class="navg"><span>Opérations</span>
+<a class="nav" href="Tournees.html"><i class="ic i-route"></i>Tournées<em>3</em></a>
+<a class="nav" href="Decisions.html"><i class="ic i-scale"></i>Décisions<em class="hot">7</em></a>
+<a class="nav" href="Reclamations.html"><i class="ic i-msg"></i>Réclamations<em class="hot">4</em></a></nav>
+<nav class="navg"><span>Clients</span>
+<a class="nav" href="Clients.html"><i class="ic i-users"></i>Clients<em>1 284</em></a>
+<a class="nav" href="Absences.html"><i class="ic i-calx"></i>Absences<em>18</em></a>
+<a class="nav" href="Relances.html"><i class="ic i-bellr"></i>Relances<em class="hot">23</em></a></nav>
+<nav class="navg"><span>Référentiel</span>
+<a class="nav on" href="Zones.html"><i class="ic i-map"></i>Zones<em>9</em></a>
+<a class="nav" href="JoursFeries.html"><i class="ic i-cal"></i>Jours fériés</a>
+<a class="nav" href="Tarification.html"><i class="ic i-tag"></i>Tarification<em class="hot">3</em></a>
+<a class="nav" href="QrCodes.html"><i class="ic i-qr"></i>QR codes</a></nav>
+<nav class="navg"><span>Finance &amp; flotte</span>
+<a class="nav" href="Paiements.html"><i class="ic i-wallet"></i>Paiements</a>
+<a class="nav" href="Flotte.html"><i class="ic i-trike"></i>Flotte<em class="hot">1</em></a></nav>
+<nav class="navg"><span>Système</span>
+<a class="nav" href="Utilisateurs.html"><i class="ic i-shield"></i>Utilisateurs</a>
+<a class="nav" href="Notifications.html"><i class="ic i-send"></i>Notifications</a>
+<a class="nav" href="Rapports.html"><i class="ic i-file"></i>Rapports</a>
+<a class="nav" href="Audit.html"><i class="ic i-hist"></i>Journal d’audit</a>
+<a class="nav" href="Parametres.html"><i class="ic i-gear"></i>Paramètres</a></nav>
+<div class="me"><span class="av sm">SL</span><div class="grow"><b>Stéphane L.</b><small>Administrateur</small></div><a class="ibtn" href="Connexion.html" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+</aside>
+
+<main class="main">
+<header class="top">
+<div class="crumb"><span>Référentiel</span><i class="ic i-chev"></i><b>Zones</b></div>
+<label class="search"><i class="ic i-search"></i><input placeholder="Rechercher une zone, un quartier…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+<a class="ibtn" href="#" aria-label="Notifications"><i class="ic i-bell"></i><i></i></a>
+<span class="av">SL</span>
+</header>
+
+<div class="content">
+<div class="phead rise">
+<div><div class="eyebrow">9 zones actives · 3 tricycles · 1 en préparation</div><h1>Zones de collecte</h1><p>Une zone = une journée de travail d’un tricycle. Chaque zone porte un binôme de jours, un tricycle principal et un prix plancher. Aucun chevauchement entre zones actives.</p></div>
+<div class="acts"><a class="btn" href="#"><i class="ic i-down"></i>GeoJSON</a><a class="btn pri" href="#"><i class="ic i-pen"></i>Dessiner une zone</a></div>
+</div>
+
+<div class="g c12" style="align-items:start">
+<div class="s8 map rise" style="min-height:480px">
+<svg viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" font-family="Sora, sans-serif">
+<polygon points="12,12 462,12 442,292 12,310" fill="#F26A1B" fill-opacity=".14" stroke="#FF8A3D" stroke-opacity=".7" stroke-width="1.5"></polygon>
+<polygon points="478,12 930,12 910,272 458,292" fill="#F26A1B" fill-opacity=".2" stroke="#FF8A3D" stroke-opacity=".7" stroke-width="1.5"></polygon>
+<polygon points="950,12 1388,12 1388,320 928,272" fill="#F26A1B" fill-opacity=".1" stroke="#FF8A3D" stroke-opacity=".7" stroke-width="1.5"></polygon>
+<polygon points="12,328 442,308 470,592 12,610" fill="#38D6FF" fill-opacity=".14" stroke="#38D6FF" stroke-opacity=".6" stroke-width="1.5"></polygon>
+<polygon points="458,308 912,288 950,582 488,592" fill="#38D6FF" fill-opacity=".2" stroke="#38D6FF" stroke-opacity=".6" stroke-width="1.5"></polygon>
+<polygon points="930,290 1388,338 1388,610 968,582" fill="#38D6FF" fill-opacity=".1" stroke="#38D6FF" stroke-opacity=".6" stroke-width="1.5"></polygon>
+<polygon points="12,628 470,608 492,888 12,888" fill="#34E0A1" fill-opacity=".22" stroke="#34E0A1" stroke-width="2.5" stroke-dasharray="10 6" class="flow"></polygon>
+<polygon points="488,608 950,598 970,888 508,888" fill="#FF5C7A" fill-opacity=".12" stroke="#FF5C7A" stroke-opacity=".7" stroke-width="1.5"></polygon>
+<polygon points="968,598 1388,628 1388,888 988,888" fill="#34E0A1" fill-opacity=".1" stroke="#34E0A1" stroke-opacity=".6" stroke-width="1.5"></polygon>
+<rect x="4" y="620" width="16" height="16" rx="4" fill="#0B090C" stroke="#34E0A1" stroke-width="2.5"></rect><rect x="462" y="600" width="16" height="16" rx="4" fill="#0B090C" stroke="#34E0A1" stroke-width="2.5"></rect><rect x="484" y="880" width="16" height="16" rx="4" fill="#0B090C" stroke="#34E0A1" stroke-width="2.5"></rect><rect x="4" y="880" width="16" height="16" rx="4" fill="#0B090C" stroke="#34E0A1" stroke-width="2.5"></rect><circle cx="241" cy="618" r="6" fill="#34E0A1" fill-opacity=".5"></circle><circle cx="481" cy="748" r="6" fill="#34E0A1" fill-opacity=".5"></circle>
+<text x="210" y="160" fill="#FFB547" font-size="30" font-weight="600">Z1</text><text x="210" y="190" fill="#F7F0EA" fill-opacity=".7" font-size="15">Bonapriso</text>
+<text x="660" y="140" fill="#FFB547" font-size="30" font-weight="600">Z2</text><text x="660" y="170" fill="#F7F0EA" fill-opacity=".7" font-size="15">Akwa</text>
+<text x="1130" y="160" fill="#FFB547" font-size="30" font-weight="600">Z3</text><text x="1130" y="190" fill="#F7F0EA" fill-opacity=".7" font-size="15">Bali – Bonanjo</text>
+<text x="200" y="460" fill="#38D6FF" font-size="30" font-weight="600">Z4</text><text x="200" y="490" fill="#F7F0EA" fill-opacity=".7" font-size="15">Makepe</text>
+<text x="660" y="440" fill="#38D6FF" font-size="30" font-weight="600">Z5</text><text x="660" y="470" fill="#F7F0EA" fill-opacity=".7" font-size="15">Bonamoussadi</text>
+<text x="1130" y="460" fill="#38D6FF" font-size="30" font-weight="600">Z6</text><text x="1130" y="490" fill="#F7F0EA" fill-opacity=".7" font-size="15">Kotto – Logpom</text>
+<text x="210" y="760" fill="#34E0A1" font-size="34" font-weight="700">Z7</text><text x="210" y="792" fill="#F7F0EA" font-size="16">Deïdo · sélectionnée</text>
+<text x="700" y="750" fill="#FF5C7A" font-size="30" font-weight="600">Z8</text><text x="700" y="780" fill="#F7F0EA" fill-opacity=".7" font-size="15">Bepanda · marge &lt; 0</text>
+<text x="1150" y="750" fill="#34E0A1" font-size="30" font-weight="600">Z9</text><text x="1150" y="780" fill="#F7F0EA" fill-opacity=".7" font-size="15">Ndokoti</text>
+</svg>
+<div class="ov glass col" style="top:16px;left:16px;gap:6px;padding:8px">
+<a class="ibtn" href="#" aria-label="Dessiner un polygone" style="width:36px;height:36px;background:var(--grad);color:#1A0A03;border:0"><i class="ic i-pen" style="width:16px;height:16px"></i></a>
+<a class="ibtn" href="#" aria-label="Modifier les sommets" style="width:36px;height:36px"><i class="ic i-edit" style="width:16px;height:16px"></i></a>
+<a class="ibtn" href="#" aria-label="Scinder une zone" style="width:36px;height:36px"><i class="ic i-layers" style="width:16px;height:16px"></i></a>
+<a class="ibtn" href="#" aria-label="Supprimer" style="width:36px;height:36px"><i class="ic i-trash" style="width:16px;height:16px"></i></a>
+</div>
+<div class="ov glass" style="right:16px;top:16px;display:flex;flex-direction:column;gap:8px;font-size:12px"><span class="row"><span class="sd" style="background:var(--or2)"></span>T1 · Z1 Z2 Z3</span><span class="row"><span class="sd" style="background:var(--cy)"></span>T2 · Z4 Z5 Z6</span><span class="row"><span class="sd" style="background:var(--mint)"></span>T3 · Z7 Z8 Z9</span><span class="row"><span class="sd" style="background:var(--rose)"></span>Marge négative</span></div>
+<div class="ov glass row mono" style="left:16px;bottom:16px;font-size:11.5px;gap:14px"><span>Superficie Z7 : 2,8 km²</span><span class="tmint">✓ aucun chevauchement</span></div>
+</div>
+
+<div class="s4 card glow rise col" style="gap:14px">
+<div class="row sp"><div class="row"><span class="tile mint"><i class="ic i-map"></i></span><div><h3>Z7 · Deïdo</h3><small class="t3">créée le 3 mars 2026 · historisée</small></div></div><span class="chip ok">Active</span></div>
+<div class="g c2" style="gap:10px"><div class="fld"><label>Code</label><div class="inp"><input value="Z7" aria-label="Code"></div></div><div class="fld"><label>Nom</label><div class="inp"><input value="Deïdo" aria-label="Nom"></div></div></div>
+<div class="fld"><label>Jours de collecte (binôme espacé de 3 à 4 jours)</label>
+<div class="seg" style="width:100%;justify-content:space-between"><button class="on">L</button><button>M</button><button>M</button><button class="on">J</button><button>V</button><button>S</button><button>D</button></div></div>
+<div class="g c2" style="gap:10px"><div class="fld"><label>Tricycle principal</label><div class="inp"><i class="ic i-trike"></i><select aria-label="Tricycle"><option>T3 · LT 5107 A</option></select></div></div><div class="fld"><label>Capacité cible</label><div class="inp"><input value="140" aria-label="Capacité"><span class="t3" style="font-size:12px">arrêts</span></div></div></div>
+<div class="fld"><label>Prix plancher mensuel</label><div class="inp"><input value="3 500" aria-label="Prix plancher" class="num"><span class="t3" style="font-size:12px">FCFA</span></div><span class="hint">Tout tarif négocié en dessous part en validation chez l’administrateur.</span></div>
+<dl class="kv" style="padding:14px;border-radius:12px;background:var(--bg2)"><dt>Clients actifs</dt><dd class="num">133 / 140</dd><dt>Remplissage</dt><dd><div class="bar mint" style="width:120px;margin-left:auto"><i style="width:95%"></i></div></dd><dt>Densité</dt><dd class="num">10,4 clients / km</dd></dl>
+<div class="alert cy" style="padding:12px"><i class="ic i-refresh tcy"></i><small class="t2">Changer les jours régénère les collectes futures non effectuées (fériés et absences conservés) et prévient les 133 clients.</small></div>
+<div class="row" style="gap:10px"><a class="btn ghost grow" href="#" style="justify-content:center">Annuler</a><a class="btn pri grow" href="#" style="justify-content:center">Enregistrer</a></div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>

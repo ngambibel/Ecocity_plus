@@ -1,0 +1,15 @@
+# Reverse-proxy de production : HTTPS automatique, compression, fichiers statiques.
+# En dev, on attaque directement le service `web`. Ce fichier sert la prod/préprod.
+
+{$SITE_ADDRESS:localhost} {
+	encode gzip zstd
+
+	# Fichiers statiques servis par WhiteNoise côté Django (simple au départ).
+	reverse_proxy web:8000
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+	}
+}

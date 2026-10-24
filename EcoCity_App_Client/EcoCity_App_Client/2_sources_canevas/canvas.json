@@ -1,0 +1,24 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-10-22T12:50:00Z"},"title":"EcoCity – App client","launch":{"view":"canvas"},"pages":[],"designSystems":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1440,"h":1890,"title":"00 · Inventaire app client & parcours","expand":"fill"},
+"LienPaiement.dc.html":{"x":0,"y":2600,"w":390,"h":1800,"title":"01 · Lien de paiement (SMS, sans app)","expand":"fill"},
+"Connexion.dc.html":{"x":470,"y":2600,"w":390,"h":911,"title":"02 · Connexion","expand":"fill"},
+"Accueil.dc.html":{"x":940,"y":2600,"w":390,"h":1324,"title":"03 · Accueil · mes domiciles","expand":"fill"},
+"Programme.dc.html":{"x":1410,"y":2600,"w":390,"h":1219,"title":"04 · Programme de collecte","expand":"fill"},
+"Activite.dc.html":{"x":1880,"y":2600,"w":390,"h":1285,"title":"05 · Activité & notifications","expand":"fill"},
+"Renouveler.dc.html":{"x":0,"y":5000,"w":390,"h":1462,"title":"06 · Renouveler","expand":"fill"},
+"Scanner.dc.html":{"x":470,"y":5000,"w":390,"h":1148,"title":"07 · Scanner pour renouveler","expand":"fill"},
+"PaiementAttente.dc.html":{"x":940,"y":5000,"w":390,"h":992,"title":"08 · Paiement en cours","expand":"fill"},
+"PaiementConfirme.dc.html":{"x":1410,"y":5000,"w":390,"h":1111,"title":"09 · Paiement confirmé & reçu","expand":"fill"},
+"Paiements.dc.html":{"x":1880,"y":5000,"w":390,"h":1363,"title":"10 · Paiements & reçus","expand":"fill"},
+"Passage.dc.html":{"x":0,"y":7100,"w":390,"h":1454,"title":"11 · Détail d'un passage & contestation","expand":"fill"},
+"Signaler.dc.html":{"x":470,"y":7100,"w":390,"h":1642,"title":"12 · Signaler un problème ou une absence","expand":"fill"},
+"Profil.dc.html":{"x":940,"y":7100,"w":390,"h":1435,"title":"13 · Profil & réglages","expand":"fill"}
+},
+"order":["Main.dc.html","LienPaiement.dc.html","Connexion.dc.html","Accueil.dc.html","Programme.dc.html","Activite.dc.html","Renouveler.dc.html","Scanner.dc.html","PaiementAttente.dc.html","PaiementConfirme.dc.html","Paiements.dc.html","Passage.dc.html","Signaler.dc.html","Profil.dc.html"],
+"notes":{
+"t0":{"kind":"title1","x":0,"y":-300,"text":"EcoCity · App client (Capacitor)","maxW":2270},
+"t1":{"kind":"title1","x":0,"y":2300,"text":"Accès & suivi","maxW":2270},
+"t2":{"kind":"title1","x":0,"y":4700,"text":"Renouveler & payer","maxW":2270},
+"t3":{"kind":"title1","x":0,"y":6800,"text":"Passages, signalements & compte","maxW":2270}
+}}

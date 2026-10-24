@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Tournées</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/468c4dca2b1ca5f471fa0aafdddfdc16">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="app">
+<aside class="side">
+<div class="brand"><img src="/_blob/1ad19281351f350207d066ef430b3ebd" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
+<nav class="navg"><span>Pilotage</span>
+<a class="nav" href="TableauDeBord.dc.html"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+<a class="nav" href="Rentabilite.dc.html"><i class="ic i-chart"></i>Rentabilité</a></nav>
+<nav class="navg"><span>Opérations</span>
+<a class="nav on" href="Tournees.dc.html"><i class="ic i-route"></i>Tournées<em>3</em></a>
+<a class="nav" href="Decisions.dc.html"><i class="ic i-scale"></i>Décisions<em class="hot">7</em></a>
+<a class="nav" href="Reclamations.dc.html"><i class="ic i-msg"></i>Réclamations<em class="hot">4</em></a></nav>
+<nav class="navg"><span>Clients</span>
+<a class="nav" href="Clients.dc.html"><i class="ic i-users"></i>Clients<em>1 284</em></a>
+<a class="nav" href="Absences.dc.html"><i class="ic i-calx"></i>Absences<em>18</em></a>
+<a class="nav" href="Relances.dc.html"><i class="ic i-bellr"></i>Relances<em class="hot">23</em></a></nav>
+<nav class="navg"><span>Référentiel</span>
+<a class="nav" href="Zones.dc.html"><i class="ic i-map"></i>Zones<em>9</em></a>
+<a class="nav" href="JoursFeries.dc.html"><i class="ic i-cal"></i>Jours fériés</a>
+<a class="nav" href="Tarification.dc.html"><i class="ic i-tag"></i>Tarification<em class="hot">3</em></a>
+<a class="nav" href="QrCodes.dc.html"><i class="ic i-qr"></i>QR codes</a></nav>
+<nav class="navg"><span>Finance &amp; flotte</span>
+<a class="nav" href="Paiements.dc.html"><i class="ic i-wallet"></i>Paiements</a>
+<a class="nav" href="Flotte.dc.html"><i class="ic i-trike"></i>Flotte<em class="hot">1</em></a></nav>
+<nav class="navg"><span>Système</span>
+<a class="nav" href="Utilisateurs.dc.html"><i class="ic i-shield"></i>Utilisateurs</a>
+<a class="nav" href="Notifications.dc.html"><i class="ic i-send"></i>Notifications</a>
+<a class="nav" href="Rapports.dc.html"><i class="ic i-file"></i>Rapports</a>
+<a class="nav" href="Audit.dc.html"><i class="ic i-hist"></i>Journal d’audit</a>
+<a class="nav" href="Parametres.dc.html"><i class="ic i-gear"></i>Paramètres</a></nav>
+<div class="me"><span class="av sm">SL</span><div class="grow"><b>Stéphane L.</b><small>Administrateur</small></div><a class="ibtn" href="Connexion.dc.html" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+</aside>
+
+<main class="main">
+<header class="top">
+<div class="crumb"><span>Opérations</span><i class="ic i-chev"></i><b>Tournées &amp; planning</b></div>
+<label class="search"><i class="ic i-search"></i><input placeholder="Rechercher une tournée, un collecteur…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+<a class="ibtn" href="#" aria-label="Notifications"><i class="ic i-bell"></i><i></i></a>
+<span class="av">SL</span>
+</header>
+
+<div class="content">
+<div class="phead rise">
+<div><div class="eyebrow">Semaine 43 · 19 → 25 octobre 2026</div><h1>Planning des tournées</h1><p>Un tricycle couvre 3 zones, 6 jours sur 7. Le dimanche sert aux rattrapages et à la maintenance. Ordre de passage recalculé chaque soir à 20:00.</p></div>
+<div class="acts"><nav class="tabs"><a href="#">Jour</a><a class="on" href="#">Semaine</a><a href="#">Liste</a></nav><a class="ibtn" href="#" aria-label="Semaine précédente"><i class="ic i-chev" style="transform:rotate(180deg)"></i></a><a class="ibtn" href="#" aria-label="Semaine suivante"><i class="ic i-chev"></i></a><a class="btn pri" href="#"><i class="ic i-plus"></i>Tournée de dimanche</a></div>
+</div>
+
+<div class="card tight rise">
+<div class="tw"><div style="min-width:1040px;display:grid;grid-template-columns:150px repeat(7,minmax(0,1fr));">
+<div style="padding:14px 16px;border-bottom:1px solid var(--line)"></div>
+<div class="mono t3" style="padding:14px 12px;font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line)">LUN 19</div>
+<div class="mono t3" style="padding:14px 12px;font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line)">MAR 20</div>
+<div class="mono t3" style="padding:14px 12px;font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line)">MER 21</div>
+<div class="mono" style="padding:14px 12px;font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line);color:var(--or2);background:rgba(242,106,27,.07)">JEU 22 · AUJ.</div>
+<div class="mono t3" style="padding:14px 12px;font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line)">VEN 23</div>
+<div class="mono t3" style="padding:14px 12px;font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line)">SAM 24</div>
+<div class="mono t3" style="padding:14px 12px;font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line)">DIM 25</div>
+
+<div style="padding:14px 16px;border-bottom:1px solid var(--line)"><b>T1</b><div class="t3" style="font-size:11.5px">Paul M. · cap. 130</div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.18)"><b style="font-size:12.5px">Z1 Bonapriso</b><div class="row sp" style="margin-top:6px"><small class="num t2">128/130</small><small class="tmint">99 %</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.18)"><b style="font-size:12.5px">Z2 Akwa</b><div class="row sp" style="margin-top:6px"><small class="num t2">138/140</small><small class="tmint">99 %</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.18)"><b style="font-size:12.5px">Z3 Bali–Bonanjo</b><div class="row sp" style="margin-top:6px"><small class="num t2">116/116</small><small class="tmint">100 %</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line);background:rgba(242,106,27,.05)"><a href="TourneeLive.dc.html" style="display:block;padding:10px;border-radius:12px;background:rgba(56,214,255,.08);border:1px solid rgba(56,214,255,.3);color:var(--tx)"><div class="row sp"><b style="font-size:12.5px">Z1 Bonapriso</b><span class="pd" style="background:var(--cy)"></span></div><div class="bar cy thin" style="margin-top:8px"><i style="width:64%"></i></div><small class="num t2">84/131 · voyage 2</small></a></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(242,106,27,.08);border:1px dashed rgba(255,138,61,.5)"><div class="row sp"><b style="font-size:12.5px">Z2 Akwa</b><i class="ic i-warn tor" style="width:14px;height:14px"></i></div><div style="margin-top:6px"><small class="num tor">142 / 130 · 2 voyages</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)"><b style="font-size:12.5px">Z3 Bali–Bonanjo</b><div style="margin-top:6px"><small class="num t3">118 planifiées</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(169,139,255,.08);border:1px solid rgba(169,139,255,.25)"><b style="font-size:12.5px">Rattrapages</b><div style="margin-top:6px"><small class="num" style="color:var(--vio)">14 arrêts · Z1 Z2</small></div></div></div>
+
+<div style="padding:14px 16px;border-bottom:1px solid var(--line)"><b>T2</b><div class="t3" style="font-size:11.5px">Junior E. · cap. 160</div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.18)"><b style="font-size:12.5px">Z4 Makepe</b><div class="row sp" style="margin-top:6px"><small class="num t2">147/148</small><small class="tmint">99 %</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.18)"><b style="font-size:12.5px">Z5 Bonamoussadi</b><div class="row sp" style="margin-top:6px"><small class="num t2">153/155</small><small class="tmint">99 %</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(255,181,71,.07);border:1px solid rgba(255,181,71,.22)"><b style="font-size:12.5px">Z6 Kotto–Logpom</b><div class="row sp" style="margin-top:6px"><small class="num t2">118/124</small><small class="tamb">95 %</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line);background:rgba(242,106,27,.05)"><a href="TourneeLive.dc.html" style="display:block;padding:10px;border-radius:12px;background:rgba(56,214,255,.08);border:1px solid rgba(56,214,255,.3);color:var(--tx)"><div class="row sp"><b style="font-size:12.5px">Z4 Makepe</b><span class="pd" style="background:var(--cy)"></span></div><div class="bar cy thin" style="margin-top:8px"><i style="width:76%"></i></div><small class="num t2">112/148 · voyage 2</small></a></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)"><b style="font-size:12.5px">Z5 Bonamoussadi</b><div style="margin-top:6px"><small class="num t3">156 planifiées</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)"><b style="font-size:12.5px">Z6 Kotto–Logpom</b><div style="margin-top:6px"><small class="num t3">124 planifiées</small></div></div></div>
+<div style="padding:8px;border-bottom:1px solid var(--line)"><div style="padding:10px;border-radius:12px;background:rgba(255,181,71,.07);border:1px solid rgba(255,181,71,.22)"><div class="row" style="gap:6px"><i class="ic i-wrench tamb" style="width:13px;height:13px"></i><b style="font-size:12.5px">Maintenance</b></div><div style="margin-top:6px"><small class="tamb">Vidange · 08:00</small></div></div></div>
+
+<div style="padding:14px 16px"><b>T3</b><div class="t3" style="font-size:11.5px">Hervé K. · cap. 140</div></div>
+<div style="padding:8px"><div style="padding:10px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.18)"><b style="font-size:12.5px">Z7 Deïdo</b><div class="row sp" style="margin-top:6px"><small class="num t2">131/133</small><small class="tmint">98 %</small></div></div></div>
+<div style="padding:8px"><div style="padding:10px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.18)"><b style="font-size:12.5px">Z8 Bepanda</b><div class="row sp" style="margin-top:6px"><small class="num t2">38/38</small><small class="tmint">100 %</small></div></div></div>
+<div style="padding:8px"><div style="padding:10px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.18)"><b style="font-size:12.5px">Z9 Ndokoti</b><div class="row sp" style="margin-top:6px"><small class="num t2">93/94</small><small class="tmint">99 %</small></div></div></div>
+<div style="padding:8px;background:rgba(242,106,27,.05)"><div style="padding:10px;border-radius:12px;background:rgba(255,92,122,.09);border:1px solid rgba(255,92,122,.4);box-shadow:0 0 0 4px rgba(255,92,122,.06)"><div class="row sp"><b style="font-size:12.5px">Z7 Deïdo</b><span class="pd rose"></span></div><div class="bar rose thin" style="margin-top:8px"><i style="width:54%"></i></div><small class="num trose">Panne · 61 restants</small></div></div>
+<div style="padding:8px"><div style="padding:10px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)"><b style="font-size:12.5px">Z8 Bepanda</b><div style="margin-top:6px"><small class="num t3">38 planifiées</small></div></div></div>
+<div style="padding:8px"><div style="padding:10px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)"><b style="font-size:12.5px">Z9 Ndokoti</b><div style="margin-top:6px"><small class="num t3">94 planifiées</small></div></div></div>
+<div style="padding:8px"><div class="ph" style="height:62px">Libre</div></div>
+</div></div>
+<div class="legend" style="padding:14px 20px;border-top:1px solid var(--line)"><span><span class="sd" style="background:var(--mint)"></span>Clôturée ≥ 98 %</span><span><span class="sd" style="background:var(--amber)"></span>Clôturée &lt; 98 %</span><span><span class="sd" style="background:var(--cy)"></span>En cours</span><span><span class="sd" style="background:var(--or)"></span>Alerte capacité</span><span><span class="sd" style="background:var(--rose)"></span>Panne</span><span><span class="sd" style="background:var(--vio)"></span>Rattrapages</span></div>
+</div>
+
+<div class="g c12">
+<div class="card s7 rise"><div class="hd"><div><h3>Tournées d’aujourd’hui</h3><small>ordre calculé hier à 20:00 · plus proche voisin depuis le dépôt</small></div><span class="chip mute nd">3 tournées · 412 arrêts</span></div>
+<div class="tw"><table class="tb" style="min-width:620px">
+<thead><tr><th>Tournée</th><th>Collecteur</th><th>Prise de service</th><th class="r">Km</th><th class="r">Voyages</th><th>Statut</th></tr></thead>
+<tbody>
+<tr><td><a href="TourneeLive.dc.html"><b>Z1 · T1</b></a></td><td><div class="who"><span class="av sm">PM</span><b>Paul M.</b></div></td><td class="num t2">06:34</td><td class="r num">23,4</td><td class="r num">1</td><td><span class="chip info">En tournée</span></td></tr>
+<tr><td><a href="TourneeLive.dc.html"><b>Z4 · T2</b></a></td><td><div class="who"><span class="av sm cy">JE</span><b>Junior E.</b></div></td><td class="num t2">06:28</td><td class="r num">27,1</td><td class="r num">1</td><td><span class="chip info">En tournée</span></td></tr>
+<tr class="sel"><td><a href="TourneeLive.dc.html"><b>Z7 · T3</b></a></td><td><div class="who"><span class="av sm mint">HK</span><b>Hervé K.</b></div></td><td class="num t2">06:41</td><td class="r num">18,9</td><td class="r num">1</td><td><span class="chip bad">Panne 10:42</span></td></tr>
+</tbody></table></div></div>
+
+<div class="card s5 glow rise col" style="gap:16px">
+<div class="row"><span class="tile rose"><i class="ic i-wrench"></i></span><div class="grow"><h3>Réaffecter Z7 · T3</h3><small class="t3">61 arrêts non visités · 47 en Deïdo Est</small></div></div>
+<div class="col" style="gap:10px">
+<label class="row" style="gap:12px;padding:14px;border-radius:14px;background:rgba(242,106,27,.08);border:1px solid rgba(255,138,61,.45)"><span style="width:18px;height:18px;border-radius:50%;border:5px solid var(--or2)"></span><div class="grow"><b style="font-size:13.5px">Tricycle de réserve T4 · aujourd’hui</b><div class="t3" style="font-size:12px">Disponible au dépôt · collecteur : Didier A. · fin estimée 15:10</div></div><span class="chip ok">Conseillé</span></label>
+<label class="row" style="gap:12px;padding:14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)"><span style="width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line2)"></span><div class="grow"><b style="font-size:13.5px">Reporter au dimanche 25 octobre</b><div class="t3" style="font-size:12px">Rattrapage obligatoire sous 24 h · T1 a 116 places libres</div></div></label>
+</div>
+<div class="row sp" style="padding:12px 14px;border-radius:12px;background:var(--bg2)"><div><b style="font-size:13px">Prévenir les 61 clients</b><div class="t3" style="font-size:12px">push + e-mail · « retard, collecte maintenue »</div></div><span class="tog on"></span></div>
+<div class="row" style="gap:10px"><a class="btn ghost grow" href="#" style="justify-content:center">Annuler</a><a class="btn pri grow" href="#" style="justify-content:center"><i class="ic i-check"></i>Confirmer la réaffectation</a></div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

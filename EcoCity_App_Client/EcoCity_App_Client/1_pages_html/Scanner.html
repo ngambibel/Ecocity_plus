@@ -1,0 +1,45 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EcoCity · Scanner</title><link rel="stylesheet" href="assets/eco.css"><link rel="stylesheet" href="assets/client.css"><style>@font-face{font-family:'Sora';src:url(assets/sora-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'Inter';src:url(assets/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-500-normal.woff2) format('woff2');font-weight:500}</style>
+
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</head><body>
+
+<div class="capp">
+<nav class="tabbar" aria-label="Navigation principale">
+<div class="rbrand"><img src="assets/emblem.png" alt="EcoCity"><span>EcoCity</span></div>
+<a class="tab" href="Accueil.html"><i class="ic i-home"></i><b>Accueil</b></a>
+<a class="tab" href="Programme.html"><i class="ic i-cal"></i><b>Programme</b></a>
+<a class="fab" href="Scanner.html" aria-label="Scanner le QR"><i class="ic i-qr"></i><span>Scanner</span></a>
+<a class="tab" href="Paiements.html"><i class="ic i-wallet"></i><b>Paiements</b></a>
+<a class="tab" href="Activite.html"><i class="ic i-bell"></i><b>Activité</b><i class="dot"></i></a>
+<a class="tab" href="Profil.html"><i class="ic i-user"></i><b>Profil</b></a>
+</nav>
+<div class="cbody">
+<header class="chead"><a class="back" href="Accueil.html" aria-label="Retour"><i class="ic i-x"></i></a><h1>Scanner pour renouveler</h1><a class="ibtn" href="#" aria-label="Lampe"><i class="ic i-bolt"></i></a></header>
+<main class="cmain">
+<div class="split">
+<section class="scan rise" aria-label="Viseur de l’appareil photo">
+<div class="frame">
+<img src="assets/qr_demo.svg" alt="" style="position:absolute;inset:16%;width:68%;opacity:.28;filter:invert(1) sepia(1) saturate(4) hue-rotate(-20deg)">
+<i></i><i></i><i></i><i></i>
+<span class="line"></span>
+</div>
+<div class="glass row" style="position:absolute;left:16px;right:16px;top:16px;gap:10px;justify-content:center;font-size:13px"><span class="pd amb"></span>Visez l’autocollant collé sur votre portail</div>
+<div class="glass row" style="position:absolute;left:16px;right:16px;bottom:16px;gap:12px;border-color:rgba(52,224,161,.45)"><span class="tile mint"><i class="ic i-check"></i></span><div class="grow"><b style="font-size:14px">Domicile reconnu</b><div class="t2" style="font-size:12.5px">Akwa · boutique · 4 000 F / mois</div></div><a class="btn sm ok" href="Renouveler.html">Continuer</a></div>
+</section>
+
+<section class="col stg" style="gap:12px">
+<h3 style="font-size:16px">Comment ça marche</h3>
+<div class="opt"><span class="tile"><i class="ic i-qr"></i></span><div class="grow"><b>Scannez le QR de votre domicile</b><div class="t3" style="font-size:12.5px">il ne contient aucun nom ni montant</div></div></div>
+<div class="opt"><span class="tile amb"><i class="ic i-tag"></i></span><div class="grow"><b>Votre tarif s’affiche</b><div class="t3" style="font-size:12.5px">choisissez 1, 3 ou 6 mois</div></div></div>
+<div class="opt"><span class="tile mint"><i class="ic i-lock"></i></span><div class="grow"><b>Validez sur votre téléphone</b><div class="t3" style="font-size:12.5px">rien n’est payé sans votre code secret</div></div></div>
+<div class="alert rose" style="padding:12px 14px"><i class="ic i-warn trose"></i><div style="font-size:12.5px"><b>QR non reconnu pour votre compte ?</b><div class="t2">Ce domicile n’est pas à votre nom ou l’autocollant a été remplacé. Contactez-nous depuis « Signaler ».</div></div></div>
+<a class="btn" href="Renouveler.html" style="justify-content:center">Choisir le domicile sans scanner</a>
+</section>
+</div>
+</main>
+</div>
+</div>
+</body></html>

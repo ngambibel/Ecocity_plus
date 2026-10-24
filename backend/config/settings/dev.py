@@ -1,0 +1,23 @@
+"""Environnement de développement (Docker Compose local + simulateurs)."""
+
+from .base import *  # noqa: F401,F403
+from .base import env
+
+DEBUG = True
+ALLOWED_HOSTS = ["*"]
+
+INSTALLED_APPS += ["drf_spectacular_sidecar"]  # noqa: F405
+
+# En dev/tests, stockage statique simple : le manifeste (hash) n'existe qu'après
+# `collectstatic` et casserait {% static %} sinon. La prod garde le manifeste.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+# Simulateurs de paiement / SMS / e-mail / push : aucun fournisseur réel en dev.
+# (Les adaptateurs réels sont câblés à partir de l'Étape 7.)
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Sentry optionnel en dev.
+SENTRY_DSN = env("SENTRY_DSN", default="")

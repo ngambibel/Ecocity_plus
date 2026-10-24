@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoCity · Utilisateurs</title>
+<link rel="stylesheet" href="assets/eco.css">
+<style>@font-face{font-family:'Sora';src:url(assets/sora-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'Inter';src:url(assets/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-500-normal.woff2) format('woff2');font-weight:500}</style>
+
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</head>
+<body>
+
+<div class="app">
+<aside class="side">
+<div class="brand"><img src="assets/emblem.png" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
+<nav class="navg"><span>Pilotage</span>
+<a class="nav" href="TableauDeBord.html"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+<a class="nav" href="Rentabilite.html"><i class="ic i-chart"></i>Rentabilité</a></nav>
+<nav class="navg"><span>Opérations</span>
+<a class="nav" href="Tournees.html"><i class="ic i-route"></i>Tournées<em>3</em></a>
+<a class="nav" href="Decisions.html"><i class="ic i-scale"></i>Décisions<em class="hot">7</em></a>
+<a class="nav" href="Reclamations.html"><i class="ic i-msg"></i>Réclamations<em class="hot">4</em></a></nav>
+<nav class="navg"><span>Clients</span>
+<a class="nav" href="Clients.html"><i class="ic i-users"></i>Clients<em>1 284</em></a>
+<a class="nav" href="Absences.html"><i class="ic i-calx"></i>Absences<em>18</em></a>
+<a class="nav" href="Relances.html"><i class="ic i-bellr"></i>Relances<em class="hot">23</em></a></nav>
+<nav class="navg"><span>Référentiel</span>
+<a class="nav" href="Zones.html"><i class="ic i-map"></i>Zones<em>9</em></a>
+<a class="nav" href="JoursFeries.html"><i class="ic i-cal"></i>Jours fériés</a>
+<a class="nav" href="Tarification.html"><i class="ic i-tag"></i>Tarification<em class="hot">3</em></a>
+<a class="nav" href="QrCodes.html"><i class="ic i-qr"></i>QR codes</a></nav>
+<nav class="navg"><span>Finance &amp; flotte</span>
+<a class="nav" href="Paiements.html"><i class="ic i-wallet"></i>Paiements</a>
+<a class="nav" href="Flotte.html"><i class="ic i-trike"></i>Flotte<em class="hot">1</em></a></nav>
+<nav class="navg"><span>Système</span>
+<a class="nav on" href="Utilisateurs.html"><i class="ic i-shield"></i>Utilisateurs</a>
+<a class="nav" href="Notifications.html"><i class="ic i-send"></i>Notifications</a>
+<a class="nav" href="Rapports.html"><i class="ic i-file"></i>Rapports</a>
+<a class="nav" href="Audit.html"><i class="ic i-hist"></i>Journal d’audit</a>
+<a class="nav" href="Parametres.html"><i class="ic i-gear"></i>Paramètres</a></nav>
+<div class="me"><span class="av sm">SL</span><div class="grow"><b>Stéphane L.</b><small>Administrateur</small></div><a class="ibtn" href="Connexion.html" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+</aside>
+
+<main class="main">
+<header class="top">
+<div class="crumb"><span>Système</span><i class="ic i-chev"></i><b>Utilisateurs &amp; rôles</b></div>
+<label class="search"><i class="ic i-search"></i><input placeholder="Nom, téléphone…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+<a class="ibtn" href="#" aria-label="Notifications"><i class="ic i-bell"></i><i></i></a>
+<span class="av">SL</span>
+</header>
+
+<div class="content">
+<div class="phead rise">
+<div><div class="eyebrow">Rôle · portée · champs</div><h1>Utilisateurs</h1><p>Chacun ne voit que ses écrans : un collecteur ne voit que ses tournées du jour et aucun montant, un superviseur que ses zones affectées. Un appareil actif par collecteur, révocable à distance.</p></div>
+<div class="acts"><a class="btn pri" href="#"><i class="ic i-plus"></i>Créer un utilisateur</a></div>
+</div>
+
+<div class="g c4 stg">
+<div class="card flat row" style="gap:14px"><span class="tile"><i class="ic i-shield"></i></span><div class="grow"><b class="num" style="font:600 24px var(--f-d)">2</b><div class="t3" style="font-size:12px">Administrateurs · web, 2FA</div></div></div>
+<div class="card flat row" style="gap:14px"><span class="tile cy"><i class="ic i-eye"></i></span><div class="grow"><b class="num" style="font:600 24px var(--f-d)">2</b><div class="t3" style="font-size:12px">Superviseurs · web + mobile</div></div></div>
+<div class="card flat row" style="gap:14px"><span class="tile vio"><i class="ic i-pin"></i></span><div class="grow"><b class="num" style="font:600 24px var(--f-d)">4</b><div class="t3" style="font-size:12px">Agents commerciaux · mobile</div></div></div>
+<div class="card flat row" style="gap:14px"><span class="tile mint"><i class="ic i-trike"></i></span><div class="grow"><b class="num" style="font:600 24px var(--f-d)">5</b><div class="t3" style="font-size:12px">Collecteurs · mobile hors ligne</div></div></div>
+</div>
+
+<div class="g c12">
+<div class="card tight s12 rise">
+<div class="tw"><table class="tb">
+<thead><tr><th>Utilisateur</th><th>Rôle</th><th>Portée</th><th>Appareil</th><th>Sécurité</th><th>Dernière activité</th><th>Actif</th></tr></thead>
+<tbody>
+<tr><td><div class="who"><span class="av sm">SL</span><div><b>Stéphane L.</b><small class="mono">+237 6 99 41 27 08</small></div></div></td><td><span class="chip or nd">Administrateur</span></td><td class="t2">Tout</td><td class="t2">Web · Chrome</td><td><span class="chip ok nd">2FA</span></td><td class="t2">À l’instant</td><td><span class="tog on"></span></td></tr>
+<tr><td><div class="who"><span class="av sm cy">CM</span><div><b>Carine Mbida</b><small class="mono">+237 6 77 54 10 22</small></div></div></td><td><span class="chip info nd">Superviseur</span></td><td class="t2">Z1 – Z9</td><td class="t2">Web + Tecno Spark</td><td><span class="chip ok nd">2FA</span></td><td class="t2">Il y a 4 min</td><td><span class="tog on"></span></td></tr>
+<tr><td><div class="who"><span class="av sm vio">BT</span><div><b>Brice Tchinda</b><small class="mono">+237 6 90 11 48 63</small></div></div></td><td><span class="chip vio nd">Agent</span></td><td class="t2">Z1 Z2 Z3 Z8</td><td class="t2">Itel A70</td><td><span class="chip mute nd">mot de passe</span></td><td class="t2">Il y a 22 min · enrôlement</td><td><span class="tog on"></span></td></tr>
+<tr><td><div class="who"><span class="av sm">PM</span><div><b>Paul Mekongo</b><small class="mono">+237 6 52 30 88 17</small></div></div></td><td><span class="chip ok nd">Collecteur</span></td><td class="t2">Tournées de T1</td><td class="t2">Samsung A14</td><td><span class="chip mute nd">appareil lié</span></td><td class="t2">Il y a 8 s · synchro</td><td><span class="tog on"></span></td></tr>
+<tr class="sel"><td><div class="who"><span class="av sm mint">HK</span><div><b>Hervé Kamdem</b><small class="mono">+237 6 74 66 02 91</small></div></div></td><td><span class="chip ok nd">Collecteur</span></td><td class="t2">Tournées de T3</td><td class="t2">Samsung A05s</td><td><span class="chip mute nd">appareil lié</span></td><td class="t2">Il y a 2 min · panne</td><td><span class="tog on"></span></td></tr>
+<tr><td><div class="who"><span class="av sm gr">DA</span><div><b>Didier Abena</b><small class="mono">+237 6 58 72 04 35</small></div></div></td><td><span class="chip ok nd">Collecteur</span></td><td class="t2">Réserve · T4</td><td class="t2">Tecno Pop 7</td><td><span class="chip mute nd">appareil lié</span></td><td class="t2">Hier · 17:40</td><td><span class="tog on"></span></td></tr>
+<tr><td><div class="who"><span class="av sm gr">YN</span><div><b>Yannick Nkot</b><small class="mono">+237 6 96 25 13 80</small></div></div></td><td><span class="chip vio nd">Agent</span></td><td class="t3">—</td><td class="t3">Révoqué</td><td><span class="chip mute nd">—</span></td><td class="t3">12 sept.</td><td><span class="tog"></span></td></tr>
+</tbody></table></div>
+</div>
+
+<div class="s12 card glow rise g c3" style="gap:16px;align-items:start">
+<div class="row"><span class="av mint" style="width:52px;height:52px;border-radius:15px">HK</span><div class="grow"><h3>Hervé Kamdem</h3><small class="t3">Collecteur titulaire T3 · depuis janv. 2026</small></div></div>
+<div style="padding:16px;border-radius:16px;background:var(--bg2);border:1px solid var(--line)" class="col">
+<div class="row sp"><div class="row"><span class="tile cy"><i class="ic i-mobile"></i></span><div><b style="font-size:13.5px">Samsung Galaxy A05s</b><div class="t3 mono" style="font-size:11px">Android 14 · app Personnel 1.4.2</div></div></div><span class="chip ok">Actif</span></div>
+<dl class="kv" style="margin-top:6px"><dt>Jeton push FCM</dt><dd class="tmint">valide</dd><dt>Dernière synchro</dt><dd class="num">11:53:41</dd><dt>File d’envoi</dt><dd class="num">0 événement</dd><dt>Enregistré le</dt><dd class="num">08/01/2026</dd></dl>
+</div>
+<div class="fld"><label>Rôle</label><div class="seg" style="width:100%"><button>Agent</button><button class="on">Collecteur</button><button>Superviseur</button></div></div>
+<div class="row sp" style="padding:12px 14px;border-radius:12px;background:var(--bg2)"><div><b style="font-size:13px">Voir les montants</b><div class="t3" style="font-size:12px">verrouillé pour le rôle collecteur</div></div><i class="ic i-lock t3"></i></div>
+<div class="col" style="gap:8px">
+<a class="btn" href="#" style="justify-content:center"><i class="ic i-refresh"></i>Réinitialiser le mot de passe</a>
+<a class="btn danger" href="#" style="justify-content:center"><i class="ic i-mobile"></i>Révoquer cet appareil</a>
+</div>
+<small class="t3">Toute désactivation est inscrite au journal d’audit.</small>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Signaler</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/0c38310d1f9e641042421f1c46e56289">
+<link rel="stylesheet" href="/_blob/4b1c9fefa060e81a752a2f6b55c295be">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="capp">
+<nav class="tabbar" aria-label="Navigation principale">
+<div class="rbrand"><img src="/_blob/8279fcad3de760bc1af78fbb37153ca3" alt="EcoCity"><span>EcoCity</span></div>
+<a class="tab" href="Accueil.dc.html"><i class="ic i-home"></i><b>Accueil</b></a>
+<a class="tab" href="Programme.dc.html"><i class="ic i-cal"></i><b>Programme</b></a>
+<a class="fab" href="Scanner.dc.html" aria-label="Scanner le QR"><i class="ic i-qr"></i><span>Scanner</span></a>
+<a class="tab" href="Paiements.dc.html"><i class="ic i-wallet"></i><b>Paiements</b></a>
+<a class="tab" href="Activite.dc.html"><i class="ic i-bell"></i><b>Activité</b><i class="dot"></i></a>
+<a class="tab" href="Profil.dc.html"><i class="ic i-user"></i><b>Profil</b></a>
+</nav>
+<div class="cbody">
+<header class="chead"><a class="back" href="Accueil.dc.html" aria-label="Retour"><i class="ic i-chev" style="transform:rotate(180deg)"></i></a><h1>Signaler</h1></header>
+<main class="cmain">
+<div class="split">
+<div class="col stg" style="gap:16px">
+<div class="g c2" style="gap:10px">
+<a class="opt on" href="#" style="flex-direction:column;align-items:flex-start;gap:10px"><span class="tile vio"><i class="ic i-calx"></i></span><b style="font-size:14px">Absence prévue</b></a>
+<a class="opt" href="#" style="flex-direction:column;align-items:flex-start;gap:10px"><span class="tile rose"><i class="ic i-x"></i></span><b style="font-size:14px">Collecte manquée</b></a>
+<a class="opt" href="#" style="flex-direction:column;align-items:flex-start;gap:10px"><span class="tile amb"><i class="ic i-qr"></i></span><b style="font-size:14px">QR abîmé ou perdu</b></a>
+<a class="opt" href="#" style="flex-direction:column;align-items:flex-start;gap:10px"><span class="tile cy"><i class="ic i-pin"></i></span><b style="font-size:14px">Déménagement</b></a>
+</div>
+<section class="card col" style="gap:14px">
+<h3 style="font-size:17px">Absence prévue</h3>
+<div class="fld"><label for="dom">Domicile</label><div class="inp"><i class="ic i-home"></i><select id="dom"><option>Bonapriso · villa 7</option></select><i class="ic i-chevd"></i></div></div>
+<div class="g c2" style="gap:10px"><div class="fld"><label for="du">Du</label><div class="inp"><i class="ic i-cal"></i><input id="du" value="05/12/2026"></div></div><div class="fld"><label for="au">Au</label><div class="inp focus"><i class="ic i-cal"></i><input id="au" value="20/12/2026"></div></div></div>
+<div class="fld"><label for="msg">Message</label><div class="inp area" style="min-height:76px"><textarea id="msg">Voyage en famille à Garoua, la maison sera fermée.</textarea></div></div>
+<div class="alert cy" style="padding:12px"><i class="ic i-spark tcy"></i><small class="t2">Cette période couvre 4 collectes. Notre équipe enregistre l’absence et décide d’une éventuelle prolongation de votre abonnement ; vous recevez la réponse ici et par e-mail.</small></div>
+<a class="btn pri lg" href="Activite.dc.html" style="justify-content:center"><i class="ic i-send"></i>Envoyer à l’équipe</a>
+</section>
+</div>
+
+<aside class="col stg" style="gap:14px">
+<section class="card"><div class="hd" style="margin-bottom:8px"><h3>Mes demandes</h3></div>
+<div class="feed">
+<div class="fi"><span class="tile vio"><i class="ic i-calx"></i></span><div class="grow"><b>Absence du 12 au 20 août</b><p>Enregistrée · abonnement prolongé de 2 collectes</p></div><span class="chip ok nd">Traitée</span></div>
+<div class="fi"><span class="tile amb"><i class="ic i-qr"></i></span><div class="grow"><b>QR de la boutique décollé</b><p>Remplacé par l’agent le 3 sept.</p></div><span class="chip ok nd">Traitée</span></div>
+</div></section>
+<section class="card flat row" style="gap:12px"><span class="tile"><i class="ic i-phone"></i></span><div class="grow"><b style="font-size:14px">Besoin de parler à quelqu’un ?</b><div class="t2" style="font-size:12.5px">Service client · 7 h – 18 h, du lundi au samedi</div></div><a class="btn sm" href="#">Appeler</a></section>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

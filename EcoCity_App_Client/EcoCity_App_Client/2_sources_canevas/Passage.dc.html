@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Détail du passage</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/0c38310d1f9e641042421f1c46e56289">
+<link rel="stylesheet" href="/_blob/4b1c9fefa060e81a752a2f6b55c295be">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="capp">
+<nav class="tabbar" aria-label="Navigation principale">
+<div class="rbrand"><img src="/_blob/8279fcad3de760bc1af78fbb37153ca3" alt="EcoCity"><span>EcoCity</span></div>
+<a class="tab" href="Accueil.dc.html"><i class="ic i-home"></i><b>Accueil</b></a>
+<a class="tab" href="Programme.dc.html"><i class="ic i-cal"></i><b>Programme</b></a>
+<a class="fab" href="Scanner.dc.html" aria-label="Scanner le QR"><i class="ic i-qr"></i><span>Scanner</span></a>
+<a class="tab" href="Paiements.dc.html"><i class="ic i-wallet"></i><b>Paiements</b></a>
+<a class="tab on" href="Activite.dc.html"><i class="ic i-bell"></i><b>Activité</b></a>
+<a class="tab" href="Profil.dc.html"><i class="ic i-user"></i><b>Profil</b></a>
+</nav>
+<div class="cbody">
+<header class="chead"><a class="back" href="Activite.dc.html" aria-label="Retour"><i class="ic i-chev" style="transform:rotate(180deg)"></i></a><h1>Passage du jeudi 22</h1></header>
+<main class="cmain">
+<div class="split">
+<div class="col stg" style="gap:16px">
+<section class="card tight">
+<div class="map" style="min-height:190px;border:0;border-radius:0">
+<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M40 170 L120 140 L180 110 L230 104" fill="none" stroke="#34E0A1" stroke-width="3" stroke-linecap="round" class="draw"></path><circle cx="240" cy="100" r="40" fill="#38D6FF" fill-opacity=".07" stroke="#38D6FF" stroke-opacity=".5" stroke-dasharray="4 4"></circle><rect x="228" y="88" width="24" height="24" rx="7" fill="#FFB547"></rect><circle cx="230" cy="104" r="12" fill="#34E0A1" class="ping-c"></circle><circle cx="230" cy="104" r="6" fill="#34E0A1" stroke="#04150E" stroke-width="2"></circle></svg>
+<div class="ov glass" style="left:12px;bottom:12px;font-size:12px;padding:6px 10px" ><span class="tmint">●</span> Collecteur à votre porte</div>
+</div>
+<div style="padding:18px" class="col">
+<div class="row sp"><div><b style="font-size:17px">Collecte effectuée</b><div class="t3" style="font-size:12.5px">Bonapriso · villa 7</div></div><span class="chip ok">09:21</span></div>
+<div class="divider"></div>
+<div class="list">
+<div class="li"><i class="ic i-qr tmint"></i><span class="grow" style="font-size:13.5px">Validée par scan du QR de votre portail</span></div>
+<div class="li"><i class="ic i-user tmint"></i><span class="grow" style="font-size:13.5px">Paul M. · tricycle T1</span></div>
+<div class="li"><i class="ic i-send tmint"></i><span class="grow" style="font-size:13.5px">Notification envoyée à 09:21</span></div>
+</div>
+</div>
+</section>
+<div class="col" style="gap:8px"><div class="row sp"><small class="t2">Temps restant pour contester</small><small class="num tamb">21 h 23</small></div><div class="bar thin"><i style="width:89%;background:linear-gradient(90deg,#FFB547,#FF8A3D)"></i></div></div>
+</div>
+
+<section class="card glow col rise" style="gap:14px">
+<div><h3 style="font-size:18px">Un problème avec ce passage ?</h3><p class="t2" style="font-size:13px;margin-top:4px">Notre superviseur vérifie l’heure, la position et la photo, puis vous répond sous 48 h.</p></div>
+<div class="col" style="gap:8px">
+<a class="opt on" href="#"><span class="radio"></span><b style="font-size:14px">Personne n’est passé</b></a>
+<a class="opt" href="#"><span class="radio"></span><b style="font-size:14px">Collecte partielle</b></a>
+<a class="opt" href="#"><span class="radio"></span><b style="font-size:14px">Sacs laissés ou renversés</b></a>
+<a class="opt" href="#"><span class="radio"></span><b style="font-size:14px">Comportement du collecteur</b></a>
+</div>
+<div class="fld"><label for="cmt">Précisez (facultatif)</label><div class="inp area" style="min-height:84px"><textarea id="cmt" placeholder="Ma poubelle est restée devant le portail toute la matinée…"></textarea></div></div>
+<a class="btn" href="#" style="justify-content:center"><i class="ic i-camera"></i>Ajouter une photo</a>
+<a class="btn pri lg" href="Activite.dc.html" style="justify-content:center">Envoyer la contestation</a>
+<small class="t3">Si votre contestation est fondée et la collecte non rattrapée, elle vous est remboursée en avoir.</small>
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

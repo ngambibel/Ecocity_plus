@@ -1,0 +1,120 @@
+/* EcoCity — App client · shell responsive (s'appuie sur eco.css) */
+.capp{min-height:100vh;display:flex;flex-direction:column;position:relative;isolation:isolate;
+  background:radial-gradient(520px 360px at 100% -5%,rgba(242,106,27,.22),transparent 65%),radial-gradient(420px 360px at -10% 105%,rgba(56,214,255,.07),transparent 60%),var(--bg)}
+.capp::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(180deg,#000,transparent 55%)}
+.cbody{flex:1;min-width:0;display:flex;flex-direction:column}
+.chead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;padding:14px 18px;background:rgba(11,9,12,.72);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.chead .logo{display:flex;align-items:center;gap:10px;margin-right:auto}
+.chead .logo img{width:30px;filter:drop-shadow(0 4px 12px rgba(242,106,27,.5))}
+.chead .logo b{font:700 17px var(--f-d);letter-spacing:-.02em}
+.chead h1{font-size:18px;margin-right:auto}
+.back{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--s1);border:1px solid var(--line);color:var(--tx)}
+.cmain{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:18px 18px 120px;display:flex;flex-direction:column;gap:18px}
+.cmain.narrow{max-width:620px}
+.hello small{color:var(--tx3);font-size:13px}.hello h2{font-size:24px;margin-top:2px}
+
+/* barre d'onglets (téléphone) */
+.tabbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;padding:8px 6px;border-radius:24px;background:rgba(22,18,26,.88);backdrop-filter:blur(18px);border:1px solid var(--line2);box-shadow:0 20px 50px -20px rgba(0,0,0,.9)}
+.tabbar .rbrand{display:none}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:500;color:var(--tx3);padding:6px 0;border-radius:14px;position:relative}
+.tab .ic{width:21px;height:21px}
+.tab:hover{color:var(--tx)}
+.tab.on{color:var(--or2)}
+.tab.on .ic{filter:drop-shadow(0 0 8px rgba(255,138,61,.8))}
+.tab.on::before{content:"";position:absolute;top:-8px;width:18px;height:3px;border-radius:3px;background:var(--grad)}
+.tab b{font-weight:500}
+.tab i.dot{position:absolute;top:4px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--or);box-shadow:0 0 0 2px var(--s1)}
+.fab{justify-self:center;align-self:center;width:58px;height:58px;margin-top:-34px;border-radius:20px;background:var(--grad);display:grid;place-items:center;color:#1A0A03;box-shadow:0 14px 30px -8px rgba(242,106,27,.85),inset 0 1px 0 rgba(255,255,255,.4);animation:floaty 5s ease-in-out infinite}
+.fab .ic{width:26px;height:26px}
+.fab span{display:none}
+
+/* blocs propres au client */
+.hero-c{position:relative;overflow:hidden;border-radius:26px;padding:22px;background:radial-gradient(380px 220px at 100% 0%,rgba(255,181,71,.38),transparent 70%),linear-gradient(150deg,#2A160C,#16121A 65%);border:1px solid rgba(255,138,61,.3)}
+.big{font:600 44px/1 var(--f-d);letter-spacing:-.04em}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;background:rgba(255,255,255,.07);font-size:12.5px;color:var(--tx2)}
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.qa a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:18px;background:var(--s1);border:1px solid var(--line);color:var(--tx);font-size:11.5px;text-align:center}
+.qa a .tile{width:42px;height:42px;border-radius:14px}
+.dom{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;background:linear-gradient(180deg,rgba(29,24,34,.9),rgba(22,18,26,.9));border:1px solid var(--line)}
+.opt{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--s1);border:1px solid var(--line);color:var(--tx);position:relative}
+.opt.on{background:rgba(242,106,27,.1);border-color:rgba(255,138,61,.6);box-shadow:0 16px 36px -20px rgba(242,106,27,.9)}
+.radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);flex:none}
+.opt.on .radio{border:6px solid var(--or2)}
+.sum{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:var(--bg2);border:1px dashed var(--line2)}
+.sum .row.sp{font-size:13.5px}
+.cta{position:sticky;bottom:96px;z-index:30}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.cal span{padding:9px 0;border-radius:11px;font:500 13px var(--f-m);color:var(--tx2)}
+.cal .h{font-size:10.5px;color:var(--tx3);padding:4px 0}
+.cal .o{color:#3e363f}
+.cal .done{background:rgba(52,224,161,.15);color:var(--mint)}
+.cal .today{background:var(--grad);color:#1A0A03;font-weight:600;box-shadow:0 8px 20px -8px var(--or)}
+.cal .plan{box-shadow:inset 0 0 0 1.5px rgba(255,138,61,.55);color:var(--or2)}
+.cal .fer{box-shadow:inset 0 0 0 1.5px rgba(169,139,255,.6);color:var(--vio)}
+.feed{display:flex;flex-direction:column}
+.fi{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.fi:last-child{border-bottom:0}
+.fi .tile{width:40px;height:40px}
+.fi b{font-size:14px;display:block}
+.fi p{font-size:13px;color:var(--tx2);margin-top:2px}
+.fi time{font:500 11px var(--f-m);color:var(--tx3);white-space:nowrap}
+.scan{position:relative;aspect-ratio:3/4;max-height:68vh;width:100%;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#3a2a20,#0b090c 75%)}
+.scan .frame{position:absolute;left:50%;top:46%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%)}
+.scan .frame i{position:absolute;width:44px;height:44px;border:4px solid var(--amber);filter:drop-shadow(0 0 10px var(--or))}
+.scan .frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:18px 0 0 0}
+.scan .frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 18px 0 0}
+.scan .frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 18px}
+.scan .frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 18px 0}
+.scan .line{position:absolute;left:6%;right:6%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--amber),transparent);box-shadow:0 0 18px var(--or);animation:scanline 2.4s ease-in-out infinite}
+@keyframes scanline{0%,100%{top:8%}50%{top:90%}}
+.orbit{position:relative;width:180px;height:180px;margin:0 auto;display:grid;place-items:center}
+.orbit::before,.orbit::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--or2);border-right-color:rgba(255,138,61,.3);animation:spin 1.6s linear infinite}
+.orbit::after{inset:18px;border-top-color:var(--cy);border-right-color:rgba(56,214,255,.25);animation-duration:2.4s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.burst{position:relative;width:132px;height:132px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(52,224,161,.35),transparent 70%)}
+.burst::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(52,224,161,.5);animation:pingc 2.4s ease-out infinite}
+.burst .core{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#8BF5CC,#34E0A1);color:#04150E;box-shadow:0 18px 40px -10px rgba(52,224,161,.8);animation:pop .7s cubic-bezier(.2,1.6,.4,1) both .2s}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.receipt{position:relative;padding:20px;border-radius:20px;background:#FFF8F2;color:#2A160C}
+.receipt::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:12px;background:radial-gradient(circle at 8px 0,transparent 8px,#FFF8F2 8.5px) 0 0/16px 12px repeat-x}
+.receipt .t3{color:#8A6B5A}
+.split{display:grid;gap:18px}
+.split>*{min-width:0}
+
+/* tablette : rail à gauche */
+@media (min-width:768px){
+  .capp{flex-direction:row}
+  .tabbar{position:sticky;top:0;left:auto;right:auto;bottom:auto;height:100vh;width:92px;flex:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:18px 10px;border-radius:0;border:0;border-right:1px solid var(--line);background:rgba(16,13,17,.92);box-shadow:none;order:0}
+  .tabbar .rbrand{display:grid;place-items:center;margin-bottom:14px}
+  .tabbar .rbrand img{width:36px;filter:drop-shadow(0 6px 16px rgba(242,106,27,.5))}
+  .tab{padding:12px 0;font-size:11px}
+  .tab.on{background:rgba(242,106,27,.12)}
+  .tab.on::before{top:50%;left:-10px;width:3px;height:22px;transform:translateY(-50%)}
+  .fab{order:-1;margin:0 auto 12px;width:56px;height:56px}
+  .chead .logo{display:none}
+  .chead{padding:16px 28px}
+  .cmain{padding:26px 28px 48px}
+  .cta{bottom:16px}
+  .qa{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:900px){
+  .split{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+  .split.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* ordinateur : rail avec libellés */
+@media (min-width:1180px){
+  .tabbar{width:232px;padding:22px 14px}
+  .tabbar .rbrand{display:flex;justify-content:flex-start;gap:10px;padding:0 10px;place-items:initial;align-items:center}
+  .tabbar .rbrand span{display:block;font:700 18px var(--f-d)}
+  .tab{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;font-size:14px;color:var(--tx2)}
+  .tab i.dot{top:50%;right:14px;transform:translateY(-50%)}
+  .fab{width:auto;height:50px;border-radius:16px;margin:0 0 14px;display:flex;gap:10px;justify-content:center;font:600 14px var(--f-b);animation:none}
+  .fab span{display:inline}
+  .fab .ic{width:20px;height:20px}
+}
+.tabbar .rbrand span{display:none}
+@media (min-width:1180px){.tabbar .rbrand span{display:block}}
+@media (max-width:380px){.qa{grid-template-columns:repeat(2,minmax(0,1fr))}.big{font-size:38px}}
+.tabbar .rbrand{order:-2}
+@media (min-width:1180px){.fab{align-self:stretch;margin:0 0 14px}}
+@media (max-width:767px){.chead .logo b{display:none}}

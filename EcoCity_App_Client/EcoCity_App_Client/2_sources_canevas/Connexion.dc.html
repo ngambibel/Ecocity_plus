@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Connexion client</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/0c38310d1f9e641042421f1c46e56289">
+<link rel="stylesheet" href="/_blob/4b1c9fefa060e81a752a2f6b55c295be">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="capp">
+<div class="cbody">
+<main class="cmain" style="padding-bottom:40px;justify-content:center;min-height:100vh">
+<div class="split even" style="align-items:center">
+<section class="col stg" style="gap:18px;align-items:center;text-align:center;padding-top:20px">
+<div style="position:relative;display:grid;place-items:center;width:200px;height:200px">
+<div style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(242,106,27,.45),transparent 68%)"></div>
+<svg viewBox="0 0 200 200" style="position:absolute;inset:0" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="none" stroke="rgba(255,138,61,.4)" stroke-dasharray="2 7" class="flow"></circle><circle cx="194" cy="100" r="4" fill="#FFB547" class="ping-c"></circle></svg>
+<img src="/_blob/8279fcad3de760bc1af78fbb37153ca3" alt="EcoCity" class="float" style="position:relative;width:118px;filter:drop-shadow(0 18px 36px rgba(242,106,27,.6))">
+</div>
+<div><h1 style="font-size:30px;line-height:1.1">Vos collectes,<br><span class="grad-t">dans votre poche.</span></h1>
+<p class="t2" style="margin-top:10px;font-size:14px">Programme, rappels, renouvellement en un scan.</p></div>
+</section>
+
+<section class="card glow col rise" style="gap:16px;padding:24px;width:100%;max-width:440px;margin:0 auto">
+<h2 style="font-size:22px">Se connecter</h2>
+<div class="fld"><label for="tel">Numéro de téléphone</label><div class="inp"><span class="mono t3">+237</span><input id="tel" class="mono" value="6 77 21 45 90"></div></div>
+<div class="fld"><label for="mdp">Mot de passe</label><div class="inp focus"><i class="ic i-lock"></i><input id="mdp" type="password" value="motdepasse"><a href="#" aria-label="Afficher" class="t3"><i class="ic i-eye"></i></a></div><a href="#" style="font-size:12.5px;align-self:flex-end">Mot de passe oublié ?</a></div>
+<a class="btn pri lg" href="Accueil.dc.html" style="justify-content:center">Se connecter<i class="ic i-chev"></i></a>
+<div class="row" style="gap:10px"><span style="flex:1;height:1px;background:var(--line2)"></span><small class="t3">ou</small><span style="flex:1;height:1px;background:var(--line2)"></span></div>
+<a class="btn lg" href="#" style="justify-content:center"><i class="ic i-mail"></i>Recevoir un lien par e-mail</a>
+<p class="t3" style="font-size:12px;text-align:center">Pas encore de compte ? Il est créé par notre agent lors de votre inscription. Le mot de passe est choisi à votre premier paiement.</p>
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

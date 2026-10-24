@@ -1,0 +1,78 @@
+# Environnement de développement complet (architecture §13).
+# Lancer depuis la racine du dépôt :  docker compose -f infra/docker-compose.yml up
+name: ecocity
+
+x-backend: &backend
+  image: ecocity-web:latest
+  build:
+    context: ../backend
+    dockerfile: Dockerfile
+  env_file: ../.env
+  volumes:
+    - ../backend:/app
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ecocity
+      POSTGRES_PASSWORD: ecocity
+      POSTGRES_DB: ecocity
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"   # port hôte décalé (5432 occupé par un autre projet)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecocity"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"   # port hôte décalé (6379 occupé par un autre projet)
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - miniodata:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  web:
+    <<: *backend
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8001:8000"   # port hôte décalé (8000 occupé par un autre projet)
+
+  worker-critique:
+    <<: *backend
+    command: celery -A config worker -Q critique,notifications -l info
+    ports: []
+
+  worker-lourd:
+    <<: *backend
+    command: celery -A config worker -Q lourd,defaut -l info
+    ports: []
+
+  beat:
+    <<: *backend
+    command: celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    ports: []
+
+volumes:
+  pgdata:
+  miniodata:

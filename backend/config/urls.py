@@ -1,0 +1,27 @@
+"""Routage racine.
+
+- `/`            : tableau de bord (back-office HTMX, écran vide à l'Étape 1)
+- `/admin/`      : admin Django
+- `/api/v1/`     : API versionnée (peuplée à partir de l'Étape 2)
+- `/api/schema/` : schéma OpenAPI (drf-spectacular)
+"""
+
+from django.contrib import admin
+from django.urls import include, path
+from django.views.generic import TemplateView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+urlpatterns = [
+    path("", TemplateView.as_view(template_name="tableau_de_bord.html"), name="tableau-de-bord"),
+    # Back-office Référentiel (Étape 3)
+    path("", include("apps.clients.urls")),
+    path("", include("apps.zones.urls")),
+    path("", include("apps.tarification.urls")),
+    path("admin/", admin.site.urls),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/schema/swagger/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),
+    # Authentification JWT (personnel et client) — jeton lié au téléphone.
+    path("api/v1/auth/token/", TokenObtainPairView.as_view(), name="token-obtenir"),
+    path("api/v1/auth/token/rafraichir/", TokenRefreshView.as_view(), name="token-rafraichir"),
+]

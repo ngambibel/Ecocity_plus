@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Nouvelle zone{% endblock %}
+{% block nav_zones %}on{% endblock %}
+{% block crumb %}<a href="{% url 'zones:liste' %}" style="color:var(--tx3)">Zones</a><i class="ic i-chev"></i><b>Nouvelle zone</b>{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.css">
+<style>
+#carte{height:460px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.recherche-quartier{display:flex;gap:8px;margin-bottom:10px}
+.q-sugg{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:1200;margin:0;padding:4px;
+  list-style:none;max-height:240px;overflow:auto;background:#17121a;border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.q-sugg li{padding:9px 12px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--tx)}
+.q-sugg li small{display:block;color:var(--tx3);font-size:11px}
+.q-sugg li:hover,.q-sugg li.actif{background:rgba(255,138,61,.16)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">Référentiel</div><h1>Nouvelle zone</h1>
+  <p>Dessine le polygone de la zone sur la carte (outil polygone, en haut à gauche), puis renseigne
+     ses jours, son prix plancher et sa capacité. Le chevauchement avec une zone active est refusé.</p></div>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<form method="post" class="g c2" style="align-items:start;gap:16px">
+  {% csrf_token %}
+  <div class="card" style="padding:12px">
+    <div class="recherche-quartier">
+      <select class="inp" id="q-region" aria-label="Région du Cameroun" style="flex:0 0 180px;height:40px"></select>
+      <div class="q-wrap" style="position:relative;flex:1">
+        <input class="inp" id="q-quartier" type="search" autocomplete="off" style="width:100%"
+               placeholder="Nom d'un quartier (ex. Akwa, Bonanjo…)" aria-label="Rechercher un quartier"
+               aria-autocomplete="list" aria-controls="q-suggestions">
+        <ul id="q-suggestions" class="q-sugg" role="listbox" hidden></ul>
+      </div>
+      <button class="btn" type="button" id="btn-chercher"><i class="ic i-search"></i>Localiser</button>
+    </div>
+    <div id="carte"></div>
+    <small class="t3" id="recherche-etat" style="display:block;margin-top:8px">Saisis un quartier pour recentrer la carte, puis dessine la zone. La carte nécessite internet (OpenStreetMap).</small>
+  </div>
+
+  <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">
+    <label><small class="t3">Code</small><input class="inp" name="code" value="{{ d.code }}" required placeholder="Z5" style="width:100%;height:40px"></label>
+    <label><small class="t3">Nom</small><input class="inp" name="nom" value="{{ d.nom }}" required placeholder="Deido" style="width:100%;height:40px"></label>
+    <div>
+      <small class="t3">Jours de collecte</small>
+      <div class="row w" style="gap:8px;margin-top:6px">
+        {% for i, nom in jours_choix %}
+        <label class="chip mute" style="cursor:pointer"><input type="checkbox" name="jours" value="{{ i }}" {% if i in d.jours %}checked{% endif %} style="margin-right:6px">{{ nom }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    <label><small class="t3">Prix plancher (FCFA / mois)</small><input class="inp" type="number" name="prix_plancher" value="{{ d.prix_plancher }}" required min="0" style="width:100%;height:40px"></label>
+    <label><small class="t3">Capacité cible (foyers / jour)</small><input class="inp" type="number" name="capacite_cible" value="{{ d.capacite_cible }}" min="0" style="width:100%;height:40px"></label>
+    <input type="hidden" name="geojson" id="geojson" value="{{ d.geojson }}">
+    <div class="row" style="gap:8px"><button class="btn" type="submit"><i class="ic i-check"></i>Créer la zone</button>
+      <a class="btn" href="{% url 'zones:liste' %}">Annuler</a></div>
+    <small class="t3" id="etat">Aucun polygone dessiné.</small>
+  </div>
+</form>
+{% endblock %}
+
+{% block body_extra %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+<script src="https://unpkg.com/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.js"></script>
+<script>
+(function(){
+  var carte = L.map('carte').setView([4.05, 9.70], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(carte);
+  var dessine = new L.FeatureGroup().addTo(carte);
+  var controle = new L.Control.Draw({
+    draw: {polygon:true, marker:false, circle:false, circlemarker:false, polyline:false, rectangle:true},
+    edit: {featureGroup: dessine}
+  });
+  carte.addControl(controle);
+
+  // --- Recherche de quartier par région (géocodage Nominatim, restreint à la région) ---
+  // Pour chaque région : libellé, centre [lat, lon] et boîte englobante [lonMin, latMin, lonMax, latMax].
+  var REGIONS = [
+    {nom: "Littoral",      c: [4.05, 9.70],   vb: [9.3, 3.5, 10.5, 5.2]},
+    {nom: "Centre",        c: [3.87, 11.52],  vb: [10.5, 3.3, 12.8, 5.6]},
+    {nom: "Ouest",         c: [5.47, 10.42],  vb: [9.8, 4.8, 11.2, 6.2]},
+    {nom: "Sud-Ouest",     c: [4.16, 9.23],   vb: [8.4, 4.0, 10.0, 6.6]},
+    {nom: "Nord-Ouest",    c: [6.00, 10.15],  vb: [9.6, 5.6, 11.2, 7.2]},
+    {nom: "Sud",           c: [2.92, 11.15],  vb: [9.8, 1.6, 13.3, 3.5]},
+    {nom: "Est",           c: [4.58, 13.68],  vb: [12.2, 2.0, 16.2, 5.8]},
+    {nom: "Adamaoua",      c: [7.32, 13.58],  vb: [11.0, 5.6, 15.7, 8.5]},
+    {nom: "Nord",          c: [9.30, 13.40],  vb: [12.3, 8.0, 15.7, 10.2]},
+    {nom: "Extrême-Nord",  c: [10.59, 14.32], vb: [13.5, 10.0, 15.8, 13.1]}
+  ];
+
+  var etatRecherche = document.getElementById('recherche-etat');
+  var champ = document.getElementById('q-quartier');
+  var selRegion = document.getElementById('q-region');
+  REGIONS.forEach(function(r, i){
+    var opt = document.createElement('option');
+    opt.value = String(i); opt.textContent = r.nom;
+    selRegion.appendChild(opt);
+  });
+
+  function regionCourante(){ return REGIONS[parseInt(selRegion.value, 10) || 0]; }
+
+  function _recentrer(res){
+    if(res.bbox){ carte.fitBounds(res.bbox); } else { carte.setView(res.center, 15); }
+    etatRecherche.textContent = 'Carte centrée sur : ' + res.name;
+  }
+
+  // Changer de région recentre la carte sur cette région (avant même de chercher).
+  selRegion.addEventListener('change', function(){
+    var r = regionCourante();
+    carte.fitBounds([[r.vb[1], r.vb[0]], [r.vb[3], r.vb[2]]]);
+    etatRecherche.textContent = 'Région : ' + r.nom + ' — saisis un quartier puis « Localiser ».';
+  });
+
+  var nominatim = L.Control.Geocoder.nominatim();
+  var liste = document.getElementById('q-suggestions');
+
+  function _rechercher(q, limite, cb){
+    var r = regionCourante();
+    // Recherche restreinte à la boîte de la région choisie (bounded=1).
+    nominatim.options.geocodingQueryParams = {
+      countrycodes: 'cm', limit: limite, bounded: 1, viewbox: r.vb.join(',')
+    };
+    nominatim.geocode(q + ', ' + r.nom + ', Cameroun', cb);
+  }
+
+  // --- Suggestions (autocomplétion pendant la frappe) ---
+  var suggestions = [];
+  var surligne = -1;
+
+  function fermerSuggestions(){ liste.hidden = true; liste.innerHTML = ''; suggestions = []; surligne = -1; }
+
+  function choisir(res){
+    champ.value = res.name;
+    _recentrer(res);
+    fermerSuggestions();
+  }
+
+  function afficherSuggestions(resultats){
+    suggestions = resultats || [];
+    surligne = -1;
+    liste.innerHTML = '';
+    if(!suggestions.length){ fermerSuggestions(); return; }
+    suggestions.forEach(function(res, i){
+      var li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      var nom = res.name.split(',')[0];
+      li.innerHTML = '<b></b><small></small>';
+      li.querySelector('b').textContent = nom;
+      li.querySelector('small').textContent = res.name;
+      li.addEventListener('mousedown', function(e){ e.preventDefault(); choisir(res); });
+      li.addEventListener('mouseenter', function(){ _surligner(i); });
+      liste.appendChild(li);
+    });
+    liste.hidden = false;
+  }
+
+  function _surligner(i){
+    var items = liste.querySelectorAll('li');
+    items.forEach(function(el){ el.classList.remove('actif'); });
+    surligne = i;
+    if(i >= 0 && items[i]){ items[i].classList.add('actif'); items[i].scrollIntoView({block:'nearest'}); }
+  }
+
+  var minuteur = null;
+  champ.addEventListener('input', function(){
+    var q = champ.value.trim();
+    if(minuteur){ clearTimeout(minuteur); }
+    if(q.length < 3){ fermerSuggestions(); return; }
+    minuteur = setTimeout(function(){
+      _rechercher(q, 6, afficherSuggestions);
+    }, 350);  // anti-rebond : on ne requête pas à chaque frappe
+  });
+
+  champ.addEventListener('keydown', function(e){
+    var ouvert = !liste.hidden && suggestions.length;
+    if(e.key === 'ArrowDown' && ouvert){ e.preventDefault(); _surligner(Math.min(surligne + 1, suggestions.length - 1)); }
+    else if(e.key === 'ArrowUp' && ouvert){ e.preventDefault(); _surligner(Math.max(surligne - 1, 0)); }
+    else if(e.key === 'Enter'){
+      e.preventDefault();
+      if(ouvert && surligne >= 0){ choisir(suggestions[surligne]); }
+      else { chercherQuartier(); }
+    } else if(e.key === 'Escape'){ fermerSuggestions(); }
+  });
+
+  // Fermer les suggestions si on clique ailleurs.
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('.q-wrap')){ fermerSuggestions(); }
+  });
+
+  function chercherQuartier(){
+    var q = (champ.value || '').trim();
+    if(!q){ return; }
+    var r = regionCourante();
+    etatRecherche.textContent = 'Recherche dans la région ' + r.nom + '…';
+    _rechercher(q, 1, function(resultats){
+      if(!resultats || !resultats.length){
+        etatRecherche.textContent = 'Quartier introuvable dans la région ' + r.nom + ' : ' + q;
+        return;
+      }
+      _recentrer(resultats[0]);
+    });
+  }
+  document.getElementById('btn-chercher').addEventListener('click', chercherQuartier);
+
+  function majGeojson(){
+    var couches = dessine.getLayers();
+    if(!couches.length){ document.getElementById('geojson').value=''; document.getElementById('etat').textContent='Aucun polygone dessiné.'; return; }
+    var gj = couches[couches.length-1].toGeoJSON().geometry;
+    document.getElementById('geojson').value = JSON.stringify(gj);
+    document.getElementById('etat').textContent = 'Polygone prêt (' + gj.coordinates[0].length + ' points).';
+  }
+  carte.on(L.Draw.Event.CREATED, function(e){ dessine.clearLayers(); dessine.addLayer(e.layer); majGeojson(); });
+  carte.on(L.Draw.Event.EDITED, majGeojson);
+  carte.on(L.Draw.Event.DELETED, majGeojson);
+})();
+</script>
+{% endblock %}

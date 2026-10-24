@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Tableau de bord</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/468c4dca2b1ca5f471fa0aafdddfdc16">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="app">
+<aside class="side">
+<div class="brand"><img src="/_blob/1ad19281351f350207d066ef430b3ebd" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
+<nav class="navg"><span>Pilotage</span>
+<a class="nav on" href="TableauDeBord.dc.html"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+<a class="nav" href="Rentabilite.dc.html"><i class="ic i-chart"></i>Rentabilité</a></nav>
+<nav class="navg"><span>Opérations</span>
+<a class="nav" href="Tournees.dc.html"><i class="ic i-route"></i>Tournées<em>3</em></a>
+<a class="nav" href="Decisions.dc.html"><i class="ic i-scale"></i>Décisions<em class="hot">7</em></a>
+<a class="nav" href="Reclamations.dc.html"><i class="ic i-msg"></i>Réclamations<em class="hot">4</em></a></nav>
+<nav class="navg"><span>Clients</span>
+<a class="nav" href="Clients.dc.html"><i class="ic i-users"></i>Clients<em>1 284</em></a>
+<a class="nav" href="Absences.dc.html"><i class="ic i-calx"></i>Absences<em>18</em></a>
+<a class="nav" href="Relances.dc.html"><i class="ic i-bellr"></i>Relances<em class="hot">23</em></a></nav>
+<nav class="navg"><span>Référentiel</span>
+<a class="nav" href="Zones.dc.html"><i class="ic i-map"></i>Zones<em>9</em></a>
+<a class="nav" href="JoursFeries.dc.html"><i class="ic i-cal"></i>Jours fériés</a>
+<a class="nav" href="Tarification.dc.html"><i class="ic i-tag"></i>Tarification<em class="hot">3</em></a>
+<a class="nav" href="QrCodes.dc.html"><i class="ic i-qr"></i>QR codes</a></nav>
+<nav class="navg"><span>Finance &amp; flotte</span>
+<a class="nav" href="Paiements.dc.html"><i class="ic i-wallet"></i>Paiements</a>
+<a class="nav" href="Flotte.dc.html"><i class="ic i-trike"></i>Flotte<em class="hot">1</em></a></nav>
+<nav class="navg"><span>Système</span>
+<a class="nav" href="Utilisateurs.dc.html"><i class="ic i-shield"></i>Utilisateurs</a>
+<a class="nav" href="Notifications.dc.html"><i class="ic i-send"></i>Notifications</a>
+<a class="nav" href="Rapports.dc.html"><i class="ic i-file"></i>Rapports</a>
+<a class="nav" href="Audit.dc.html"><i class="ic i-hist"></i>Journal d’audit</a>
+<a class="nav" href="Parametres.dc.html"><i class="ic i-gear"></i>Paramètres</a></nav>
+<div class="me"><span class="av sm">SL</span><div class="grow"><b>Stéphane L.</b><small>Administrateur</small></div><a class="ibtn" href="Connexion.dc.html" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+</aside>
+
+<main class="main">
+<header class="top">
+<div class="crumb"><span>Pilotage</span><i class="ic i-chev"></i><b>Tableau de bord</b></div>
+<label class="search"><i class="ic i-search"></i><input placeholder="Rechercher un client, un QR, une référence…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+<span class="chip info nd mono" style="height:40px;padding:0 14px;border-radius:12px">Jeu. 22 oct. · 11:55</span>
+<a class="ibtn" href="#" aria-label="Notifications"><i class="ic i-bell"></i><i></i></a>
+<span class="av">SL</span>
+</header>
+
+<div class="content">
+<div class="phead rise">
+<div><div class="eyebrow"><span class="pd"></span>En direct · zones Lundi / Jeudi</div><h1>Bonjour Stéphane, 3 tournées roulent.</h1><p>65 % des collectes du jour sont validées. Une panne sur T3 attend votre décision de réaffectation.</p></div>
+<div class="acts"><a class="btn" href="Rapports.dc.html"><i class="ic i-down"></i>Exporter</a><a class="btn pri" href="Decisions.dc.html"><i class="ic i-scale"></i>7 décisions à prendre</a></div>
+</div>
+
+<div class="g c4 stg">
+<div class="card kpi glow"><div class="lb"><i class="ic i-check"></i>Collectes du jour</div><div class="v num">268<small>/ 412</small></div><span class="delta up">65 % · en avance</span>
+<svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><path d="M0 32 L12 28 L24 29 L36 20 L48 21 L60 13 L72 14 L84 6 L96 4" fill="none" stroke="#FF8A3D" stroke-width="2" class="draw"></path></svg></div>
+<div class="card kpi"><div class="lb"><i class="ic i-trend"></i>Taux de réalisation · 7 j</div><div class="v num">97,8<small>%</small></div><span class="delta dn">−0,2 pt · objectif 98 %</span>
+<svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><path d="M0 10 L16 8 L32 12 L48 9 L64 14 L80 11 L96 13" fill="none" stroke="#38D6FF" stroke-width="2" class="draw"></path></svg></div>
+<div class="card kpi"><div class="lb"><i class="ic i-wallet"></i>Encaissé aujourd’hui</div><div class="v num">168 500<small>FCFA</small></div><span class="delta up">37 paiements · réconciliés</span>
+<svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><path d="M0 30 L16 26 L32 27 L48 18 L64 20 L80 10 L96 8" fill="none" stroke="#34E0A1" stroke-width="2" class="draw"></path></svg></div>
+<div class="card kpi"><div class="lb"><i class="ic i-spark"></i>Revenu mensuel récurrent</div><div class="v num">5,42<small>M FCFA</small></div><span class="delta up">+4,1 % vs septembre</span>
+<svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><path d="M0 30 L16 27 L32 24 L48 22 L64 17 L80 14 L96 9" fill="none" stroke="#FFB547" stroke-width="2" class="draw"></path></svg></div>
+</div>
+
+<div class="g c12">
+<div class="s8 map rise" style="min-height:470px">
+<svg viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<polygon points="40,40 470,30 440,360 60,400" fill="#F26A1B" fill-opacity=".09" stroke="#FF8A3D" stroke-opacity=".6" stroke-width="1.5"></polygon>
+<polygon points="40,450 450,410 540,860 40,860" fill="#38D6FF" fill-opacity=".06" stroke="#38D6FF" stroke-opacity=".5" stroke-width="1.5"></polygon>
+<polygon points="960,360 1360,430 1370,860 1040,860" fill="#34E0A1" fill-opacity=".06" stroke="#34E0A1" stroke-opacity=".5" stroke-width="1.5"></polygon>
+<path d="M690 470 L560 400 L420 330 L330 260 L240 230 L180 150 L300 110 L380 170" fill="none" stroke="#FF8A3D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="draw"></path>
+<path d="M690 470 L560 400 L420 330 L330 260 L240 230 L180 150" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" class="flow"></path>
+<path d="M690 470 L540 520 L420 560 L300 600 L200 700 L300 780 L420 760" fill="none" stroke="#38D6FF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="draw"></path>
+<path d="M690 470 L540 520 L420 560 L300 600 L200 700 L300 780" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" class="flow"></path>
+<path d="M690 470 L860 480 L1010 520 L1100 600 L1180 640" fill="none" stroke="#34E0A1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="draw"></path>
+<rect x="676" y="456" width="28" height="28" rx="8" fill="#16121A" stroke="#FFB547" stroke-width="2"></rect><circle cx="690" cy="470" r="4" fill="#FFB547"></circle>
+<circle cx="180" cy="150" r="14" fill="#FF8A3D" class="ping-c"></circle><circle cx="180" cy="150" r="9" fill="#FF8A3D" stroke="#1A0A03" stroke-width="3"></circle>
+<circle cx="200" cy="700" r="14" fill="#38D6FF" class="ping-c"></circle><circle cx="200" cy="700" r="9" fill="#38D6FF" stroke="#03141A" stroke-width="3"></circle>
+<circle cx="1180" cy="640" r="16" fill="#FF5C7A" class="ping-c"></circle><circle cx="1180" cy="640" r="9" fill="#FF5C7A" stroke="#1A0408" stroke-width="3"></circle>
+</svg>
+<div class="ov glass row" style="top:16px;left:16px;gap:14px"><span class="live"><span class="pd"></span>Live</span><span class="t2" style="font-size:12.5px">Douala · 3 tricycles · màj il y a 8 s</span></div>
+<div class="ov glass" style="top:16px;right:16px;display:flex;flex-direction:column;gap:8px;font-size:12px"><span class="row"><span class="sd" style="background:#FF8A3D"></span>T1 · Z1 Bonapriso</span><span class="row"><span class="sd" style="background:#38D6FF"></span>T2 · Z4 Makepe</span><span class="row"><span class="sd" style="background:#34E0A1"></span>T3 · Z7 Deïdo</span><span class="row t3"><span class="sd" style="background:#FFB547"></span>Dépôt</span></div>
+<div class="ov glass row" style="right:16px;bottom:16px;gap:12px;max-width:360px;border-color:rgba(255,92,122,.4)"><span class="tile rose"><i class="ic i-wrench"></i></span><div class="grow"><b style="font-size:13px">T3 · panne déclarée à 10:42</b><div class="t3" style="font-size:12px">61 arrêts restants · Hervé K. · chaîne cassée</div></div><a class="btn sm pri" href="Tournees.dc.html">Réaffecter</a></div>
+</div>
+
+<div class="s4 card col stg" style="gap:14px">
+<div class="hd" style="margin-bottom:0"><h3>Tournées du jour</h3><a href="Tournees.dc.html" style="font-size:12.5px">Planning →</a></div>
+<a class="col" href="TourneeLive.dc.html" style="gap:10px;padding:14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);color:var(--tx)">
+<div class="row"><span class="av sm">PM</span><div class="grow"><b style="font-size:13.5px">Z1 Bonapriso · T1</b><div class="t3" style="font-size:12px">Paul M. · voyage 2 · départ 06:34</div></div><span class="chip info">En tournée</span></div>
+<div class="row sp"><small class="t2">84 / 131 arrêts</small><small class="num">64 %</small></div><div class="bar"><i style="width:64%"></i></div></a>
+<a class="col" href="TourneeLive.dc.html" style="gap:10px;padding:14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);color:var(--tx)">
+<div class="row"><span class="av sm cy">JE</span><div class="grow"><b style="font-size:13.5px">Z4 Makepe · T2</b><div class="t3" style="font-size:12px">Junior E. · voyage 2 · départ 06:28</div></div><span class="chip info">En tournée</span></div>
+<div class="row sp"><small class="t2">112 / 148 arrêts</small><small class="num">76 %</small></div><div class="bar cy"><i style="width:76%"></i></div></a>
+<a class="col" href="TourneeLive.dc.html" style="gap:10px;padding:14px;border-radius:14px;background:rgba(255,92,122,.05);border:1px solid rgba(255,92,122,.25);color:var(--tx)">
+<div class="row"><span class="av sm mint">HK</span><div class="grow"><b style="font-size:13.5px">Z7 Deïdo · T3</b><div class="t3" style="font-size:12px">Hervé K. · immobilisé depuis 73 min</div></div><span class="chip bad">Panne</span></div>
+<div class="row sp"><small class="t2">72 / 133 arrêts</small><small class="num">54 %</small></div><div class="bar rose"><i style="width:54%"></i></div></a>
+<div class="row sp" style="padding-top:4px"><small class="t3">Validations par photo aujourd’hui</small><small class="num tamb">6,3 % · seuil 10 %</small></div>
+</div>
+</div>
+
+<div class="g c3 stg">
+<div class="card"><div class="hd"><h3>Incidents à traiter</h3><span class="chip or nd">9</span></div>
+<div class="list">
+<div class="li"><span class="tile amb"><i class="ic i-user"></i></span><div class="grow"><b style="font-size:13px">Client absent / poubelle non sortie</b><div class="t3" style="font-size:12px">5 passages « à décider » · Z1, Z4</div></div><a class="btn sm" href="Decisions.dc.html">Décider</a></div>
+<div class="li"><span class="tile rose"><i class="ic i-lock"></i></span><div class="grow"><b style="font-size:13px">Accès impossible</b><div class="t3" style="font-size:12px">2 portails fermés · Makepe Missoké</div></div><a class="btn sm" href="Decisions.dc.html">Voir</a></div>
+<div class="li"><span class="tile vio"><i class="ic i-gps"></i></span><div class="grow"><b style="font-size:13px">Passage suspect</b><div class="t3" style="font-size:12px">Vitesse 74 km/h entre 2 arrêts · T2</div></div><a class="btn sm" href="TourneeLive.dc.html">Contrôler</a></div>
+<div class="li"><span class="tile rose"><i class="ic i-wrench"></i></span><div class="grow"><b style="font-size:13px">Panne tricycle T3</b><div class="t3" style="font-size:12px">61 arrêts à réaffecter ou reporter</div></div><a class="btn sm pri" href="Tournees.dc.html">Agir</a></div>
+</div></div>
+
+<div class="card"><div class="hd"><h3>Flux de paiements</h3><span class="live"><span class="pd"></span>CamPay</span></div>
+<div class="list">
+<div class="li"><span class="tile amb" style="font:700 10px var(--f-m)">MTN</span><div class="grow"><b style="font-size:13px">Mireille T. · 3 mois</b><div class="t3 mono" style="font-size:11px">PAY-01JD4K7X · 11:53</div></div><b class="num tmint">+13 680</b></div>
+<div class="li"><span class="tile" style="font:700 10px var(--f-m)">OM</span><div class="grow"><b style="font-size:13px">Boris N. · 1 mois</b><div class="t3 mono" style="font-size:11px">PAY-01JD4J2Q · 11:47</div></div><b class="num tmint">+4 500</b></div>
+<div class="li"><span class="tile amb" style="font:700 10px var(--f-m)">MTN</span><div class="grow"><b style="font-size:13px">Clarisse E. · 6 mois</b><div class="t3 mono" style="font-size:11px">PAY-01JD4H9C · 11:31</div></div><b class="num tmint">+27 000</b></div>
+<div class="li"><span class="tile" style="font:700 10px var(--f-m)">OM</span><div class="grow"><b style="font-size:13px">Arnaud F. · 1 mois</b><div class="t3 mono" style="font-size:11px">PAY-01JD4G1M · en attente 3 min</div></div><span class="chip warn">Attente</span></div>
+</div></div>
+
+<div class="card"><div class="hd"><h3>Collectes par heure</h3><small>validées · aujourd’hui</small></div>
+<div class="cols">
+<div><i style="height:18%;animation-delay:.1s"></i><small>06h</small></div>
+<div><i style="height:62%;animation-delay:.18s"></i><small>07h</small></div>
+<div><i style="height:84%;animation-delay:.26s"></i><small>08h</small></div>
+<div><i style="height:96%;animation-delay:.34s"></i><small>09h</small></div>
+<div><i style="height:70%;animation-delay:.42s"></i><small>10h</small></div>
+<div><i style="height:58%;animation-delay:.5s"></i><small>11h</small></div>
+<div><i class="dim" style="height:40%"></i><small>12h</small></div>
+</div>
+<div class="row sp" style="margin-top:14px"><small class="t3">Pic 09h · 64 collectes</small><small class="t3">3 voyages à la décharge</small></div>
+</div>
+</div>
+
+<div class="g c3 stg">
+<div class="alert or"><span class="tile"><i class="ic i-box"></i></span><div class="grow"><b style="font-size:13px">Capacité demain · Z2 Akwa</b><div class="t2" style="font-size:12.5px">142 arrêts pour 130 de capacité T1 : prévoir un second voyage.</div></div></div>
+<div class="alert"><span class="tile amb"><i class="ic i-drop"></i></span><div class="grow"><b style="font-size:13px">Vidange T2 dans 120 km</b><div class="t2" style="font-size:12.5px">Entretien proposé dimanche 25 oct.</div></div></div>
+<div class="alert cy"><span class="tile cy"><i class="ic i-tag"></i></span><div class="grow"><b style="font-size:13px">3 tarifs sous plancher</b><div class="t2" style="font-size:12.5px">En attente de votre validation. <a href="Tarification.dc.html">Examiner →</a></div></div></div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

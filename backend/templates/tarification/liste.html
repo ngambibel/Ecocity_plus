@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Tarification{% endblock %}
+{% block nav_tarif %}on{% endblock %}
+{% block crumb %}<span>Référentiel</span><i class="ic i-chev"></i><b>Tarification</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{% if en_attente %}<span class="chip warn">{{ en_attente }} à valider</span>{% else %}{{ total }} fiche{{ total|pluralize }}{% endif %}</div>
+    <h1>Tarification</h1>
+    <p>Chaque domicile a son tarif mensuel négocié. Sous le prix plancher de la zone, la fiche
+       part en validation chez l'administrateur ; seul lui peut passer sous le plancher.</p>
+  </div>
+</div>
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Client · domicile</th><th>Zone</th><th class="r">Montant / mois</th><th class="r">Plancher</th><th>Remise</th><th>Auteur</th><th>Statut</th><th class="r">Action / applicable</th></tr></thead>
+    <tbody class="stg">
+      {% for l in lignes %}
+        {% include "tarification/_ligne.html" with l=l %}
+      {% empty %}
+      <tr><td colspan="8" class="t3" style="padding:28px;text-align:center">Aucune fiche tarifaire.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

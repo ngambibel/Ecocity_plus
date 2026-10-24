@@ -1,0 +1,453 @@
+# Cahier de rapport de construction — EcoCity (collecte de déchets à domicile)
+
+> Journal de bord de la construction de l'application. **Une note est consignée ici à la fin de chaque étape terminée.**
+> Projet : monolithe modulaire Django 5.2 + DRF + PostGIS + Celery, back-office HTMX, 2 apps Capacitor (Personnel, Client).
+> Références : `Scenario_collecte_dechets.pdf`, `Architecture_Django_collecte_dechets.pdf`, `Plan de construction.pdf` (21–22 oct. 2026).
+
+## Règles valables pour toutes les étapes
+1. **Une étape est finie quand ses tests passent**, pas quand les écrans s'affichent.
+2. **Back-end d'abord, écran ensuite** : chaque service métier est codé et testé avant d'être relié à un écran.
+3. **Rien en production sans le pilote** : l'argent réel (CamPay) arrive seulement après le pilote sur une zone.
+
+Une tâche est « finie » quand : le service est couvert par des tests, l'action sensible est journalisée,
+l'écran est branché sur ce service (jamais de règle métier dans la vue), et la CI est verte.
+
+## Suivi des étapes
+| # | Étape | Statut | Terminée le |
+|---|---|---|---|
+| 0 | Audit back-office & cadrage | ✅ Terminée | 2026-10-22 |
+| 1 | Fondations dépôt & infra | ✅ Terminée | 2026-10-24 |
+| 2 | Socle (core, comptes, audit, integrations, notifications) | ✅ Terminée | 2026-10-24 |
+| 3 | Référentiel (zones, clients, QR, tarification) | ✅ Terminée | 2026-10-24 |
+| 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
+| 5 | App Personnel hors ligne | ⏳ Back-end collecteur ✅ / UI mobile à venir | — |
+| 6 | Pilote sur une zone | ⏳ À venir | — |
+| 7 | Paiements CamPay, relances, app client | ⏳ À venir | — |
+| 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
+| 9 | Optimisation | ⏳ À venir | — |
+
+---
+
+# Étape 0 — Audit du back-office existant et cadrage
+**Date : 2026-10-22 · Statut : ✅ Terminée**
+
+## Objectif
+Avant d'écrire une ligne de Django, savoir exactement quels écrans du back-office existant servent,
+lesquels manquent, et comment ils seront branchés.
+
+## 0.1 — Décision de voie : **Voie A** (templates Django + HTMX)
+Vérification du code des maquettes (`EcoCity_Design/1_pages_html/`) :
+- HTML/CSS **statique** : `<!doctype html>`, feuille `assets/eco.css`, icônes en masques CSS (`<i class="ic i-dash">`), polices locales (Sora, Inter, JetBrains Mono).
+- **Aucune trace** de React / Vue / Angular / Next (recherche `react|vue.js|angular|__NEXT|data-reactroot` → vide).
+
+➡️ **Conclusion : Voie A.** On découpe en `base.html` + blocs Django, interactions en **HTMX + Alpine.js**, appel direct de la couche services. Pas de 2ᵉ SPA à maintenir.
+
+## 0.2 — Composants réutilisables repérés (→ `templates/components/`)
+Classes récurrentes dans les maquettes, à transformer en gabarits partiels Django :
+
+| Composant | Classe CSS | Occurrences | Usage |
+|---|---|---|---|
+| Carte / panneau | `.card` | 135 | conteneur de section partout |
+| Ligne de données | `.row` | 435 | lignes de tableaux et listes |
+| Puce de statut | `.chip` | 235 | statuts (Actif, En grâce, Suspendu…) |
+| Bouton | `.btn` | 169 | actions |
+| Carte Leaflet | `.map` | 34 | zones, tournées en direct |
+| Carte d'indicateur | `.kpi` | 29 | tableau de bord, rentabilité |
+| Graphique | `.chart` | 21 | indicateurs (Chart.js) |
+| Étiquette | `.tag` | 22 | catégories |
+| Onglets | `.tabs` | 13 | navigation interne de fiche |
+| Filtres | `.filter` | 2 | listes filtrables |
+
+Identité (depuis `EcoCity_Design/README.md`) : Braise `#C2410C`, Orange `#F26A1B`, Flamme `#FF8A3D`, Ambre `#FFB547`, fond `#0B090C` ; cyan live `#38D6FF`, menthe `#34E0A1`, rose `#FF5C7A`, violet `#A98BFF`. Polices : Sora (titres), Inter (UI), JetBrains Mono (montants/références). Responsive : ≥1100px menu latéral, 641–1100px barre d'icônes 76px, ≤640px barre horizontale.
+
+## 0.3 — Inventaire des écrans back-office (22 pages) → besoin → étape du plan
+| # | Page (maquette) | Route Django | Rôles | Besoin scénario | Étape |
+|---|---|---|---|---|---|
+| 01 | Connexion.html | /connexion | tous | Auth + 2FA | 2 |
+| 02 | TableauDeBord.html | / | adm, sup | Tableau de bord du jour | 8 (live dès 5) |
+| 03 | Rentabilite.html | /rentabilite | adm | Indicateurs & marges | 8 |
+| 04 | Tournees.html | /tournees | sup | Planning des tournées | 4 (planning) / 5 (live) |
+| 05 | TourneeLive.html | /tournees/<id> | sup | Tournée en direct | 5 |
+| 06 | Decisions.html | /decisions | sup | File de décisions (absent/poubelle) | 5 |
+| 07 | Reclamations.html | /reclamations | sup | Contestations sous 48h | 8 |
+| 08 | Clients.html | /clients | adm, sup | Liste clients | 3 |
+| 09 | ClientFiche.html | /clients/<id> | adm, sup | Fiche client & domiciles | 3 |
+| 10 | Absences.html | /absences | adm, sup | Saisie/annulation d'absences | 4 |
+| 11 | Relances.html | /relances | sup | À relancer / reconquête | 7 |
+| 12 | Zones.html | /zones | adm | Carte des zones (dessin) | 3 |
+| 13 | JoursFeries.html | /jours-feries | adm | Calendrier fériés + décisions | 4 |
+| 14 | Tarification.html | /tarification | adm | Tarifs planchers & remises | 3 |
+| 15 | QrCodes.html | /qr-codes | adm | Stock de QR | 3 |
+| 16 | Paiements.html | /paiements | adm, sup | Paiements (espèces d'abord) | 4 (espèces) / 7 (CamPay) |
+| 17 | Flotte.html | /flotte | adm, sup | Tricycles, carburant, maintenance | 8 (min. en 5) |
+| 18 | Utilisateurs.html | /utilisateurs | adm | Gestion utilisateurs & rôles | 2 |
+| 19 | Notifications.html | /notifications | adm | Gabarits de messages | 2 |
+| 20 | Rapports.html | /rapports | adm | Exports Excel/PDF | 8 |
+| 21 | Audit.html | /audit | adm | Journal d'audit | 2 |
+| 22 | Parametres.html | /parametres | adm | Paramètres (GPS, grâce, horaires) | 2 / 4 |
+
+## 0.4 — Inventaire des écrans app Client (14 pages, Capacitor)
+| Page | Besoin | Étape |
+|---|---|---|
+| Connexion.html | Auth client (mode à trancher) | 7 |
+| Accueil.html | Accueil / mes domiciles | 7 |
+| Programme.html | Programme de collecte d'un domicile | 7 |
+| Activite.html | Historique de passages | 7 |
+| Passage.html | Détail d'un passage + contestation | 7 / 9 |
+| Renouveler.html | Renouvellement (bouton) | 7 |
+| Scanner.html | Scanner le QR du domicile | 7 |
+| LienPaiement.html | Lien de paiement (enrôlement) | 7 |
+| PaiementAttente.html | Attente de validation opérateur | 7 |
+| PaiementConfirme.html | Confirmation d'abonnement | 7 |
+| Paiements.html | Historique des paiements | 7 |
+| Signaler.html | Signalement problème / absence | 9 |
+| Profil.html | Profil client | 7 |
+
+> Note : l'app **Personnel** (agent, collecteur, superviseur) n'a pas encore de maquettes dédiées ; elle sera construite à l'Étape 5 (Capacitor + Ionic) à partir des règles de l'architecture §8.
+
+## 0.5 — Décisions bloquantes : tranchées (défauts) ou à confirmer
+| Décision | Position retenue pour démarrer | À confirmer par toi |
+|---|---|---|
+| Voie back-office | **A — templates + HTMX** (déterminé) | ✔ acté |
+| Qui enregistre les absences | **Administrateur + superviseur** (le scénario autorise les deux) | avant Étape 4 |
+| Durée de grâce | **3 jours** (valeur du scénario) | avant Étape 4 |
+| Connexion client | à décider (code SMS / lien e-mail / mot de passe) | avant Étape 7 |
+| Framework mobile | Ionic (React ou Vue) | avant Étape 5 |
+| Hébergeur + stockage objet | MinIO en local ; hébergeur à mesurer (latence Cameroun) | avant Étape 6 |
+| Contrat CamPay (frais, plafonds, webhook) | adaptateur + simulateur d'abord | avant Étape 7 |
+| Proche paie pour un domicile | **Non** par défaut (contrôle d'appartenance strict) | avant Étape 7 |
+| Férié annulé avec prolongation | **Compensation en fin de période** (proposé) | avant Étape 4 |
+| Client absent compté « effectué » | **Inclus dans la prime** (il s'est déplacé) | avant Étape 8 |
+| Conservation photos/positions | 12 mois (proposé) | avant Étape 9 |
+
+Aucune de ces décisions ne bloque les Étapes 0 et 1 : on démarre avec les défauts et on confirme au fil de l'eau.
+
+## 0.6 — Livrables de l'étape
+- ✅ Voie tranchée : **A**.
+- ✅ Inventaire complet des 22 écrans back-office + 14 écrans client, mappés besoin → étape.
+- ✅ Composants réutilisables repérés.
+- ✅ Décisions bloquantes listées avec défauts de démarrage.
+- ✅ Outillage machine vérifié : Python 3.14 (le projet tournera en 3.12 via Docker), Docker 29.7 + Compose v5.5, git 2.50, node 24.16.
+
+## Prochaine étape
+**Étape 1 — Fondations du dépôt et de l'infrastructure.** Critère de fin : `docker compose up` lance tout l'environnement, le back-office s'affiche servi par Django, et la CI refuse un code non testé.
+
+---
+
+# Étape 1 — Fondations du dépôt et de l'infrastructure
+**Date : 2026-10-24 · Statut : ✅ Terminée**
+
+## Objectif
+Un environnement reproductible : `docker compose up` lève toute la pile, Django sert le
+back-office, et la CI refuse un code non testé ou non linté.
+
+## 1.1 — Arborescence posée
+- `backend/` : projet Django (`config/` réglages par environnement base/dev/staging/prod,
+  `apps/core/`, `templates/`, `static/`, `tests/`, `Dockerfile`, `pyproject.toml`, `conftest.py`).
+- `infra/` : `docker-compose.yml` (postgres PostGIS, redis, minio, web, 3 workers Celery, beat),
+  `Caddyfile` (reverse-proxy TLS).
+- Racine : `.env.example`, `.gitignore`, `.github/workflows/ci.yml`.
+
+## 1.2 — Choix techniques figés à l'Étape 1
+- **Django 5.2 + DRF + GeoDjango (PostGIS)**, Python 3.12 dans le conteneur.
+- **Réglages par environnement** (`config/settings/{base,dev,staging,prod}.py`), secrets via
+  `django-environ`. Invariants : `TIME_ZONE="Africa/Douala"`, `USE_TZ=True`, argent en entiers FCFA.
+- **Celery 4 files** (`critique`, `notifications`, `lourd`, `defaut`) + `django-celery-beat`.
+- **API** : DRF + SimpleJWT + drf-spectacular (schéma OpenAPI), pagination curseur.
+- **Statique** : WhiteNoise (manifeste en prod, stockage simple en dev/tests).
+- `core.0001_extensions` active les extensions PostgreSQL `postgis` et `btree_gist`
+  (préalable aux géométries et aux contraintes d'exclusion de l'Étape 4).
+
+## 1.3 — Pièges d'environnement traités (machine de dev)
+- **Proxy TLS d'entreprise** : `pip install` échoue dans le conteneur (CA absente) →
+  `--trusted-host` + timeouts/retries dans le `Dockerfile`.
+- **Ports hôte occupés** par un autre projet → publication décalée : **5433** (pg), **6380** (redis),
+  **8001** (web) ; ports internes inchangés.
+- `hypothesis` retiré des deps dev (index tronqué via le proxy), à réintroduire à l'Étape 4.
+
+## 1.4 — Vérification (critère de fin, le 2026-10-24)
+Pile lancée via `docker compose -f infra/docker-compose.yml up` :
+- `migrate` : appliquées (admin, auth, contenttypes, core, django_celery_beat, sessions).
+- `pytest` : **3 passed** (réglages FCFA/TZ, back-office servi, schéma OpenAPI).
+- `ruff check .` : **All checks passed**.
+- `makemigrations --check --dry-run` : **No changes detected**.
+- HTTP réel : `GET /` → **200** (HTML contient « EcoCity »), `GET /api/schema/` → **200**.
+
+## 1.5 — Livrables de l'étape
+- ✅ `docker compose up` lève postgres/redis/minio/web/workers/beat.
+- ✅ Back-office servi par Django (thème EcoCity) et schéma OpenAPI exposé.
+- ✅ CI (ruff + migrations manquantes + pytest) prête à refuser un code non conforme.
+
+## Prochaine étape
+**Étape 2 — Socle : `core`, `comptes`, `audit`, `integrations`, `notifications`.**
+Critère de fin : modèle de base + utilisateur à 5 rôles + journal d'audit + ports d'intégration
+(avec simulateurs) + envoi multicanal, chacun couvert par des tests, CI verte.
+
+---
+
+# Étape 2 — Socle : core, comptes, audit, integrations, notifications
+**Date : 2026-10-24 · Statut : ✅ Terminée**
+
+## Objectif
+Poser les cinq applications de la couche socle (architecture §3) dont dépend tout le
+reste : identité technique, comptes et rôles, traçabilité, ports vers l'extérieur, et
+envoi de messages — **back-end d'abord, chaque service testé**.
+
+## 2.1 — `core` (modèle de base, argent, dates, exceptions)
+- `ModeleBase` (abstrait) : `id` UUID, `cree_le`, `modifie_le` — hérité par tous les modèles.
+- `money` : **FCFA = entiers** (pas de centimes). `MontantFCFAField` (BigInteger + validateur ≥ 0),
+  `valider_fcfa` (refuse `1500.5`, `"1500"`, `True`…), `formater_fcfa` (`1500 → « 1 500 FCFA »`,
+  espace fine insécable U+202F, convention française).
+- `dates` : `aujourdhui()` ancré sur **Africa/Douala** (00 h 30 UTC = déjà le lendemain à Douala),
+  `jour_semaine()` (0 = lundi, convention des zones).
+- `exceptions` : `ErreurMetier` + `ErreurValidation / ErreurAutorisation / ErreurIntrouvable /
+  ErreurConflit` — levées par les services, jamais une `Exception` nue dans le métier.
+
+## 2.2 — `comptes` (utilisateur à 5 rôles, appareils, auth)
+- `Utilisateur` (`AbstractBaseUser` + `PermissionsMixin` + `ModeleBase`) : **connexion par téléphone**
+  E.164 (unique, validé), e-mail, nom, `role`, `is_active` (« actif »). `AUTH_USER_MODEL` basculé.
+- 5 rôles (`Role`) : **administrateur, superviseur, agent (commercial), collecteur, client**.
+  Propriétés métier : `est_personnel_web` (admin/sup → 2FA), `peut_voir_montants`
+  (**le collecteur ne voit jamais les montants**, §2).
+- `Appareil` : un enregistrement par (utilisateur, appareil) ; **au plus un actif** par utilisateur,
+  garanti en base (contrainte d'unicité partielle) + service `enregistrer_appareil()` qui bascule
+  atomiquement l'appareil actif.
+- Fondation 2FA : `django-otp` (+ `otp_totp`) et `OTPMiddleware` installés ; endpoints **JWT**
+  `/api/v1/auth/token/` et `…/rafraichir/` (SimpleJWT). Admin Django adapté au modèle téléphone.
+
+## 2.3 — `audit` (journal des actions sensibles)
+- `JournalAudit` : acteur, action, objet visé (GenericFK polymorphe), `avant`/`apres` (JSON),
+  adresse IP — **en ajout seul** (modification et suppression interdites dans `save`/`delete`
+  et dans l'admin). 8 actions sensibles de référence (§11 : modif tarif, paiement espèces,
+  annulation collecte, décision férié, absence, décision absent, réaffectation, désactivation).
+- Service unique `journaliser(...)` (refuse une action hors liste ; acteur « système » autorisé).
+
+## 2.4 — `integrations` (ports + simulateurs)
+- Ports abstraits (§9) : `PasserellePaiement`, `PasserelleSMS`, `PasserelleEmail`,
+  `PasserellePush`, `CalculItineraire`. Résultats normalisés (`ResultatPaiement`, `ResultatEnvoi`).
+- Simulateurs de dev (aucun fournisseur/argent réel) : paiement (en attente / échec si ≤ 0),
+  SMS, e-mail, push (refus si jeton absent), itinéraire **plus proche voisin** (§4 v1).
+- `settings.INTEGRATIONS` associe un nom logique → classe d'adaptateur ; `registry.passerelle(nom)`
+  instancie l'implémentation configurée. Le métier ne connaît jamais CamPay/FCM.
+
+## 2.5 — `notifications` (gabarits + envoi multicanal)
+- `ModeleMessage` (gabarit unique par (événement, canal)), `Message` (suivi : en attente →
+  envoyé / reçu / échec, identifiant fournisseur, tentatives, erreur). Canaux : push, e-mail, SMS.
+- Service `notifier(destinataire, evenement, contexte)` : **push + e-mail par défaut**, SMS seulement
+  si demandé (réservé aux cas critiques) ; rend le gabarit (variable manquante → `ErreurValidation`),
+  ignore un canal sans gabarit ou sans adresse, trace chaque envoi. Tâche Celery `notifier_async`
+  (file `notifications`).
+
+## 2.6 — Vérification (critère de fin, le 2026-10-24)
+Volume Postgres réinitialisé (bascule `AUTH_USER_MODEL`), migrations régénérées proprement, puis :
+- `pytest` : **45 passed** (core 6+3, comptes 4+4, audit 4, integrations 6, notifications 5, smoke 3…).
+- `ruff check .` : **All checks passed**.
+- `makemigrations --check --dry-run` : **No changes detected**.
+- HTTP réel : `/` → 200, `/admin/` → 302 (login), `/api/schema/` → 200,
+  `POST /api/v1/auth/token/` → 400 sur identifiants vides (endpoint vivant).
+
+## 2.7 — Reste à câbler plus tard (hors critère de fin du socle)
+- Écran **Connexion** + **enforcement** 2FA (vérification OTP exigée) pour le web : à brancher avec
+  le back-office (décision « mode de connexion client » encore à trancher, cf. Étape 0).
+- Adaptateurs réels (CamPay, Anymail, FCM) : Étape 7.
+
+## Prochaine étape
+**Étape 3 — Référentiel : zones, clients, domiciles, QR codes, tarification.**
+Critère de fin : zones (polygones, jours, prix plancher) + clients/domiciles (plusieurs par client)
++ stock de QR + fiches tarifaires, services testés, écrans back-office correspondants branchés.
+
+---
+
+# Étape 3 — Référentiel : zones, clients, domiciles, QR codes, tarification
+**Date : 2026-10-24 · Statut : ⏳ Back-end terminé et testé — écrans back-office à brancher ensuite**
+
+## Objectif
+Le cœur « données de référence » de la couche Référentiel (architecture §3). **Back-end
+d'abord** : modèles + services métier + tests ; les écrans (Zones, Clients/Fiche, QrCodes,
+Tarification) seront branchés dans la sous-étape suivante (Voie A, templates + HTMX).
+
+## 3.1 — `zones` (secteurs géographiques)
+- `Zone` : `code`, `nom`, `polygone` **MultiPolygon geography SRID 4326**, `jours`
+  (`ArrayField`, 0 = lundi), `prix_plancher` (FCFA), `capacite_cible`, `actif` ; historisée
+  (django-simple-history).
+- Services : `creer_zone()` **refuse le chevauchement** entre zones actives (`intersects`) ;
+  `zone_pour_point()` = point-dans-polygone (`covers`, lookup supporté par geography).
+- Décision de layering : le champ « tricycle principal » de la zone est **reporté à l'Étape 8**
+  (app `flotte`) pour éviter une dépendance circulaire zones↔flotte.
+
+## 3.2 — `clients` (Client, Domicile, QrCode)
+- `Client` : `nom`, `telephone` Mobile Money (E.164), `email`, `parrain` ; **statut global calculé**
+  (Actif si au moins un domicile l'est, sinon meilleur statut présent).
+- `Domicile` (porte le cycle de vie, §2) : `position` **Point geography**, `precision_gps`, `zone`,
+  `repere`, `volume` (petit/moyen/gros), `statut` (Prospect→Actif→En grâce→Suspendu→Résilié + Absent),
+  `actif`/`actif_depuis`/`actif_jusquau`. **Plusieurs domiciles par client.**
+- `QrCode` : **jeton aléatoire 128 bits** (`secrets.token_hex(16)`), statut libre/attribué/désactivé,
+  lié au domicile — **aucun nom/tarif/numéro dans le QR** ; remplaçable sans toucher au client.
+- Services : `enroler_domicile()` (**précision GPS < 15 m** sinon refus ; zone auto par
+  point-dans-polygone ; statut initial Prospect ; hors zone autorisé mais signalé) ;
+  `generer_qr` / `attribuer_qr` / `desactiver_qr` ; `demenager()` = **clôt l'ancien domicile et en
+  crée un nouveau** (historique GPS conservé).
+
+## 3.3 — `tarification` (FicheTarifaire)
+- `FicheTarifaire` : `domicile`, `montant_mensuel` (FCFA), `remise_pct`, `motif`, `auteur`,
+  `statut` (en_attente/validée/refusée), `validee_par`, `applicable_a_partir_du` ; **historisée**.
+- Services : `proposer_tarif()` → **sous le plancher de la zone (ou hors zone) part en attente de
+  l'administrateur**, sinon validé d'emblée ; `valider_fiche` / `refuser_fiche` (motif obligatoire) ;
+  `fiche_en_vigueur()` (la plus récente validée déjà applicable — « une seule en vigueur »).
+- Chaque proposition/validation/refus est **journalisée** (`audit`, action `modif_tarif`, §11).
+
+## 3.4 — Vérification (le 2026-10-24)
+- `pytest` : **64 passed** (zones 5, clients 7, tarification 7, + socle & smoke).
+- `ruff check .` : **All checks passed** ; `makemigrations --check` : **No changes detected**.
+- HTTP réel : `/` → 200, `/admin/` → 302, `/api/schema/` → 200 (nouveaux modèles chargés dans l'admin).
+- Migrations : `zones.0001`, `clients.0001`, `tarification.0001` (+ modèles historiques).
+
+## 3.5 — Écrans back-office (Voie A : templates + HTMX) — consultation livrée le 2026-10-24
+Branchés sur les services/modèles (aucune règle métier dans les vues) et servis par Django :
+- `/clients/` — **Clients** : répartition par statut (chips), liste (nom, nb domiciles, zone·jours,
+  tarif en vigueur, statut global calculé).
+- `/clients/<uuid>/` — **Fiche client** : statut global + un bloc par domicile (zone, volume,
+  personnes, tarif, QR, précision GPS, position, ouverture).
+- `/zones/` — **Zones** : code, nom, jours, prix plancher, nb domiciles / capacité, remplissage, centre, statut.
+- `/tarification/` — **Tarification** : fiches, montant vs plancher (rose si sous le plancher), remise,
+  auteur, statut, date d'application ; compteur « à valider ».
+- `/qr-codes/` — **QR codes** : stock (libres / attribués / désactivés), jeton tronqué, domicile.
+- Navigation latérale (`base.html`) activée pour ces entrées ; thème EcoCity (`eco.css`) réutilisé tel quel.
+- **Données de démonstration** : commande `python manage.py seed_demo` (4 zones, 8 clients/domiciles
+  répartis sur les 6 statuts, QR, fiches validées + en attente ; admin démo `+237600000000` / `ecocity`).
+- Vérifié : les 5 routes → **200**, `manage.py check` **0 issue**, `pytest` **64 passed**, `ruff` vert.
+
+## 3.6 — Formulaires interactifs (livrés le 2026-10-24)
+- **Zones** : page `/zones/nouvelle/` — **dessin de polygone sur carte** (Leaflet + Leaflet.draw),
+  POST du GeoJSON → `creer_zone` ; le **chevauchement** avec une zone active est refusé et affiché.
+  **Recherche de quartier par région** : le personnel choisit d'abord une des **10 régions du
+  Cameroun** (menu déroulant) — la carte se recentre sur la région — puis saisit le nom du quartier ;
+  la recherche (géocodage Nominatim/OSM) est **restreinte à la boîte englobante de la région**
+  (`bounded=1`), ce qui lève l'ambiguïté des quartiers homonymes. **Autocomplétion** : pendant la
+  frappe (anti-rebond 350 ms, ≥ 3 caractères), une liste de **suggestions** s'affiche sous le champ
+  (sélection souris ou flèches ↑/↓ + Entrée) ; au choix, la carte se recentre sur le quartier avant
+  le dessin (nécessite internet).
+- **Tarification** : actions **HTMX** « Valider » / « Refuser » (motif via `HX-Prompt`) sur la file
+  d'attente → `valider_fiche` / `refuser_fiche` ; le fragment de ligne est rafraîchi en place.
+- **QR codes** : **génération d'un lot** (`generer_qr`) et **désactivation** (`desactiver_qr`).
+- CSRF transmis à HTMX via `hx-headers` sur `<body>`. Acteur courant = `request.user` (repli sur
+  l'admin démo tant que l'écran Connexion n'est pas branché) — helper `apps/core/backoffice.py`.
+- Vérifié : `pytest` **74 passed** (dont tests de vue valider/refuser, QR, création de zone),
+  `ruff` vert, `makemigrations --check` propre ; HTTP réel : `/zones/nouvelle/`→200, file « 2 à valider ».
+
+## 3.7 — Reste (hors critère Étape 3, pour plus tard)
+- Endpoints **DRF** pour l'app mobile (l'enrôlement d'un domicile se fait côté app Agent — Étape 5).
+- **Gating par rôle** des écrans back-office, à activer avec l'écran **Connexion** (auth web + 2FA).
+
+## Prochaine étape
+**Étape 4 — Abonnements, programme de collecte, jours fériés, absences.**
+Critère de fin : abonnement (période, tarif figé, contrainte d'exclusion anti-chevauchement) +
+génération du programme de collecte + jours fériés (décision manuelle) + absences, services testés.
+
+---
+
+# Étape 4 — Abonnements, programme, jours fériés, absences
+**Date : 2026-10-24 · Statut : ✅ Terminée (back-end + services testés ; écrans dédiés à l'Étape 5/8)**
+
+## Objectif
+Le cœur métier du cycle de vie : transformer un paiement en période d'abonnement au tarif figé,
+puis en **programme de collecte** (2×/semaine sur 30 jours), et savoir **rejouer** les exceptions
+(jours fériés, absences) sans effet de bord.
+
+## 4.1 — Modèles ajoutés
+- `zones.JourFerie` : date (unique), nom, décision **maintenir / reporter / annuler**, date de report
+  (obligatoire si reporter), `prolonger` (si annuler), décidé par/le ; historisé.
+- `clients.Absence` : domicile, début, fin, motif, `prolonger`, `nb_collectes_compensees`, saisie par,
+  annulée ; historisé.
+- `abonnements.Abonnement` : `periode` **DateRangeField semi-ouvert [début, fin)**, `montant`,
+  `tarif_mensuel` **figé**, durée (1/3/6 mois), statut ; **ExclusionConstraint** (btree_gist) :
+  pas deux abonnements qui se chevauchent pour un domicile (hors annulés) ; historisé.
+- `abonnements.Avoir` : crédit client (remboursement prorata, §10) — rattachement paiement en Étape 7.
+- `planification.Tournee` : zone + date + n° de voyage (unique), collecteur nullable (affectation Étape 5).
+- `planification.CollectePlanifiee` : abonnement, domicile, tournée, **date_effective** + **date_initiale**,
+  type (normale/rattrapage/compensation), statut (planifiée / annulée-férié / retirée-absence / effectuée /
+  manquée), cause ; unicité (abonnement, date_effective, type).
+
+## 4.2 — Services (couche `planification`, au-dessus du référentiel)
+- `abonnements.creer_abonnement` : calcule la période (anticipé → enchaîne sur la fin courante,
+  aucun jour perdu ; en retard → lendemain du paiement, grâce non due), **fige le tarif** depuis la
+  fiche en vigueur (remise appliquée au montant). Refuse sans tarif validé.
+- `planification.generer_programme` : parcourt la période, retient les **jours de la zone**, applique les
+  **fériés** (maintenir/reporter/annuler), exclut les **absences**, ajoute les **compensations** en fin de
+  période si prolongation. **Idempotent** et sûr en cours de période (ne recrée pas une collecte
+  effectuée/manquée). Crée/alimente les tournées du jour.
+- `planification.souscrire` : paiement confirmé → crée l'abonnement, passe le domicile **Actif**, génère
+  le programme. (Le déclencheur paiement réel arrive à l'Étape 7.)
+- `planification.appliquer_decision_jour_ferie` : **rejouable** — régénère depuis la date initiale, donc
+  reporter → annuler → maintenir redonne toujours le bon résultat ; journalisé (`decision_ferie`).
+- `planification.appliquer_absence` / `annuler_absence` : retire les collectes de la période (statut
+  retirée-absence), compense si prolongation, passe le domicile **Absent** si l'absence couvre aujourd'hui ;
+  l'annulation restaure collectes et statut ; journalisé (`absence`).
+
+## 4.3 — Vérification (le 2026-10-24)
+- `pytest` : **84 passed** (abonnements 5 : période, tarif figé, remise, exclusion, sans-tarif ;
+  planification 5 : génération=8 collectes sur 30 j, férié reporter/annuler+rejeu, absence+compensation,
+  domicile Absent ; + Étapes 1-3).
+- `ruff` vert ; `makemigrations --check` propre ; `manage.py check` 0 problème.
+- `seed_demo` enrichi : **3 abonnements, 24 collectes planifiées** + tournées (visibles dans `/admin/`).
+
+## 4.4 — Reste (pour plus tard, hors critère back-end Étape 4)
+- Écrans back-office **Tournées** / **Programme** / **Jours fériés** / **Absences** + API DRF (Étape 5/8).
+- Ordre de passage (plus proche voisin / OR-Tools) : tâche de la veille 20 h — **Étape 5**.
+- Alerte de **capacité** de tournée au superviseur ; `replanifier_zone` (changement de jours d'une zone).
+
+## Prochaine étape
+**Étape 5 — App Personnel hors ligne** (tournée du jour, scan QR, géorepérage 50 m, incidents, synchro),
++ écrans live côté back-office (TourneeLive, Décisions).
+
+---
+
+# Étape 5 — App Personnel : back-end terrain du collecteur
+**Date : 2026-10-24 · Statut : ⏳ Back-end + services testés — UI mobile Capacitor et écrans live à venir**
+
+## Objectif
+Le back-end que l'app Personnel (collecteur) consommera : valider une collecte sur le terrain
+avec les garde-fous anti-fraude et la robustesse hors ligne, gérer les incidents et la décision
+du superviseur. **Back-end d'abord** ; l'app Capacitor/Ionic et les écrans *live* du back-office
+sont la sous-étape suivante.
+
+## 5.1 — `core.geo`
+`distance_m` / `distance_points_m` : distance haversine en **mètres** (sans requête DB) pour le
+géorepérage. Testé (1° latitude ≈ 111 km, petites distances).
+
+## 5.2 — App `collectes` (modèles)
+- `PriseService` : prise de service d'une tournée (km départ/arrivée, photo jauge, **check-list**).
+- `Passage` : validation/incident d'une collecte — **identifiant appareil unique** (synchro idempotente),
+  horodatage appareil, position, **distance au domicile**, méthode (QR/photo), statut, `suspect`.
+- `DecisionAbsence` : décision du superviseur sur « client absent » (comptée effectuée / rattrapage).
+- `VidageDecharge` : passage au point de décharge (compte les voyages).
+
+## 5.3 — Services terrain (règles du scénario §6/§10)
+- `prendre_service` : un point **rouge** de la check-list **bloque le départ** ; tournée → en cours.
+- `ordonner_tournee` : **ordre de passage** par plus proche voisin depuis le dépôt (port itinéraire ;
+  tâche de la veille 20 h).
+- `valider_passage` / `valider_par_qr` : **géorepérage 50 m** (refus au-delà), **horodatage le jour de
+  la tournée** (sinon refus), **idempotence** par identifiant appareil (synchro rejouée = aucun doublon),
+  **QR désactivé refusé**, validation par **photo → `suspect`** ; la collecte passe *effectuée*.
+- `declarer_incident` : **photo obligatoire** ; « client absent » ouvre une `DecisionAbsence` (superviseur) ;
+  accès impossible / refus → collecte *manquée*.
+- `decider_absence` : comptée *effectuée* ou **rattrapage** (collecte *manquée* + nouvelle collecte
+  `rattrapage` au prochain jour de zone) ; journalisé (`decision_absent`).
+- `cloturer_service` : les arrêts **non visités** passent en **manquée** (faute entreprise).
+- `enregistrer_vidage`.
+
+## 5.4 — Vérification (le 2026-10-24)
+- `pytest` : **101 passed** (collectes 14 : géorepérage accepté/refusé, horodatage hors jour, idempotence,
+  QR/QR désactivé, photo suspecte, incident→décision, rattrapage, check-list bloquante, clôture→manquée,
+  ordre ; core.geo 3 ; + Étapes 1-4). `ruff` vert ; `makemigrations --check` propre ; `check` 0 problème.
+
+## 5.5 — Reste pour clore l'Étape 5 (sous-étape suivante)
+- **App Personnel (Capacitor + Ionic)** : écran « Ma tournée du jour » hors ligne, scan QR, photo
+  caméra, file de synchronisation idempotente (en-tête `Idempotency-Key`), carburant/km.
+- **API DRF** rôle collecteur (tournée, passages, incidents) + rôle superviseur (décisions).
+- Écrans *live* back-office : **TourneeLive**, **Décisions** ; alerte de **capacité** de tournée.
+
+## Prochaine étape
+Terminer l'app Personnel (UI mobile + API) et les écrans live, puis **Étape 6 — Pilote sur une zone**.
+
+---

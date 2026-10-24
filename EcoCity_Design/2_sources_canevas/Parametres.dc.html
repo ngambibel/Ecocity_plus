@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Paramètres</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/468c4dca2b1ca5f471fa0aafdddfdc16">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="app">
+<aside class="side">
+<div class="brand"><img src="/_blob/1ad19281351f350207d066ef430b3ebd" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
+<nav class="navg"><span>Pilotage</span>
+<a class="nav" href="TableauDeBord.dc.html"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+<a class="nav" href="Rentabilite.dc.html"><i class="ic i-chart"></i>Rentabilité</a></nav>
+<nav class="navg"><span>Opérations</span>
+<a class="nav" href="Tournees.dc.html"><i class="ic i-route"></i>Tournées<em>3</em></a>
+<a class="nav" href="Decisions.dc.html"><i class="ic i-scale"></i>Décisions<em class="hot">7</em></a>
+<a class="nav" href="Reclamations.dc.html"><i class="ic i-msg"></i>Réclamations<em class="hot">4</em></a></nav>
+<nav class="navg"><span>Clients</span>
+<a class="nav" href="Clients.dc.html"><i class="ic i-users"></i>Clients<em>1 284</em></a>
+<a class="nav" href="Absences.dc.html"><i class="ic i-calx"></i>Absences<em>18</em></a>
+<a class="nav" href="Relances.dc.html"><i class="ic i-bellr"></i>Relances<em class="hot">23</em></a></nav>
+<nav class="navg"><span>Référentiel</span>
+<a class="nav" href="Zones.dc.html"><i class="ic i-map"></i>Zones<em>9</em></a>
+<a class="nav" href="JoursFeries.dc.html"><i class="ic i-cal"></i>Jours fériés</a>
+<a class="nav" href="Tarification.dc.html"><i class="ic i-tag"></i>Tarification<em class="hot">3</em></a>
+<a class="nav" href="QrCodes.dc.html"><i class="ic i-qr"></i>QR codes</a></nav>
+<nav class="navg"><span>Finance &amp; flotte</span>
+<a class="nav" href="Paiements.dc.html"><i class="ic i-wallet"></i>Paiements</a>
+<a class="nav" href="Flotte.dc.html"><i class="ic i-trike"></i>Flotte<em class="hot">1</em></a></nav>
+<nav class="navg"><span>Système</span>
+<a class="nav" href="Utilisateurs.dc.html"><i class="ic i-shield"></i>Utilisateurs</a>
+<a class="nav" href="Notifications.dc.html"><i class="ic i-send"></i>Notifications</a>
+<a class="nav" href="Rapports.dc.html"><i class="ic i-file"></i>Rapports</a>
+<a class="nav" href="Audit.dc.html"><i class="ic i-hist"></i>Journal d’audit</a>
+<a class="nav on" href="Parametres.dc.html"><i class="ic i-gear"></i>Paramètres</a></nav>
+<div class="me"><span class="av sm">SL</span><div class="grow"><b>Stéphane L.</b><small>Administrateur</small></div><a class="ibtn" href="Connexion.dc.html" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+</aside>
+
+<main class="main">
+<header class="top">
+<div class="crumb"><span>Système</span><i class="ic i-chev"></i><b>Paramètres</b></div>
+<label class="search"><i class="ic i-search"></i><input placeholder="Rechercher un réglage…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+<a class="ibtn" href="#" aria-label="Notifications"><i class="ic i-bell"></i><i></i></a>
+<span class="av">SL</span>
+</header>
+
+<div class="content">
+<div class="phead rise">
+<div><div class="eyebrow">Les règles métier restent dans le code · seuls les réglages sont ici</div><h1>Paramètres</h1><p>Toute modification est historisée et inscrite au journal d’audit. Les horaires des tâches planifiées sont stockés en base et modifiables sans redéploiement.</p></div>
+<div class="acts"><a class="btn pri" href="#"><i class="ic i-check"></i>Enregistrer</a></div>
+</div>
+
+<div class="g c3 stg">
+<div class="card col" style="gap:14px"><div class="row"><span class="tile"><i class="ic i-gps"></i></span><h3>Terrain</h3></div>
+<div class="fld"><label>Précision GPS à l’enrôlement</label><div class="inp"><input value="15" class="num" aria-label="Précision GPS"><span class="t3" style="font-size:12px">m max.</span></div></div>
+<div class="fld"><label>Géorepérage du passage</label><div class="inp"><input value="50" class="num" aria-label="Géorepérage"><span class="t3" style="font-size:12px">m max.</span></div></div>
+<div class="fld"><label>Alerte validations par photo</label><div class="inp"><input value="10" class="num" aria-label="Seuil photo"><span class="t3" style="font-size:12px">% / collecteur / jour</span></div></div>
+</div>
+<div class="card col" style="gap:14px"><div class="row"><span class="tile amb"><i class="ic i-clock"></i></span><h3>Abonnements</h3></div>
+<div class="g c2" style="gap:10px"><div class="fld"><label>Durée de grâce</label><div class="inp"><input value="3" class="num" aria-label="Grâce"><span class="t3" style="font-size:12px">jours</span></div></div><div class="fld"><label>Résiliation</label><div class="inp"><input value="30" class="num" aria-label="Résiliation"><span class="t3" style="font-size:12px">jours</span></div></div></div>
+<div class="fld"><label>Rappels avant échéance</label><div class="row w" style="gap:6px"><span class="chip or nd mono">J-5</span><span class="chip or nd mono">J-2</span><span class="chip or nd mono">J0</span><span class="chip mute nd mono">+ ajouter</span></div></div>
+<div class="g c2" style="gap:10px"><div class="fld"><label>Contestation</label><div class="inp"><input value="24" class="num" aria-label="Contestation"><span class="t3" style="font-size:12px">h</span></div></div><div class="fld"><label>Décision</label><div class="inp"><input value="48" class="num" aria-label="Décision"><span class="t3" style="font-size:12px">h</span></div></div></div>
+</div>
+<div class="card col" style="gap:14px"><div class="row"><span class="tile vio"><i class="ic i-wallet"></i></span><h3>Paiement · CamPay</h3></div>
+<div class="row sp" style="padding:12px 14px;border-radius:12px;background:rgba(52,224,161,.07);border:1px solid rgba(52,224,161,.22)"><div><b style="font-size:13px">Environnement</b><div class="t3 mono" style="font-size:11.5px">production · clés séparées</div></div><span class="chip ok">Connecté</span></div>
+<div class="g c2" style="gap:10px"><div class="fld"><label>Abandon après</label><div class="inp"><input value="15" class="num" aria-label="Abandon"><span class="t3" style="font-size:12px">min</span></div></div><div class="fld"><label>Réconciliation</label><div class="inp"><input value="5" class="num" aria-label="Réconciliation"><span class="t3" style="font-size:12px">min</span></div></div></div>
+<small class="t3">Webhook : signature JWT HS256 vérifiée, statut relu par l’API avant tout crédit.</small>
+</div>
+</div>
+
+<div class="card tight rise">
+<div class="hd" style="padding:18px 20px 0"><div><h3>Tâches planifiées</h3><small>Celery Beat · heure de Douala · verrou Redis contre les doubles exécutions</small></div><span class="live"><span class="pd"></span>4 files actives</span></div>
+<div class="tw"><table class="tb">
+<thead><tr><th>Tâche</th><th>Déclenchement</th><th>File</th><th>Dernière exécution</th><th>Durée</th><th>Statut</th><th></th></tr></thead>
+<tbody>
+<tr><td><b>Réconcilier les paiements en attente</b></td><td class="mono t2">toutes les 5 min</td><td><span class="chip bad nd mono">critique</span></td><td class="num t2">11:50:00</td><td class="num t2">1,2 s</td><td><span class="chip ok">OK</span></td><td><a class="btn sm" href="#">Lancer</a></td></tr>
+<tr><td><b>Relances J-5, J-2, J0</b></td><td class="mono t2">chaque jour · 08:00</td><td><span class="chip info nd mono">notifications</span></td><td class="num t2">08:00:03</td><td class="num t2">14,6 s</td><td><span class="chip ok">72 envoyées</span></td><td><a class="btn sm" href="#"><i class="ic i-edit"></i>Heure</a></td></tr>
+<tr><td><b>Ordonner les tournées du lendemain</b></td><td class="mono t2">chaque jour · 20:00</td><td><span class="chip or nd mono">lourd</span></td><td class="num t2">hier 20:00</td><td class="num t2">38 s</td><td><span class="chip ok">OK</span></td><td><a class="btn sm" href="#"><i class="ic i-edit"></i>Heure</a></td></tr>
+<tr><td><b>Alerte capacité des tournées</b></td><td class="mono t2">chaque jour · 20:15</td><td><span class="chip mute nd mono">defaut</span></td><td class="num t2">hier 20:15</td><td class="num t2">2,1 s</td><td><span class="chip warn">1 alerte</span></td><td><a class="btn sm" href="#"><i class="ic i-edit"></i>Heure</a></td></tr>
+<tr><td><b>Suspensions J+3 · résiliations J+30</b></td><td class="mono t2">chaque jour · 00:10</td><td><span class="chip mute nd mono">defaut</span></td><td class="num t2">00:10:01</td><td class="num t2">3,4 s</td><td><span class="chip ok">4 suspendus</span></td><td><a class="btn sm" href="#"><i class="ic i-edit"></i>Heure</a></td></tr>
+<tr><td><b>Début et fin des absences</b></td><td class="mono t2">chaque jour · 00:20</td><td><span class="chip mute nd mono">defaut</span></td><td class="num t2">00:20:00</td><td class="num t2">0,8 s</td><td><span class="chip ok">OK</span></td><td><a class="btn sm" href="#"><i class="ic i-edit"></i>Heure</a></td></tr>
+<tr><td><b>Agrégats d’indicateurs</b></td><td class="mono t2">chaque jour · 02:00</td><td><span class="chip or nd mono">lourd</span></td><td class="num t2">02:00:00</td><td class="num t2">2 min 11</td><td><span class="chip ok">OK</span></td><td><a class="btn sm" href="#"><i class="ic i-edit"></i>Heure</a></td></tr>
+<tr><td><b>Rapprochement avec le relevé CamPay</b></td><td class="mono t2">chaque jour · 03:00</td><td><span class="chip mute nd mono">defaut</span></td><td class="num t2">03:00:02</td><td class="num t2">6,9 s</td><td><span class="chip ok">0 écart</span></td><td><a class="btn sm" href="#"><i class="ic i-edit"></i>Heure</a></td></tr>
+<tr><td><b>Clôture serveur des tournées · rattrapages</b></td><td class="mono t2">chaque jour · 06:00</td><td><span class="chip mute nd mono">defaut</span></td><td class="num t2">06:00:00</td><td class="num t2">4,2 s</td><td><span class="chip ok">14 rattrapages</span></td><td><a class="btn sm" href="#"><i class="ic i-edit"></i>Heure</a></td></tr>
+<tr><td><b>Passages « à décider » de plus de 24 h</b></td><td class="mono t2">toutes les heures</td><td><span class="chip mute nd mono">defaut</span></td><td class="num t2">11:00:00</td><td class="num t2">0,4 s</td><td><span class="chip bad">1 alerte</span></td><td><a class="btn sm" href="Decisions.dc.html">Voir</a></td></tr>
+</tbody></table></div>
+</div>
+
+<div class="g c2 stg">
+<div class="card col" style="gap:12px"><div class="row"><span class="tile cy"><i class="ic i-shield"></i></span><h3>Données personnelles</h3></div>
+<div class="row sp"><span style="font-size:13px">Conservation des photos de passage</span><span class="chip mute nd mono">12 mois</span></div>
+<div class="row sp"><span style="font-size:13px">Consentement recueilli à l’enrôlement</span><span class="tog on"></span></div>
+<div class="row sp"><span style="font-size:13px">Photos en bucket privé · URL signées courtes</span><span class="tog on"></span></div>
+</div>
+<div class="card col" style="gap:12px"><div class="row"><span class="tile rose"><i class="ic i-lock"></i></span><h3>Sécurité</h3></div>
+<div class="row sp"><span style="font-size:13px">2FA obligatoire · administrateurs et superviseurs</span><span class="tog on"></span></div>
+<div class="row sp"><span style="font-size:13px">Version minimale des apps mobiles</span><span class="chip mute nd mono">1.4.0</span></div>
+<div class="row sp"><span style="font-size:13px">Sauvegardes chiffrées · test de restauration</span><span class="chip ok">03 oct. · OK</span></div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

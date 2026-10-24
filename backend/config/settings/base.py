@@ -1,0 +1,190 @@
+"""Réglages communs à tous les environnements.
+
+Argent : entiers FCFA (BigIntegerField), aucun flottant.
+Temps : USE_TZ=True, TIME_ZONE="Africa/Douala", dates de collecte en DateField.
+Secrets : via django-environ, jamais dans le dépôt.
+"""
+
+from pathlib import Path
+
+import environ
+
+# backend/config/settings/base.py -> backend/
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+env = environ.Env(
+    DJANGO_DEBUG=(bool, False),
+    DJANGO_SECRET_KEY=(str, "dev-insecure-change-me"),
+    DJANGO_ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
+    SENTRY_DSN=(str, ""),
+)
+
+# Lecture d'un éventuel fichier .env à la racine du dépôt (dev local hors Docker).
+environ.Env.read_env(BASE_DIR.parent / ".env")
+
+SECRET_KEY = env("DJANGO_SECRET_KEY")
+DEBUG = env("DJANGO_DEBUG")
+ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
+
+# --- Applications -----------------------------------------------------------
+DJANGO_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.gis",  # GeoDjango (PostGIS)
+]
+
+THIRD_PARTY_APPS = [
+    "rest_framework",
+    "django_filters",
+    "drf_spectacular",
+    "simple_history",
+    "django_celery_beat",
+    "django_otp",  # 2FA (§11) : obligatoire pour administrateur/superviseur sur le web
+    "django_otp.plugins.otp_totp",
+]
+
+# Applications métier EcoCity — ajoutées au fil des étapes.
+# Étape 2 : le socle (core + comptes + audit + integrations + notifications).
+LOCAL_APPS = [
+    "apps.core",
+    "apps.comptes",
+    "apps.audit",
+    "apps.integrations",
+    "apps.notifications",
+    # Référentiel (Étape 3)
+    "apps.zones",
+    "apps.clients",
+    "apps.tarification",
+    # Abonnements & planification (Étape 4)
+    "apps.abonnements",
+    "apps.planification",
+    # Collectes terrain (Étape 5)
+    "apps.collectes",
+]
+
+# Modèle utilisateur personnalisé : connexion par téléphone (E.164).
+AUTH_USER_MODEL = "comptes.Utilisateur"
+
+INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",  # expose request.user.is_verified() (2FA)
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+# --- Base de données : PostgreSQL 16 + PostGIS 3 ----------------------------
+DATABASES = {
+    "default": {
+        **env.db("DATABASE_URL", default="postgis://ecocity:ecocity@localhost:5432/ecocity"),
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+    }
+}
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Internationalisation ---------------------------------------------------
+LANGUAGE_CODE = "fr-fr"
+TIME_ZONE = "Africa/Douala"
+USE_I18N = True
+USE_TZ = True
+
+# --- Fichiers statiques et médias ------------------------------------------
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
+# --- Redis / Celery (4 files) ----------------------------------------------
+REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_TASK_DEFAULT_QUEUE = "defaut"
+CELERY_TASK_QUEUES_NAMES = ["critique", "notifications", "lourd", "defaut"]
+CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+    }
+}
+
+# --- API : DRF + JWT + OpenAPI ---------------------------------------------
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.CursorPagination",
+    "PAGE_SIZE": 50,
+    "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "EcoCity API",
+    "DESCRIPTION": "API de collecte de déchets à domicile (Douala).",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}
+
+# --- Stockage objet (MinIO/S3) ---------------------------------------------
+# Activé au branchement des photos (Étape 3+). Variables prêtes dès maintenant.
+AWS_STORAGE_BUCKET_NAME = env("S3_BUCKET", default="ecocity")
+AWS_S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="http://localhost:9000")
+AWS_ACCESS_KEY_ID = env("S3_ACCESS_KEY", default="minioadmin")
+AWS_SECRET_ACCESS_KEY = env("S3_SECRET_KEY", default="minioadmin")
+AWS_S3_REGION_NAME = env("S3_REGION", default="us-east-1")
+
+# --- Intégrations : ports + adaptateurs (§9) --------------------------------
+# Nom logique -> chemin de la classe d'adaptateur. Défaut : simulateurs (aucun
+# fournisseur réel, aucun argent réel). Les adaptateurs réels sont câblés à l'Étape 7.
+INTEGRATIONS = {
+    "paiement": "apps.integrations.simulateurs.SimulateurPaiement",
+    "sms": "apps.integrations.simulateurs.SimulateurSMS",
+    "email": "apps.integrations.simulateurs.SimulateurEmail",
+    "push": "apps.integrations.simulateurs.SimulateurPush",
+    "itineraire": "apps.integrations.simulateurs.ItinerairePlusProcheVoisin",
+}
+
+# --- Divers -----------------------------------------------------------------
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}EcoCity · Tableau de bord{% endblock %}
+{% block nav_dash %}on{% endblock %}
+{% block crumb %}<span>Pilotage</span><i class="ic i-chev"></i><b>Tableau de bord</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow"><span class="pd"></span>Étape 1 · fondations en place</div>
+    <h1>Le back-office est servi par Django.</h1>
+    <p>Écran volontairement vide : il prouve que le thème EcoCity (base.html, static, HTMX/Alpine) s'affiche via Django.
+       Les indicateurs réels arrivent à partir de l'Étape 5 (live) puis 8 (agrégats).</p>
+  </div>
+</div>
+
+<div class="g c4 stg">
+  <div class="card kpi"><div class="lb"><i class="ic i-check"></i>Socle</div><div class="v num">OK</div><span class="delta up">Django 5.2 · PostGIS</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-route"></i>Files Celery</div><div class="v num">4</div><span class="delta up">critique · notifications · lourd · defaut</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-wallet"></i>Argent</div><div class="v num">FCFA</div><span class="delta up">entiers, aucun flottant</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-spark"></i>Fuseau</div><div class="v num">Douala</div><span class="delta up">USE_TZ=True</span></div>
+</div>
+{% endblock %}

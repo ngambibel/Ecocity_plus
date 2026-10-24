@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Paiements</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/0c38310d1f9e641042421f1c46e56289">
+<link rel="stylesheet" href="/_blob/4b1c9fefa060e81a752a2f6b55c295be">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="capp">
+<nav class="tabbar" aria-label="Navigation principale">
+<div class="rbrand"><img src="/_blob/8279fcad3de760bc1af78fbb37153ca3" alt="EcoCity"><span>EcoCity</span></div>
+<a class="tab" href="Accueil.dc.html"><i class="ic i-home"></i><b>Accueil</b></a>
+<a class="tab" href="Programme.dc.html"><i class="ic i-cal"></i><b>Programme</b></a>
+<a class="fab" href="Scanner.dc.html" aria-label="Scanner le QR"><i class="ic i-qr"></i><span>Scanner</span></a>
+<a class="tab on" href="Paiements.dc.html"><i class="ic i-wallet"></i><b>Paiements</b></a>
+<a class="tab" href="Activite.dc.html"><i class="ic i-bell"></i><b>Activité</b><i class="dot"></i></a>
+<a class="tab" href="Profil.dc.html"><i class="ic i-user"></i><b>Profil</b></a>
+</nav>
+<div class="cbody">
+<header class="chead"><h1>Paiements &amp; reçus</h1><a class="btn sm pri" href="Renouveler.dc.html"><i class="ic i-refresh"></i>Renouveler</a></header>
+<main class="cmain">
+<div class="split">
+<div class="col stg" style="gap:14px">
+<nav class="tabs"><a class="on" href="#">Tous</a><a href="#">Bonapriso</a><a href="#">Akwa</a></nav>
+<section class="card">
+<small class="mono t3" style="letter-spacing:.14em">OCTOBRE 2026</small>
+<div class="feed">
+<a class="fi" href="PaiementConfirme.dc.html" style="color:var(--tx)"><span class="tile amb" style="font:700 10px var(--f-m)">MTN</span><div class="grow"><b>Akwa · 3 mois</b><p class="mono">22/10 · R-2026-01842</p></div><div style="text-align:right"><b class="num">11 400 F</b><div><span class="chip ok nd" style="margin-top:4px">Réussi</span></div></div></a>
+<a class="fi" href="#" style="color:var(--tx)"><span class="tile amb" style="font:700 10px var(--f-m)">MTN</span><div class="grow"><b>Bonapriso · 1 mois</b><p class="mono">14/10 · R-2026-01577</p></div><div style="text-align:right"><b class="num">5 000 F</b><div><span class="chip ok nd" style="margin-top:4px">Réussi</span></div></div></a>
+</div>
+<small class="mono t3" style="letter-spacing:.14em;display:block;margin-top:14px">SEPTEMBRE 2026</small>
+<div class="feed">
+<a class="fi" href="#" style="color:var(--tx)"><span class="tile" style="font:700 10px var(--f-m)">OM</span><div class="grow"><b>Akwa · 1 mois</b><p class="mono">28/09 · R-2026-01203</p></div><div style="text-align:right"><b class="num">4 500 F</b><div><span class="chip ok nd" style="margin-top:4px">Réussi</span></div></div></a>
+<a class="fi" href="#" style="color:var(--tx)"><span class="tile amb" style="font:700 10px var(--f-m)">MTN</span><div class="grow"><b>Bonapriso · 3 mois</b><p>06/09 · par scan du QR</p></div><div style="text-align:right"><b class="num">12 825 F</b><div><span class="chip ok nd" style="margin-top:4px">Réussi</span></div></div></a>
+<div class="fi"><span class="tile" style="background:var(--s2);color:var(--tx3)"><i class="ic i-x"></i></span><div class="grow"><b>Bonapriso · 3 mois</b><p>06/09 · solde insuffisant, rien n’a été débité</p></div><span class="chip mute nd">Échoué</span></div>
+</div>
+<small class="mono t3" style="letter-spacing:.14em;display:block;margin-top:14px">AOÛT – JUILLET 2026</small>
+<div class="feed">
+<a class="fi" href="#" style="color:var(--tx)"><span class="tile" style="font:700 10px var(--f-m)">OM</span><div class="grow"><b>Akwa · 1 mois</b><p class="mono">18/08</p></div><b class="num">4 500 F</b></a>
+<a class="fi" href="#" style="color:var(--tx)"><span class="tile" style="font:700 10px var(--f-m)">OM</span><div class="grow"><b>Bonapriso · 1 mois</b><p class="mono">05/07 · lien SMS d’inscription</p></div><b class="num">4 500 F</b></a>
+</div>
+</section>
+</div>
+
+<aside class="col stg" style="gap:14px">
+<section class="hero-c">
+<small class="t2">Payé en 2026</small>
+<div class="big num" style="margin-top:6px">42 725 <small style="font-size:16px;color:var(--tx2)">FCFA</small></div>
+<div class="row w" style="gap:8px;margin-top:14px"><span class="pill">6 paiements</span><span class="pill">1 275 F économisés</span></div>
+</section>
+<section class="card col" style="gap:10px">
+<div class="row sp"><b>Avoir disponible</b><b class="num">0 F</b></div>
+<p class="t2" style="font-size:13px">Si une collecte manquée n’est pas rattrapée, nous la remboursons ici en avoir, déduit automatiquement de votre prochain paiement.</p>
+</section>
+<section class="card col" style="gap:10px">
+<b>Moyen de paiement préféré</b>
+<div class="row" style="gap:12px"><span class="tile amb" style="font:700 10px var(--f-m)">MTN</span><div class="grow"><span class="mono">+237 6 77 •• •• 90</span><div class="t3" style="font-size:12px">utilisé par défaut</div></div><a class="btn sm" href="Profil.dc.html">Modifier</a></div>
+</section>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

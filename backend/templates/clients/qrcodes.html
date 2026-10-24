@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · QR codes{% endblock %}
+{% block nav_qr %}on{% endblock %}
+{% block crumb %}<span>Référentiel</span><i class="ic i-chev"></i><b>QR codes</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{{ total }} autocollant{{ total|pluralize }}</div>
+    <h1>Stock de QR codes</h1>
+    <p>Chaque QR porte un jeton aléatoire de 128 bits — aucun nom, tarif ni numéro.
+       Un QR abîmé se remplace sans toucher au client ; un QR désactivé est refusé au scan.</p>
+  </div>
+  <div class="acts">
+    <form method="post" action="{% url 'clients:qr-generer' %}" class="row" style="gap:8px">
+      {% csrf_token %}
+      <input class="inp" type="number" name="n" value="20" min="1" max="500" style="width:90px;height:38px" aria-label="Nombre">
+      <button class="btn" type="submit"><i class="ic i-qr"></i>Générer un lot</button>
+    </form>
+  </div>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px;border-color:rgba(52,224,161,.35)"><span class="chip ok">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<div class="g c3 stg">
+  <div class="card kpi"><div class="lb"><i class="ic i-qr"></i>Libres</div><div class="v num">{{ compte.libre }}</div></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-check"></i>Attribués</div><div class="v num">{{ compte.attribue }}</div></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-x"></i>Désactivés</div><div class="v num">{{ compte.desactive }}</div></div>
+</div>
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Jeton</th><th>Statut</th><th>Domicile</th><th>Attribué le</th><th class="r"></th></tr></thead>
+    <tbody class="stg">
+      {% for q in qr_codes %}
+      <tr>
+        <td class="mono">{{ q.jeton|slice:":16" }}…</td>
+        <td>{% if q.statut == "libre" %}<span class="chip mute">Libre</span>{% elif q.statut == "attribue" %}<span class="chip ok">Attribué</span>{% else %}<span class="chip bad">Désactivé</span>{% endif %}</td>
+        <td>{% if q.domicile %}<a href="{% url 'clients:fiche' q.domicile.client.pk %}">{{ q.domicile.client.nom }}</a>{% else %}<span class="t3">—</span>{% endif %}</td>
+        <td class="t2">{{ q.attribue_le|date:"d M Y"|default:"—" }}</td>
+        <td class="r">{% if q.statut != "desactive" %}
+          <form method="post" action="{% url 'clients:qr-desactiver' q.pk %}" onsubmit="return confirm('Désactiver ce QR ?')">
+            {% csrf_token %}<button class="btn sm" type="submit"><i class="ic i-x"></i>Désactiver</button>
+          </form>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="t3" style="padding:28px;text-align:center">Aucun QR en stock.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

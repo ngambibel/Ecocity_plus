@@ -1,0 +1,72 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}EcoCity{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'assets/eco.css' %}">
+<style>
+@font-face{font-family:'Sora';src:url({% static 'assets/sora-latin-wght-normal.woff2' %}) format('woff2');font-weight:100 900}
+@font-face{font-family:'Inter';src:url({% static 'assets/inter-latin-wght-normal.woff2' %}) format('woff2');font-weight:100 900}
+@font-face{font-family:'JetBrains Mono';src:url({% static 'assets/jetbrains-mono-latin-400-normal.woff2' %}) format('woff2');font-weight:400}
+@font-face{font-family:'JetBrains Mono';src:url({% static 'assets/jetbrains-mono-latin-500-normal.woff2' %}) format('woff2');font-weight:500}
+body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+{% block head_extra %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="{% static 'assets/emblem.png' %}" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
+
+    {# Les liens pointent vers "#" tant que la route n'existe pas (ajoutées au fil des étapes). #}
+    <nav class="navg"><span>Pilotage</span>
+      <a class="nav {% block nav_dash %}{% endblock %}" href="{% url 'tableau-de-bord' %}"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+      <a class="nav" href="#"><i class="ic i-chart"></i>Rentabilité</a></nav>
+    <nav class="navg"><span>Opérations</span>
+      <a class="nav" href="#"><i class="ic i-route"></i>Tournées</a>
+      <a class="nav" href="#"><i class="ic i-scale"></i>Décisions</a>
+      <a class="nav" href="#"><i class="ic i-msg"></i>Réclamations</a></nav>
+    <nav class="navg"><span>Clients</span>
+      <a class="nav {% block nav_clients %}{% endblock %}" href="{% url 'clients:liste' %}"><i class="ic i-users"></i>Clients</a>
+      <a class="nav" href="#"><i class="ic i-calx"></i>Absences</a>
+      <a class="nav" href="#"><i class="ic i-bellr"></i>Relances</a></nav>
+    <nav class="navg"><span>Référentiel</span>
+      <a class="nav {% block nav_zones %}{% endblock %}" href="{% url 'zones:liste' %}"><i class="ic i-map"></i>Zones</a>
+      <a class="nav" href="#"><i class="ic i-cal"></i>Jours fériés</a>
+      <a class="nav {% block nav_tarif %}{% endblock %}" href="{% url 'tarification:liste' %}"><i class="ic i-tag"></i>Tarification</a>
+      <a class="nav {% block nav_qr %}{% endblock %}" href="{% url 'clients:qrcodes' %}"><i class="ic i-qr"></i>QR codes</a></nav>
+    <nav class="navg"><span>Finance &amp; flotte</span>
+      <a class="nav" href="#"><i class="ic i-wallet"></i>Paiements</a>
+      <a class="nav" href="#"><i class="ic i-trike"></i>Flotte</a></nav>
+    <nav class="navg"><span>Système</span>
+      <a class="nav" href="#"><i class="ic i-shield"></i>Utilisateurs</a>
+      <a class="nav" href="#"><i class="ic i-send"></i>Notifications</a>
+      <a class="nav" href="#"><i class="ic i-file"></i>Rapports</a>
+      <a class="nav" href="#"><i class="ic i-hist"></i>Journal d'audit</a>
+      <a class="nav" href="#"><i class="ic i-gear"></i>Paramètres</a></nav>
+
+    <div class="me"><span class="av sm">SL</span><div class="grow"><b>{{ request.user.get_username|default:"Invité" }}</b><small>EcoCity</small></div>
+      <a class="ibtn" href="#" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div class="crumb">{% block crumb %}<b>EcoCity</b>{% endblock %}</div>
+      <label class="search"><i class="ic i-search"></i><input placeholder="Rechercher…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+      <a class="ibtn" href="#" aria-label="Notifications"><i class="ic i-bell"></i><i></i></a>
+      <span class="av">SL</span>
+    </header>
+
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+<script src="{% static 'vendor/alpine.min.js' %}" defer></script>
+{% block body_extra %}{% endblock %}
+</body>
+</html>

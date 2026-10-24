@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Inventaire des pages</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/468c4dca2b1ca5f471fa0aafdddfdc16">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="app" style="display:block">
+<div style="max-width:1320px;margin:0 auto;padding:56px 40px 72px;display:flex;flex-direction:column;gap:56px">
+
+<section class="g c12" style="align-items:center;gap:40px">
+<div class="s7 col stg" style="gap:20px">
+<div class="eyebrow"><span class="pd or"></span>Design system · Back-office web · v1.0 · 22 oct. 2026</div>
+<h1 style="font-size:64px;line-height:1.02;font-weight:700;letter-spacing:-.04em">Piloter chaque collecte,<br><span class="grad-t">à la seconde près.</span></h1>
+<p class="t2" style="font-size:17px;max-width:600px">Inventaire complet des pages web d’EcoCity — l’interface Django + HTMX de l’administrateur et du superviseur — et l’identité visuelle « Ember Grid » dérivée du logo : un fond d’encre profond, l’orange braise du logo en lumière, du mouvement là où il y a de la vie (tournées, paiements, alertes).</p>
+<div class="row w" style="gap:12px;margin-top:6px">
+<a class="btn pri lg" href="TableauDeBord.dc.html"><i class="ic i-spark"></i>Ouvrir le prototype</a>
+<a class="btn lg ghost" href="#inventaire"><i class="ic i-layers"></i>Voir l’inventaire</a>
+</div>
+<div class="row w" style="gap:28px;margin-top:14px">
+<div><div class="num" style="font-size:30px;font-family:var(--f-d);font-weight:600">22</div><small class="t3">pages web conçues</small></div>
+<div><div class="num" style="font-size:30px;font-family:var(--f-d);font-weight:600">2</div><small class="t3">rôles web : admin, superviseur</small></div>
+<div><div class="num" style="font-size:30px;font-family:var(--f-d);font-weight:600">26</div><small class="t3">écrans mobiles répertoriés</small></div>
+<div><div class="num" style="font-size:30px;font-family:var(--f-d);font-weight:600">15</div><small class="t3">apps Django couvertes</small></div>
+</div>
+</div>
+<div class="s5" style="position:relative;display:grid;place-items:center;min-height:420px">
+<div style="position:absolute;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(242,106,27,.45),transparent 65%);filter:blur(10px)"></div>
+<svg viewBox="0 0 400 400" style="position:absolute;width:420px;height:420px" aria-hidden="true">
+<circle cx="200" cy="200" r="186" fill="none" stroke="rgba(255,138,61,.35)" stroke-width="1" stroke-dasharray="2 8" class="flow"></circle>
+<circle cx="200" cy="200" r="150" fill="none" stroke="rgba(56,214,255,.25)" stroke-width="1"></circle>
+<circle cx="386" cy="200" r="5" fill="#FFB547" class="ping-c"></circle>
+<circle cx="64" cy="140" r="4" fill="#38D6FF"></circle>
+</svg>
+<img src="/_blob/1ad19281351f350207d066ef430b3ebd" alt="Emblème EcoCity" class="float" style="position:relative;width:250px;filter:drop-shadow(0 30px 60px rgba(242,106,27,.55))">
+</div>
+</section>
+
+<section id="inventaire" class="col" style="gap:22px">
+<div class="row sp w"><div><div class="eyebrow">01 · Inventaire</div><h2 style="font-size:34px">Les 22 pages du back-office</h2></div>
+<div class="legend"><span><span class="chip or nd">ADM</span>Administrateur</span><span><span class="chip info nd">SUP</span>Superviseur</span><span><span class="chip mute nd">P1–P4</span>Phase de livraison</span></div></div>
+<div class="g c3 stg">
+
+<div class="card"><div class="hd"><div class="row"><span class="tile"><i class="ic i-lock"></i></span><h3>Accès &amp; pilotage</h3></div><small class="mono">3 pages</small></div>
+<div class="list">
+<a class="li" href="Connexion.dc.html"><span class="mono t3" style="width:24px">01</span><div class="grow"><b style="color:var(--tx)">Connexion + 2FA</b><div class="t3" style="font-size:12px">/connexion · téléphone, mot de passe, code django-otp</div></div><span class="chip mute nd">P1</span></a>
+<a class="li" href="TableauDeBord.dc.html"><span class="mono t3" style="width:24px">02</span><div class="grow"><b style="color:var(--tx)">Tableau de bord du jour</b><div class="t3" style="font-size:12px">/ · tournées live, incidents, paiements, pannes</div></div><span class="chip or nd">ADM</span><span class="chip info nd">SUP</span></a>
+<a class="li" href="Rentabilite.dc.html"><span class="mono t3" style="width:24px">03</span><div class="grow"><b style="color:var(--tx)">Rentabilité &amp; indicateurs</b><div class="t3" style="font-size:12px">/rentabilite · marge zone, tricycle, MRR, KPI</div></div><span class="chip or nd">ADM</span></a>
+</div></div>
+
+<div class="card"><div class="hd"><div class="row"><span class="tile cy"><i class="ic i-route"></i></span><h3>Opérations terrain</h3></div><small class="mono">4 pages</small></div>
+<div class="list">
+<a class="li" href="Tournees.dc.html"><span class="mono t3" style="width:24px">04</span><div class="grow"><b style="color:var(--tx)">Tournées &amp; planning</b><div class="t3" style="font-size:12px">/tournees · semaine, capacité, réaffectation</div></div><span class="chip info nd">SUP</span></a>
+<a class="li" href="TourneeLive.dc.html"><span class="mono t3" style="width:24px">05</span><div class="grow"><b style="color:var(--tx)">Tournée en direct</b><div class="t3" style="font-size:12px">/tournees/&lt;id&gt; · carte, arrêts, passages, preuves</div></div><span class="chip info nd">SUP</span></a>
+<a class="li" href="Decisions.dc.html"><span class="mono t3" style="width:24px">06</span><div class="grow"><b style="color:var(--tx)">File de décisions</b><div class="t3" style="font-size:12px">/decisions · client absent : comptée ou rattrapage</div></div><span class="chip info nd">SUP</span></a>
+<a class="li" href="Reclamations.dc.html"><span class="mono t3" style="width:24px">07</span><div class="grow"><b style="color:var(--tx)">Réclamations</b><div class="t3" style="font-size:12px">/reclamations · preuves, délai 48 h, avoir</div></div><span class="chip info nd">SUP</span></a>
+</div></div>
+
+<div class="card"><div class="hd"><div class="row"><span class="tile mint"><i class="ic i-users"></i></span><h3>Clients &amp; abonnements</h3></div><small class="mono">4 pages</small></div>
+<div class="list">
+<a class="li" href="Clients.dc.html"><span class="mono t3" style="width:24px">08</span><div class="grow"><b style="color:var(--tx)">Clients</b><div class="t3" style="font-size:12px">/clients · statuts, zones, échéances</div></div><span class="chip or nd">ADM</span><span class="chip info nd">SUP</span></a>
+<a class="li" href="ClientFiche.dc.html"><span class="mono t3" style="width:24px">09</span><div class="grow"><b style="color:var(--tx)">Fiche client &amp; domiciles</b><div class="t3" style="font-size:12px">/clients/&lt;id&gt; · domiciles, programme, paiements</div></div><span class="chip or nd">ADM</span><span class="chip info nd">SUP</span></a>
+<a class="li" href="Absences.dc.html"><span class="mono t3" style="width:24px">10</span><div class="grow"><b style="color:var(--tx)">Absences</b><div class="t3" style="font-size:12px">/absences · saisie, prolongation, impact</div></div><span class="chip or nd">ADM</span><span class="chip info nd">SUP</span></a>
+<a class="li" href="Relances.dc.html"><span class="mono t3" style="width:24px">11</span><div class="grow"><b style="color:var(--tx)">Relances &amp; reconquête</b><div class="t3" style="font-size:12px">/relances · grâce, suspendus, résiliés, hors zone</div></div><span class="chip info nd">SUP</span></a>
+</div></div>
+
+<div class="card"><div class="hd"><div class="row"><span class="tile amb"><i class="ic i-map"></i></span><h3>Référentiel</h3></div><small class="mono">4 pages</small></div>
+<div class="list">
+<a class="li" href="Zones.dc.html"><span class="mono t3" style="width:24px">12</span><div class="grow"><b style="color:var(--tx)">Zones</b><div class="t3" style="font-size:12px">/zones · polygones Leaflet-Geoman, jours, plancher</div></div><span class="chip or nd">ADM</span></a>
+<a class="li" href="JoursFeries.dc.html"><span class="mono t3" style="width:24px">13</span><div class="grow"><b style="color:var(--tx)">Jours fériés</b><div class="t3" style="font-size:12px">/jours-feries · maintenir, reporter, annuler + aperçu</div></div><span class="chip or nd">ADM</span></a>
+<a class="li" href="Tarification.dc.html"><span class="mono t3" style="width:24px">14</span><div class="grow"><b style="color:var(--tx)">Tarification</b><div class="t3" style="font-size:12px">/tarification · validations sous plancher, remises</div></div><span class="chip or nd">ADM</span></a>
+<a class="li" href="QrCodes.dc.html"><span class="mono t3" style="width:24px">15</span><div class="grow"><b style="color:var(--tx)">QR codes</b><div class="t3" style="font-size:12px">/qr-codes · stock, attribution, désactivation</div></div><span class="chip or nd">ADM</span></a>
+</div></div>
+
+<div class="card"><div class="hd"><div class="row"><span class="tile vio"><i class="ic i-wallet"></i></span><h3>Finance &amp; flotte</h3></div><small class="mono">2 pages</small></div>
+<div class="list">
+<a class="li" href="Paiements.dc.html"><span class="mono t3" style="width:24px">16</span><div class="grow"><b style="color:var(--tx)">Paiements</b><div class="t3" style="font-size:12px">/paiements · CamPay, espèces, écarts, rapprochement</div></div><span class="chip or nd">ADM</span><span class="chip info nd">SUP</span></a>
+<a class="li" href="Flotte.dc.html"><span class="mono t3" style="width:24px">17</span><div class="grow"><b style="color:var(--tx)">Flotte</b><div class="t3" style="font-size:12px">/flotte · tricycles, carburant, maintenance, pannes</div></div><span class="chip or nd">ADM</span><span class="chip info nd">SUP</span></a>
+</div></div>
+
+<div class="card"><div class="hd"><div class="row"><span class="tile rose"><i class="ic i-gear"></i></span><h3>Équipe &amp; système</h3></div><small class="mono">5 pages</small></div>
+<div class="list">
+<a class="li" href="Utilisateurs.dc.html"><span class="mono t3" style="width:24px">18</span><div class="grow"><b style="color:var(--tx)">Utilisateurs</b><div class="t3" style="font-size:12px">/utilisateurs · rôles, portées, appareils</div></div><span class="chip or nd">ADM</span></a>
+<a class="li" href="Notifications.dc.html"><span class="mono t3" style="width:24px">19</span><div class="grow"><b style="color:var(--tx)">Notifications</b><div class="t3" style="font-size:12px">/notifications · gabarits, liste blanche SMS</div></div><span class="chip or nd">ADM</span></a>
+<a class="li" href="Rapports.dc.html"><span class="mono t3" style="width:24px">20</span><div class="grow"><b style="color:var(--tx)">Rapports &amp; exports</b><div class="t3" style="font-size:12px">/rapports · Excel, PDF, générés par Celery</div></div><span class="chip or nd">ADM</span></a>
+<a class="li" href="Audit.dc.html"><span class="mono t3" style="width:24px">21</span><div class="grow"><b style="color:var(--tx)">Journal d’audit</b><div class="t3" style="font-size:12px">/audit · actions sensibles, avant / après</div></div><span class="chip or nd">ADM</span></a>
+<a class="li" href="Parametres.dc.html"><span class="mono t3" style="width:24px">22</span><div class="grow"><b style="color:var(--tx)">Paramètres</b><div class="t3" style="font-size:12px">/parametres · seuils, délais, horaires Celery</div></div><span class="chip or nd">ADM</span></a>
+</div></div>
+</div>
+</section>
+
+<section class="col" style="gap:22px">
+<div><div class="eyebrow">02 · Hors périmètre web</div><h2 style="font-size:34px">Écrans mobiles Capacitor à prévoir</h2><p class="t2" style="margin-top:8px;max-width:760px">Ils consomment la même API /api/v1/ et reprendront ce design system. Listés ici pour que l’inventaire soit complet ; les maquettes web ci-dessous n’en dépendent pas.</p></div>
+<div class="g c3">
+<div class="card flat"><div class="row" style="margin-bottom:12px"><span class="tile"><i class="ic i-pin"></i></span><div><h3>App Personnel · Agent</h3><small class="t3">6 écrans</small></div></div><p class="t2" style="font-size:13px;line-height:1.8">Nouveau client (GPS &lt; 15 m) · Zone détectée &amp; jours · Photo de l’entrée · Attribution du QR · Fiche tarifaire négociée · Clients à reconquérir</p></div>
+<div class="card flat"><div class="row" style="margin-bottom:12px"><span class="tile cy"><i class="ic i-trike"></i></span><div><h3>App Personnel · Collecteur</h3><small class="t3">10 écrans</small></div></div><p class="t2" style="font-size:13px;line-height:1.8">Connexion · Prise de service &amp; check-list · Ma tournée du jour · Carte hors ligne · Scan du passage · Marquer collecté (photo) · Incident · Vidage décharge · Plein carburant · Panne · Clôture &amp; synchronisation</p></div>
+<div class="card flat"><div class="row" style="margin-bottom:12px"><span class="tile mint"><i class="ic i-mobile"></i></span><div><h3>App Client</h3><small class="t3">10 écrans</small></div></div><p class="t2" style="font-size:13px;line-height:1.8">Mes domiciles · Programme de collecte · Renouveler (1/3/6 mois) · Scanner pour renouveler · Paiement en cours · Reçus · Collecte effectuée (push) · Contester un passage · Signaler un problème / une absence · Profil</p></div>
+</div>
+</section>
+
+<section class="col" style="gap:22px">
+<div><div class="eyebrow">03 · Identité visuelle</div><h2 style="font-size:34px">Ember Grid — dérivé du logo</h2></div>
+<div class="g c12">
+<div class="card s7"><div class="hd"><h3>Couleurs</h3><small>orange du logo = lumière ; cyan &amp; menthe = données vivantes</small></div>
+<div class="g c4" style="gap:12px">
+<div class="col" style="gap:8px"><div style="height:86px;border-radius:14px;background:#C2410C"></div><b>Braise</b><small class="mono t3">#C2410C</small></div>
+<div class="col" style="gap:8px"><div style="height:86px;border-radius:14px;background:#F26A1B;box-shadow:0 12px 30px -10px #F26A1B"></div><b>Orange EcoCity</b><small class="mono t3">#F26A1B</small></div>
+<div class="col" style="gap:8px"><div style="height:86px;border-radius:14px;background:#FF8A3D"></div><b>Flamme</b><small class="mono t3">#FF8A3D</small></div>
+<div class="col" style="gap:8px"><div style="height:86px;border-radius:14px;background:#FFB547"></div><b>Ambre</b><small class="mono t3">#FFB547</small></div>
+<div class="col" style="gap:8px"><div style="height:56px;border-radius:14px;background:#0B090C;border:1px solid rgba(255,255,255,.12)"></div><b>Encre</b><small class="mono t3">#0B090C</small></div>
+<div class="col" style="gap:8px"><div style="height:56px;border-radius:14px;background:#38D6FF"></div><b>Cyan live</b><small class="mono t3">#38D6FF</small></div>
+<div class="col" style="gap:8px"><div style="height:56px;border-radius:14px;background:#34E0A1"></div><b>Menthe succès</b><small class="mono t3">#34E0A1</small></div>
+<div class="col" style="gap:8px"><div style="height:56px;border-radius:14px;background:#FF5C7A"></div><b>Rose alerte</b><small class="mono t3">#FF5C7A</small></div>
+</div></div>
+<div class="card s5"><div class="hd"><h3>Typographie</h3><small>3 familles</small></div>
+<div class="col" style="gap:16px">
+<div><small class="mono t3">SORA · titres &amp; chiffres clés</small><div style="font-family:var(--f-d);font-size:40px;font-weight:600;letter-spacing:-.03em">Tournée Z1 · 94 %</div></div>
+<div><small class="mono t3">INTER · interface</small><div style="font-size:16px">Le collecteur valide le passage par scan du QR à moins de 50 m.</div></div>
+<div><small class="mono t3">JETBRAINS MONO · références &amp; montants</small><div class="mono" style="font-size:15px;color:var(--or2)">PAY-01JD4K7X · 15 000 FCFA</div></div>
+</div></div>
+<div class="card s7"><div class="hd"><h3>Composants</h3><small>boutons, statuts, mesures</small></div>
+<div class="col" style="gap:16px">
+<div class="row w"><a class="btn pri" href="#"><i class="ic i-plus"></i>Action principale</a><a class="btn" href="#">Secondaire</a><a class="btn ok" href="#"><i class="ic i-check"></i>Valider</a><a class="btn danger" href="#">Refuser</a></div>
+<div class="row w"><span class="chip ok">Actif</span><span class="chip warn">En grâce</span><span class="chip bad">Suspendu</span><span class="chip vio">Absent</span><span class="chip mute">Prospect</span><span class="chip info">En tournée</span><span class="chip or">À décider</span></div>
+<div class="row" style="gap:18px"><div class="grow"><div class="row sp" style="margin-bottom:8px"><small class="t2">Avancement</small><small class="num">65 %</small></div><div class="bar"><i style="width:65%"></i></div></div><div class="ring" style="--p:94"><b>94%</b></div><span class="live"><span class="pd"></span>En direct</span></div>
+</div></div>
+<div class="card s5 glow"><div class="hd"><h3>Motion</h3><small>4 règles</small></div>
+<div class="col" style="gap:10px;font-size:13px">
+<div class="row"><span class="tile"><i class="ic i-layers"></i></span><span>Entrées en cascade (0,8 s, décalage 70 ms) à l’ouverture de chaque page.</span></div>
+<div class="row"><span class="tile cy"><i class="ic i-live"></i></span><span>Pulsations uniquement sur le vivant : tournées, webhooks, alertes.</span></div>
+<div class="row"><span class="tile mint"><i class="ic i-route"></i></span><span>Itinéraires tracés en flux, barres qui poussent vers leur valeur.</span></div>
+<div class="row"><span class="tile amb"><i class="ic i-eye"></i></span><span>Réduit à l’instant si « réduire les animations » est activé.</span></div>
+</div></div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EcoCity · Connexion</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/468c4dca2b1ca5f471fa0aafdddfdc16">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</helmet>
+<div class="app" style="min-height:900px">
+
+
+
+<section style="flex:1 1 480px;min-width:0;display:grid;place-items:center;padding:40px 24px">
+<div class="card glow rise" style="width:100%;max-width:440px;padding:34px;display:flex;flex-direction:column;gap:24px">
+<div class="row" style="gap:8px">
+<span class="chip ok nd" style="gap:6px"><i class="ic i-check" style="width:12px;height:12px"></i>1 · Identifiants</span>
+<span style="flex:1;height:1px;background:linear-gradient(90deg,var(--mint),var(--or))"></span>
+<span class="chip or nd">2 · Code de vérification</span>
+</div>
+<div><h2 style="font-size:26px">Vérifiez votre identité</h2><p class="t2" style="margin-top:6px">Saisissez le code à 6 chiffres affiché par votre application d’authentification. Obligatoire pour les comptes administrateur et superviseur.</p></div>
+<div class="row" style="padding:12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)"><span class="av sm">SL</span><div class="grow"><b style="font-size:13px">+237 6 99 41 27 08</b><div class="t3" style="font-size:11.5px">Administrateur · navigateur enregistré</div></div><a href="#" style="font-size:12.5px">Modifier</a></div>
+<div class="fld"><label for="otp1">Code à 6 chiffres</label>
+<div class="row" style="gap:8px">
+<div class="inp" style="width:52px;height:60px;justify-content:center;font:600 24px var(--f-m)">4</div>
+<div class="inp" style="width:52px;height:60px;justify-content:center;font:600 24px var(--f-m)">8</div>
+<div class="inp" style="width:52px;height:60px;justify-content:center;font:600 24px var(--f-m)">1</div>
+<span class="t3" style="font-size:20px">–</span>
+<div class="inp focus" style="width:52px;height:60px;justify-content:center;font:600 24px var(--f-m)"><span class="blink" style="width:2px;height:26px;background:var(--or2)"></span></div>
+<div class="inp" style="width:52px;height:60px"><input id="otp1" aria-label="5e chiffre"></div>
+<div class="inp" style="width:52px;height:60px"><input aria-label="6e chiffre"></div>
+</div>
+<span class="hint">Le code change toutes les 30 s · 3 essais restants</span>
+</div>
+<div class="row" style="gap:10px"><span class="check on"><i class="ic i-check" style="width:12px;height:12px;color:#1A0A03"></i></span><span class="t2" style="font-size:13px">Faire confiance à ce navigateur 30 jours</span></div>
+<a class="btn pri lg" href="TableauDeBord.dc.html" style="justify-content:center">Se connecter<i class="ic i-chev"></i></a>
+<div class="row sp" style="font-size:12.5px"><a href="#">Utiliser un code de secours</a><span class="t3">Mot de passe oublié ? Contactez l’administrateur</span></div>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

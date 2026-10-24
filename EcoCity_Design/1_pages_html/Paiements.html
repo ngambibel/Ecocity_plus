@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoCity · Paiements</title>
+<link rel="stylesheet" href="assets/eco.css">
+<style>@font-face{font-family:'Sora';src:url(assets/sora-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'Inter';src:url(assets/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-500-normal.woff2) format('woff2');font-weight:500}</style>
+
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</head>
+<body>
+
+<div class="app">
+<aside class="side">
+<div class="brand"><img src="assets/emblem.png" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
+<nav class="navg"><span>Pilotage</span>
+<a class="nav" href="TableauDeBord.html"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+<a class="nav" href="Rentabilite.html"><i class="ic i-chart"></i>Rentabilité</a></nav>
+<nav class="navg"><span>Opérations</span>
+<a class="nav" href="Tournees.html"><i class="ic i-route"></i>Tournées<em>3</em></a>
+<a class="nav" href="Decisions.html"><i class="ic i-scale"></i>Décisions<em class="hot">7</em></a>
+<a class="nav" href="Reclamations.html"><i class="ic i-msg"></i>Réclamations<em class="hot">4</em></a></nav>
+<nav class="navg"><span>Clients</span>
+<a class="nav" href="Clients.html"><i class="ic i-users"></i>Clients<em>1 284</em></a>
+<a class="nav" href="Absences.html"><i class="ic i-calx"></i>Absences<em>18</em></a>
+<a class="nav" href="Relances.html"><i class="ic i-bellr"></i>Relances<em class="hot">23</em></a></nav>
+<nav class="navg"><span>Référentiel</span>
+<a class="nav" href="Zones.html"><i class="ic i-map"></i>Zones<em>9</em></a>
+<a class="nav" href="JoursFeries.html"><i class="ic i-cal"></i>Jours fériés</a>
+<a class="nav" href="Tarification.html"><i class="ic i-tag"></i>Tarification<em class="hot">3</em></a>
+<a class="nav" href="QrCodes.html"><i class="ic i-qr"></i>QR codes</a></nav>
+<nav class="navg"><span>Finance &amp; flotte</span>
+<a class="nav on" href="Paiements.html"><i class="ic i-wallet"></i>Paiements</a>
+<a class="nav" href="Flotte.html"><i class="ic i-trike"></i>Flotte<em class="hot">1</em></a></nav>
+<nav class="navg"><span>Système</span>
+<a class="nav" href="Utilisateurs.html"><i class="ic i-shield"></i>Utilisateurs</a>
+<a class="nav" href="Notifications.html"><i class="ic i-send"></i>Notifications</a>
+<a class="nav" href="Rapports.html"><i class="ic i-file"></i>Rapports</a>
+<a class="nav" href="Audit.html"><i class="ic i-hist"></i>Journal d’audit</a>
+<a class="nav" href="Parametres.html"><i class="ic i-gear"></i>Paramètres</a></nav>
+<div class="me"><span class="av sm">SL</span><div class="grow"><b>Stéphane L.</b><small>Administrateur</small></div><a class="ibtn" href="Connexion.html" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+</aside>
+
+<main class="main">
+<header class="top">
+<div class="crumb"><span>Finance</span><i class="ic i-chev"></i><b>Paiements</b></div>
+<label class="search"><i class="ic i-search"></i><input placeholder="Référence PAY-…, numéro, client…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+<a class="ibtn" href="#" aria-label="Notifications"><i class="ic i-bell"></i><i></i></a>
+<span class="av">SL</span>
+</header>
+
+<div class="content">
+<div class="phead rise">
+<div><div class="eyebrow"><span class="pd"></span>CamPay · MTN Mobile Money &amp; Orange Money</div><h1>Paiements</h1><p>Le paiement est la seule porte vers « Actif » : exact une fois, jamais crédité deux fois. Webhook vérifié, statut relu par l’API, réconciliation toutes les 5 minutes, rapprochement chaque nuit.</p></div>
+<div class="acts"><a class="btn" href="Rapports.html"><i class="ic i-down"></i>Exporter</a><a class="btn pri" href="#"><i class="ic i-cash"></i>Encaisser en espèces</a></div>
+</div>
+
+<div class="g c4 stg">
+<div class="card kpi glow"><div class="lb"><i class="ic i-wallet"></i>Encaissé · octobre</div><div class="v num">4,86<small>M FCFA</small></div><span class="delta up">1 018 paiements</span></div>
+<div class="card kpi"><div class="lb"><i class="ic i-clock"></i>En attente</div><div class="v num">1</div><span class="delta up">réconciliation dans 2 min</span></div>
+<div class="card kpi" style="border-color:rgba(255,92,122,.3)"><div class="lb"><i class="ic i-warn" style="color:var(--rose)"></i>À examiner</div><div class="v num trose">2</div><span class="delta dn">1 écart · 1 succès tardif</span></div>
+<div class="card kpi"><div class="lb"><i class="ic i-cash"></i>Espèces · octobre</div><div class="v num">3<small>· 13 500 F</small></div><span class="delta up">0,3 % du total</span></div>
+</div>
+
+<div class="g c12">
+<div class="card tight s12 rise">
+<div class="row w" style="padding:14px 18px;gap:10px;border-bottom:1px solid var(--line)"><nav class="tabs" style="padding:3px"><a class="on" href="#">Tous</a><a href="#">Réussis</a><a href="#">En attente <em>1</em></a><a href="#">À examiner <em>2</em></a><a href="#">Espèces</a></nav></div>
+<div class="tw"><table class="tb">
+<thead><tr><th>Référence</th><th>Domicile · payeur</th><th>Opérateur</th><th class="r">Montant</th><th>Durée · origine</th><th>Statut</th></tr></thead>
+<tbody class="stg">
+<tr><td class="mono" style="font-size:12px">PAY-01JD4K7X<div class="t3">11:53</div></td><td><b>Mireille Tamba</b><div class="t3 mono" style="font-size:11px">237 6•• •• 31 08</div></td><td><span class="chip warn nd mono">MTN</span></td><td class="r num">13 680</td><td class="t2">3 mois −5 % · bouton</td><td><span class="chip ok">Réussi</span></td></tr>
+<tr><td class="mono" style="font-size:12px">PAY-01JD4J2Q<div class="t3">11:47</div></td><td><b>Boris Nkoulou</b><div class="t3 mono" style="font-size:11px">237 6•• •• 92 14</div></td><td><span class="chip or nd mono">OM</span></td><td class="r num">4 500</td><td class="t2">1 mois · scan QR</td><td><span class="chip ok">Réussi</span></td></tr>
+<tr class="sel"><td class="mono" style="font-size:12px">PAY-01JD4G1M<div class="t3">11:52</div></td><td><b>Arnaud Fouda</b><div class="t3 mono" style="font-size:11px">237 6•• •• 07 55</div></td><td><span class="chip or nd mono">OM</span></td><td class="r num">5 000</td><td class="t2">1 mois · bouton</td><td><span class="chip warn">En attente · 3 min</span></td></tr>
+<tr><td class="mono" style="font-size:12px">PAY-01JD3Z8R<div class="t3">10:21</div></td><td><b>Hôtel Beau Séjour</b><div class="t3 mono" style="font-size:11px">237 6•• •• 66 20</div></td><td><span class="chip warn nd mono">MTN</span></td><td class="r num trose">20 000<div class="t3" style="font-size:11px">attendu 27 000</div></td><td class="t2">6 mois · lien SMS</td><td><span class="chip bad">Écart de montant</span></td></tr>
+<tr><td class="mono" style="font-size:12px">PAY-01JD3T4A<div class="t3">09:02 → 09:31</div></td><td><b>Paul Ondoa</b><div class="t3 mono" style="font-size:11px">237 6•• •• 48 90</div></td><td><span class="chip warn nd mono">MTN</span></td><td class="r num">4 200</td><td class="t2">1 mois · bouton</td><td><span class="chip vio">Succès tardif · crédité</span></td></tr>
+<tr><td class="mono" style="font-size:12px">PAY-01JD3P0K<div class="t3">08:44</div></td><td><b>Rosine Kamga</b><div class="t3 mono" style="font-size:11px">237 6•• •• 12 77</div></td><td><span class="chip or nd mono">OM</span></td><td class="r num">3 800</td><td class="t2">1 mois · bouton</td><td><span class="chip mute">Échoué · solde</span></td></tr>
+<tr><td class="mono" style="font-size:12px">ESP-000184<div class="t3">08:10</div></td><td><b>Mme Ateba</b><div class="t3" style="font-size:11px">saisi par Carine M.</div></td><td><span class="chip mute nd mono">CASH</span></td><td class="r num">4 500</td><td class="t2">1 mois · superviseur</td><td><span class="chip ok">Reçu n° 184</span></td></tr>
+</tbody></table></div>
+</div>
+
+<div class="s12 g c3" style="align-items:start">
+<div class="card rise"><div class="hd"><h3>Par opérateur</h3><small>octobre</small></div>
+<div class="row" style="gap:20px">
+<div style="width:120px;height:120px;border-radius:50%;background:conic-gradient(#FFB547 0 62%,#F26A1B 62% 99.7%,#5A5058 99.7%);display:grid;place-items:center;flex:none" class="rise"><div style="width:84px;height:84px;border-radius:50%;background:var(--s1);display:grid;place-items:center;text-align:center"><b class="num" style="font:600 18px var(--f-d)">1 018</b></div></div>
+<div class="col grow" style="gap:10px">
+<div class="row sp"><span class="row"><span class="sd" style="background:#FFB547"></span>MTN MoMo</span><b class="num">62 %</b></div>
+<div class="row sp"><span class="row"><span class="sd" style="background:#F26A1B"></span>Orange Money</span><b class="num">38 %</b></div>
+<div class="row sp t3"><span class="row"><span class="sd" style="background:#5A5058"></span>Espèces</span><span class="num">0,3 %</span></div>
+</div></div>
+<div class="divider" style="margin:16px 0"></div>
+<div class="row sp"><small class="t3">Solde CamPay</small><b class="num">1 284 300 FCFA</b></div>
+</div>
+
+<div class="card rise"><div class="hd"><h3>Rapprochement nocturne</h3><span class="chip ok">03:00 · OK</span></div>
+<div class="list">
+<div class="li"><i class="ic i-check tmint"></i><span class="grow" style="font-size:13px">Relevé CamPay du 21 oct.</span><b class="num">38 / 38</b></div>
+<div class="li"><i class="ic i-check tmint"></i><span class="grow" style="font-size:13px">Webhooks reçus et signés</span><b class="num">38</b></div>
+<div class="li"><i class="ic i-refresh tcy"></i><span class="grow" style="font-size:13px">Rejeux ignorés (doublons)</span><b class="num">2</b></div>
+</div></div>
+
+<div class="card rise col" style="gap:12px;border-color:rgba(255,92,122,.3)">
+<div class="row"><span class="tile rose"><i class="ic i-warn"></i></span><div class="grow"><b>Écart de montant</b><div class="t3" style="font-size:12px">PAY-01JD3Z8R · Hôtel Beau Séjour</div></div></div>
+<p class="t2" style="font-size:12.5px">20 000 FCFA reçus pour 27 000 attendus. Aucune activation n’a eu lieu ; le superviseur a été alerté à 10:21.</p>
+<div class="row" style="gap:8px"><a class="btn sm grow" href="#" style="justify-content:center">Convertir en avoir</a><a class="btn sm pri grow" href="#" style="justify-content:center">Contacter le client</a></div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>

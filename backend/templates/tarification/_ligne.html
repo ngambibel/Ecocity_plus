@@ -1,0 +1,25 @@
+<tr id="fiche-{{ l.fiche.pk }}">
+  <td><a href="{% url 'clients:fiche' l.fiche.domicile.client.pk %}" style="color:var(--tx)"><b>{{ l.fiche.domicile.client.nom }}</b></a>
+      <small class="t3">{{ l.fiche.domicile.repere|default:"—" }}</small></td>
+  <td>{{ l.fiche.domicile.zone.code|default:"hors zone" }}</td>
+  <td class="r num{% if l.sous_plancher %} trose{% endif %}">{{ l.fiche.montant_mensuel }}</td>
+  <td class="r num t2">{% if l.plancher %}{{ l.plancher }}{% else %}—{% endif %}</td>
+  <td>{% if l.fiche.remise_pct %}<span class="chip or nd">−{{ l.fiche.remise_pct }} %</span>{% else %}<span class="t3">—</span>{% endif %}</td>
+  <td class="t2">{{ l.fiche.auteur.nom|default:l.fiche.auteur.telephone|default:"—" }}</td>
+  <td><span class="chip {{ l.chip }}">{{ l.statut_label }}</span></td>
+  <td class="r">
+    {% if l.fiche.statut == "en_attente" %}
+    <div class="row" style="gap:6px;justify-content:flex-end">
+      <button class="btn sm" hx-post="{% url 'tarification:valider' l.fiche.pk %}"
+              hx-target="#fiche-{{ l.fiche.pk }}" hx-swap="outerHTML">
+        <i class="ic i-check"></i>Valider</button>
+      <button class="btn sm" hx-post="{% url 'tarification:refuser' l.fiche.pk %}"
+              hx-target="#fiche-{{ l.fiche.pk }}" hx-swap="outerHTML"
+              hx-prompt="Motif du refus ?">
+        <i class="ic i-x"></i>Refuser</button>
+    </div>
+    {% else %}
+    <span class="num t3">{{ l.fiche.applicable_a_partir_du|date:"d M Y" }}</span>
+    {% endif %}
+  </td>
+</tr>

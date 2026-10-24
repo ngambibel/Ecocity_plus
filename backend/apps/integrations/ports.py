@@ -1,0 +1,83 @@
+"""Ports d'intégration (architecture §9/§10).
+
+Le reste de l'application ne connaît jamais CamPay, Firebase ou tel fournisseur SMS :
+il parle à ces **ports** (interfaces abstraites). Les adaptateurs réels (CamPay, FCM…)
+et les simulateurs de développement les implémentent. On change de fournisseur sans
+toucher au métier.
+
+Argent : les montants restent des **entiers FCFA** (jamais de centimes).
+"""
+
+from __future__ import annotations
+
+import abc
+import enum
+from dataclasses import dataclass, field
+
+
+class StatutPaiement(enum.StrEnum):
+    EN_ATTENTE = "en_attente"
+    REUSSI = "reussi"
+    ECHEC = "echec"
+
+
+@dataclass(frozen=True)
+class ResultatPaiement:
+    """Réponse normalisée d'une passerelle de paiement."""
+
+    reference: str
+    statut: StatutPaiement
+    montant: int  # FCFA, entier
+    reference_externe: str = ""
+    brut: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ResultatEnvoi:
+    """Réponse normalisée d'un envoi (SMS, e-mail, push)."""
+
+    accepte: bool
+    identifiant_externe: str = ""
+    erreur: str = ""
+    brut: dict = field(default_factory=dict)
+
+
+class PasserellePaiement(abc.ABC):
+    """Collecte Mobile Money (MTN/Orange via l'agrégateur) et consultation de statut."""
+
+    @abc.abstractmethod
+    def collecter(
+        self, *, reference: str, telephone: str, montant: int, description: str
+    ) -> ResultatPaiement:
+        """Initie une collecte. `montant` en entier FCFA. Idempotent sur `reference`."""
+
+    @abc.abstractmethod
+    def statut(self, *, reference: str) -> ResultatPaiement:
+        """Re-vérifie le statut côté fournisseur (utilisé par le webhook, §5)."""
+
+
+class PasserelleSMS(abc.ABC):
+    @abc.abstractmethod
+    def envoyer(self, *, destinataire: str, texte: str) -> ResultatEnvoi: ...
+
+
+class PasserelleEmail(abc.ABC):
+    @abc.abstractmethod
+    def envoyer(self, *, destinataire: str, sujet: str, corps: str) -> ResultatEnvoi: ...
+
+
+class PasserellePush(abc.ABC):
+    @abc.abstractmethod
+    def envoyer(
+        self, *, jeton_fcm: str, titre: str, corps: str, donnees: dict | None = None
+    ) -> ResultatEnvoi: ...
+
+
+class CalculItineraire(abc.ABC):
+    """Ordonne les arrêts d'une tournée depuis le dépôt (§4 : plus proche voisin v1)."""
+
+    @abc.abstractmethod
+    def ordonner(
+        self, *, depart: tuple[float, float], arrets: list[tuple[float, float]]
+    ) -> list[int]:
+        """Retourne les indices de `arrets` dans l'ordre de visite."""

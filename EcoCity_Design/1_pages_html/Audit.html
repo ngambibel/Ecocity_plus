@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoCity · Journal d’audit</title>
+<link rel="stylesheet" href="assets/eco.css">
+<style>@font-face{font-family:'Sora';src:url(assets/sora-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'Inter';src:url(assets/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'JetBrains Mono';src:url(assets/jetbrains-mono-latin-500-normal.woff2) format('woff2');font-weight:500}</style>
+
+<style>
+body{margin:0}
+a{color:#FF8A3D}a:hover{color:#FFB547}
+</style>
+</head>
+<body>
+
+<div class="app">
+<aside class="side">
+<div class="brand"><img src="assets/emblem.png" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
+<nav class="navg"><span>Pilotage</span>
+<a class="nav" href="TableauDeBord.html"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+<a class="nav" href="Rentabilite.html"><i class="ic i-chart"></i>Rentabilité</a></nav>
+<nav class="navg"><span>Opérations</span>
+<a class="nav" href="Tournees.html"><i class="ic i-route"></i>Tournées<em>3</em></a>
+<a class="nav" href="Decisions.html"><i class="ic i-scale"></i>Décisions<em class="hot">7</em></a>
+<a class="nav" href="Reclamations.html"><i class="ic i-msg"></i>Réclamations<em class="hot">4</em></a></nav>
+<nav class="navg"><span>Clients</span>
+<a class="nav" href="Clients.html"><i class="ic i-users"></i>Clients<em>1 284</em></a>
+<a class="nav" href="Absences.html"><i class="ic i-calx"></i>Absences<em>18</em></a>
+<a class="nav" href="Relances.html"><i class="ic i-bellr"></i>Relances<em class="hot">23</em></a></nav>
+<nav class="navg"><span>Référentiel</span>
+<a class="nav" href="Zones.html"><i class="ic i-map"></i>Zones<em>9</em></a>
+<a class="nav" href="JoursFeries.html"><i class="ic i-cal"></i>Jours fériés</a>
+<a class="nav" href="Tarification.html"><i class="ic i-tag"></i>Tarification<em class="hot">3</em></a>
+<a class="nav" href="QrCodes.html"><i class="ic i-qr"></i>QR codes</a></nav>
+<nav class="navg"><span>Finance &amp; flotte</span>
+<a class="nav" href="Paiements.html"><i class="ic i-wallet"></i>Paiements</a>
+<a class="nav" href="Flotte.html"><i class="ic i-trike"></i>Flotte<em class="hot">1</em></a></nav>
+<nav class="navg"><span>Système</span>
+<a class="nav" href="Utilisateurs.html"><i class="ic i-shield"></i>Utilisateurs</a>
+<a class="nav" href="Notifications.html"><i class="ic i-send"></i>Notifications</a>
+<a class="nav" href="Rapports.html"><i class="ic i-file"></i>Rapports</a>
+<a class="nav on" href="Audit.html"><i class="ic i-hist"></i>Journal d’audit</a>
+<a class="nav" href="Parametres.html"><i class="ic i-gear"></i>Paramètres</a></nav>
+<div class="me"><span class="av sm">SL</span><div class="grow"><b>Stéphane L.</b><small>Administrateur</small></div><a class="ibtn" href="Connexion.html" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+</aside>
+
+<main class="main">
+<header class="top">
+<div class="crumb"><span>Système</span><i class="ic i-chev"></i><b>Journal d’audit</b></div>
+<label class="search"><i class="ic i-search"></i><input placeholder="Acteur, objet, adresse IP…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+<a class="ibtn" href="#" aria-label="Notifications"><i class="ic i-bell"></i><i></i></a>
+<span class="av">SL</span>
+</header>
+
+<div class="content">
+<div class="phead rise">
+<div><div class="eyebrow"><i class="ic i-lock" style="width:13px;height:13px"></i>Ajout seul · aucune modification ni suppression</div><h1>Journal d’audit</h1><p>Toutes les actions sensibles : tarifs, espèces, annulations de collecte, jours fériés, absences, décisions sur client absent, réaffectations, désactivations.</p></div>
+<div class="acts"><a class="btn" href="#"><i class="ic i-down"></i>Exporter CSV</a></div>
+</div>
+
+<div class="card flat row w rise" style="gap:10px;padding:14px 16px">
+<div class="inp" style="height:38px;width:200px"><i class="ic i-user"></i><select aria-label="Acteur"><option>Tous les acteurs</option></select><i class="ic i-chevd"></i></div>
+<div class="inp" style="height:38px;width:220px"><i class="ic i-filter"></i><select aria-label="Action"><option>Toutes les actions</option></select><i class="ic i-chevd"></i></div>
+<div class="inp" style="height:38px;width:220px"><i class="ic i-cal"></i><input value="15 oct. → 22 oct. 2026" aria-label="Période"></div>
+<div class="grow"></div><span class="t3" style="font-size:12.5px">214 événements</span>
+</div>
+
+<div class="g c12">
+<div class="card tight s7 rise">
+<div class="tw"><table class="tb" style="min-width:620px">
+<thead><tr><th>Horodatage</th><th>Acteur</th><th>Action</th><th>Objet</th></tr></thead>
+<tbody class="stg">
+<tr><td class="num t2">22/10 11:48:02</td><td><div class="who"><span class="av sm cy">CM</span><b>Carine M.</b></div></td><td><span class="chip info nd">Décision client absent</span></td><td class="t2">PAS-01JD4K2B → comptée</td></tr>
+<tr class="sel"><td class="num t2">22/10 10:56:31</td><td><div class="who"><span class="av sm">SL</span><b>Stéphane L.</b></div></td><td><span class="chip or nd">Tarif modifié</span></td><td class="t2">Fiche · A. Moussa, domicile 2</td></tr>
+<tr><td class="num t2">22/10 10:44:10</td><td><div class="who"><span class="av sm mint">HK</span><b>Hervé K.</b></div></td><td><span class="chip bad nd">Panne déclarée</span></td><td class="t2">Tricycle T3 · LT 5107 A</td></tr>
+<tr><td class="num t2">22/10 08:10:44</td><td><div class="who"><span class="av sm cy">CM</span><b>Carine M.</b></div></td><td><span class="chip vio nd">Paiement espèces</span></td><td class="t2">Reçu n° 184 · 4 500 F · Mme Ateba</td></tr>
+<tr><td class="num t2">21/10 18:02:19</td><td><div class="who"><span class="av sm">SL</span><b>Stéphane L.</b></div></td><td><span class="chip warn nd">Jour férié</span></td><td class="t2">25/12 · annuler → reporter 27/12</td></tr>
+<tr><td class="num t2">21/10 16:20:55</td><td><div class="who"><span class="av sm cy">CM</span><b>Carine M.</b></div></td><td><span class="chip vio nd">Absence saisie</span></td><td class="t2">M. Kouam · 22/10 → 06/11</td></tr>
+<tr><td class="num t2">20/10 09:14:03</td><td><div class="who"><span class="av sm">SL</span><b>Stéphane L.</b></div></td><td><span class="chip bad nd">Utilisateur désactivé</span></td><td class="t2">Yannick N. · appareil révoqué</td></tr>
+</tbody></table></div>
+</div>
+
+<div class="s5 card glow rise col" style="gap:14px">
+<div class="row sp"><div><small class="mono t3">AUD-01JD4C9V · 22/10/2026 10:56:31</small><h3 style="margin-top:4px">Tarif modifié · domicile 2</h3></div><span class="chip or nd">FicheTarifaire</span></div>
+<dl class="kv"><dt>Acteur</dt><dd>Stéphane L. · administrateur</dd><dt>Adresse IP</dt><dd class="mono">102.244.17.86</dd><dt>Appareil</dt><dd>Chrome · Windows</dd><dt>Applicable</dt><dd>au prochain renouvellement</dd></dl>
+<div style="border-radius:14px;overflow:hidden;border:1px solid var(--line);font:12.5px/1.75 var(--f-m)">
+<div style="padding:8px 14px;background:var(--bg2);color:var(--tx3);font-size:11px;letter-spacing:.12em">AVANT → APRÈS</div>
+<div style="padding:2px 14px;background:rgba(255,92,122,.08);color:#FF9DB0">− montant_mensuel: 4 500</div>
+<div style="padding:2px 14px;background:rgba(52,224,161,.08);color:#8BF5CC">+ montant_mensuel: 4 000</div>
+<div style="padding:2px 14px;color:var(--tx2)">  remise_pct: 0</div>
+<div style="padding:2px 14px;color:var(--tx2)">  statut: validee</div>
+<div style="padding:2px 14px;background:rgba(52,224,161,.08);color:#8BF5CC">+ motif: "boutique fermée le samedi"</div>
+<div style="padding:2px 14px;color:var(--tx2)">  plancher_zone: 3 500</div>
+</div>
+<small class="t3">Historique complet disponible via django-simple-history sur Zone, FicheTarifaire, Abonnement et Paiement.</small>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>

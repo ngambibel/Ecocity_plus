@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Zones{% endblock %}
+{% block nav_zones %}on{% endblock %}
+{% block crumb %}<span>Référentiel</span><i class="ic i-chev"></i><b>Zones</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{{ actives }} active{{ actives|pluralize }} sur {{ total }}</div>
+    <h1>Zones de collecte</h1>
+    <p>Une zone = une journée de travail d'un tricycle : un polygone, un binôme de jours,
+       un prix plancher et une capacité cible. Deux zones actives ne se chevauchent pas.</p>
+  </div>
+  <div class="acts"><a class="btn" href="{% url 'zones:nouvelle' %}"><i class="ic i-map"></i>Nouvelle zone</a></div>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Code</th><th>Nom</th><th>Jours</th><th class="r">Prix plancher</th><th class="r">Domiciles</th><th>Remplissage</th><th>Centre</th><th>Statut</th></tr></thead>
+    <tbody class="stg">
+      {% for l in lignes %}
+      <tr>
+        <td><b>{{ l.zone.code }}</b></td>
+        <td>{{ l.zone.nom }}</td>
+        <td>{{ l.jours }}</td>
+        <td class="r num">{{ l.zone.prix_plancher }} FCFA</td>
+        <td class="r num">{{ l.nb_domiciles }}{% if l.zone.capacite_cible %}<span class="t3"> / {{ l.zone.capacite_cible }}</span>{% endif %}</td>
+        <td style="min-width:120px">{% if l.remplissage is not None %}<div class="bar mint thin"><i style="width:{{ l.remplissage }}%"></i></div><small class="t3">{{ l.remplissage }} %</small>{% else %}<span class="t3">—</span>{% endif %}</td>
+        <td class="mono" style="font-size:11px">{{ l.centre }}</td>
+        <td>{% if l.zone.actif %}<span class="chip ok">Active</span>{% else %}<span class="chip mute nd">Inactive</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="t3" style="padding:28px;text-align:center">Aucune zone. Lance <code>seed_demo</code>.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · {{ client.nom }}{% endblock %}
+{% block nav_clients %}on{% endblock %}
+{% block crumb %}<a href="{% url 'clients:liste' %}" style="color:var(--tx3)">Clients</a><i class="ic i-chev"></i><b>{{ client.nom }}</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow"><span class="chip {{ chip_global }}">{{ statut_global_label }}</span></div>
+    <h1>{{ client.nom }}</h1>
+    <p class="mono">{{ client.telephone }}{% if client.email %} · {{ client.email }}{% endif %}</p>
+  </div>
+  <div class="acts"><a class="btn" href="{% url 'clients:liste' %}"><i class="ic i-chev"></i>Retour</a></div>
+</div>
+
+<div class="g c3 stg">
+  <div class="card kpi"><div class="lb"><i class="ic i-home"></i>Domiciles</div><div class="v num">{{ domiciles|length }}</div></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-users"></i>Statut global</div><div class="v num">{{ statut_global_label }}</div></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-tag"></i>Parrain</div><div class="v num">{{ client.parrain.nom|default:"—" }}</div></div>
+</div>
+
+{% for d in domiciles %}
+<div class="card rise" style="margin-top:14px">
+  <div class="row sp" style="padding:16px 18px;border-bottom:1px solid var(--line)">
+    <div class="who"><span class="av sm">{{ forloop.counter }}</span>
+      <div><b>{{ d.dom.repere|default:"Domicile" }}</b>
+        <small class="t2">{% if d.dom.zone %}{{ d.dom.zone.code }} — {{ d.dom.zone.nom }}{% else %}hors zone{% endif %}</small></div></div>
+    <span class="chip {{ d.chip }}">{{ d.statut_label }}</span>
+  </div>
+  <div class="g c4" style="padding:16px 18px">
+    <div><small class="t3">Volume</small><div>{{ d.dom.get_volume_display }}</div></div>
+    <div><small class="t3">Personnes</small><div>{{ d.dom.nb_personnes }}</div></div>
+    <div><small class="t3">Tarif / mois</small><div class="num">{% if d.tarif %}{{ d.tarif.montant_mensuel }} FCFA{% else %}—{% endif %}</div></div>
+    <div><small class="t3">QR code</small><div class="mono">{% if d.qr %}{{ d.qr.jeton|slice:":10" }}…{% else %}—{% endif %}</div></div>
+    <div><small class="t3">Précision GPS</small><div>{{ d.dom.precision_gps|default:"—" }} m</div></div>
+    <div><small class="t3">Position</small><div class="mono" style="font-size:11px">{{ d.dom.position.y|floatformat:4 }}, {{ d.dom.position.x|floatformat:4 }}</div></div>
+    <div><small class="t3">Ouvert</small><div>{% if d.dom.actif %}oui{% else %}clos {{ d.dom.actif_jusquau }}{% endif %}</div></div>
+  </div>
+</div>
+{% empty %}
+<div class="card" style="padding:28px;text-align:center" class="t3">Aucun domicile.</div>
+{% endfor %}
+{% endblock %}
