@@ -14,9 +14,18 @@ from django.db import transaction
 from apps.abonnements.models import Abonnement
 from apps.clients.models import Absence, Client, Domicile, QrCode, StatutCycleVie
 from apps.clients.services import attribuer_qr, enroler_domicile
+from apps.collectes.models import (
+    DecisionAbsence,
+    MethodePassage,
+    Passage,
+    PriseService,
+    StatutPassage,
+    VidageDecharge,
+)
+from apps.collectes.services import declarer_incident, prendre_service, valider_passage
 from apps.comptes.models import Role, Utilisateur
-from apps.core.dates import aujourdhui
-from apps.planification.models import CollectePlanifiee, Tournee
+from apps.core.dates import FUSEAU_DOUALA, aujourdhui
+from apps.planification.models import CollectePlanifiee, StatutCollecte, Tournee
 from apps.planification.services import souscrire
 from apps.tarification.models import FicheTarifaire, StatutFiche
 from apps.tarification.services import proposer_tarif
@@ -59,7 +68,8 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         if options["force"]:
-            for modele in (CollectePlanifiee, Tournee, Abonnement, Absence,
+            for modele in (DecisionAbsence, Passage, PriseService, VidageDecharge,
+                           CollectePlanifiee, Tournee, Abonnement, Absence,
                            FicheTarifaire, QrCode, JourFerie, Domicile, Client, Zone):
                 modele.objects.all().delete()
         if Zone.objects.exists():
@@ -112,10 +122,57 @@ class Command(BaseCommand):
 
         # Abonnements + programme généré pour les domiciles actifs au tarif validé.
         total_collectes = 0
+        doms_collectes = []
         for dom in actifs:
             _abo, collectes = souscrire(domicile=dom, duree_mois=1, date_paiement=hier)
             total_collectes += len(collectes)
+            if collectes:
+                doms_collectes.append((dom, collectes))
         self.stdout.write(
             self.style.SUCCESS(f"{len(actifs)} abonnements, {total_collectes} collectes planifiées.")
         )
+
+        # Démo terrain : une tournée en cours (1 passage validé) + une décision en attente.
+        self._demo_terrain(doms_collectes)
+
         self.stdout.write(self.style.SUCCESS("Admin démo : téléphone +237600000000 / mot de passe « ecocity »."))
+
+    def _demo_terrain(self, doms_collectes):
+        if not doms_collectes:
+            return
+        collecteur, _ = Utilisateur.objects.get_or_create(
+            telephone="+237600000002", defaults={"role": Role.COLLECTEUR, "nom": "Collecteur Démo"}
+        )
+
+        def _horo(jour):
+            return dt.datetime(jour.year, jour.month, jour.day, 8, 0, tzinfo=FUSEAU_DOUALA)
+
+        # Passage validé sur la 1ʳᵉ collecte du 1ᵉʳ domicile actif.
+        dom1, collectes1 = doms_collectes[0]
+        c1 = next((c for c in collectes1 if c.statut == StatutCollecte.PLANIFIEE), None)
+        if c1 is not None:
+            c1.tournee.collecteur = collecteur
+            c1.tournee.save(update_fields=["collecteur"])
+            prendre_service(tournee=c1.tournee, collecteur=collecteur, km_depart=1000,
+                            checklist={"pneus": True, "freins": True, "bache": True})
+            valider_passage(c1, collecteur=collecteur, identifiant="seed-passage-1",
+                            horodatage_appareil=_horo(c1.date_effective), position=dom1.position,
+                            methode=MethodePassage.QR)
+
+        # Incident « client absent » -> décision en attente (sur une autre collecte).
+        cible = None
+        for dom, collectes in doms_collectes:
+            for c in collectes:
+                if c.statut == StatutCollecte.PLANIFIEE and (c1 is None or c.pk != c1.pk):
+                    cible = (dom, c)
+                    break
+            if cible:
+                break
+        if cible is not None:
+            dom2, c2 = cible
+            c2.tournee.collecteur = collecteur
+            c2.tournee.save(update_fields=["collecteur"])
+            declarer_incident(c2, collecteur=collecteur, identifiant="seed-incident-1",
+                              horodatage_appareil=_horo(c2.date_effective), position=dom2.position,
+                              statut=StatutPassage.CLIENT_ABSENT, photo="demo/absent.jpg")
+        self.stdout.write(self.style.SUCCESS("Démo terrain : 1 passage validé, 1 décision en attente."))

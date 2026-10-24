@@ -20,7 +20,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 2 | Socle (core, comptes, audit, integrations, notifications) | ✅ Terminée | 2026-10-24 |
 | 3 | Référentiel (zones, clients, QR, tarification) | ✅ Terminée | 2026-10-24 |
 | 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
-| 5 | App Personnel hors ligne | ⏳ Back-end collecteur ✅ / UI mobile à venir | — |
+| 5 | App Personnel hors ligne | ⏳ Back-end + API + écrans live ✅ / UI mobile à venir | — |
 | 6 | Pilote sur une zone | ⏳ À venir | — |
 | 7 | Paiements CamPay, relances, app client | ⏳ À venir | — |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
@@ -441,13 +441,27 @@ géorepérage. Testé (1° latitude ≈ 111 km, petites distances).
   QR/QR désactivé, photo suspecte, incident→décision, rattrapage, check-list bloquante, clôture→manquée,
   ordre ; core.geo 3 ; + Étapes 1-4). `ruff` vert ; `makemigrations --check` propre ; `check` 0 problème.
 
-## 5.5 — Reste pour clore l'Étape 5 (sous-étape suivante)
+## 5.5 — API DRF + écrans live (livrés le 2026-10-24)
+- **Permissions par rôle** (`apps/comptes/permissions.py`) + **handler d'erreurs DRF**
+  (`apps/core/api.py`) : les `ErreurMetier` deviennent des réponses `{code, message}` (400/403/404/409).
+- **API `/api/v1/`** (sérialiseurs **sans montant** pour le collecteur) :
+  `GET ma-tournee/`, `POST passages/` (QR ou id de collecte), `POST incidents/`,
+  `POST prise-service/`, `POST cloturer-service/`, `GET decisions-absence/` +
+  `POST decisions-absence/<id>/decider/` (superviseur). Exposés dans le schéma OpenAPI.
+- **Écrans live back-office** : `/tournees/` (liste + avancement), `/tournees/<id>/` (**TourneeLive** :
+  arrêts ordonnés, statuts, progression), `/decisions/` (**file** des « client absent » avec actions
+  **HTMX** « comptée effectuée » / « rattrapage »). Navigation activée.
+- `seed_demo` : une **tournée avec 1 passage validé** et une **décision en attente** (écrans peuplés).
+- Vérifié : `pytest` **108 passed** (API 4, écrans 3, + terrain/étapes précédentes) ; `ruff` vert ;
+  `makemigrations --check` propre ; HTTP réel `/tournees/`, `/decisions/` → 200.
+
+## 5.6 — Reste pour clore l'Étape 5 (sous-étape suivante)
 - **App Personnel (Capacitor + Ionic)** : écran « Ma tournée du jour » hors ligne, scan QR, photo
-  caméra, file de synchronisation idempotente (en-tête `Idempotency-Key`), carburant/km.
-- **API DRF** rôle collecteur (tournée, passages, incidents) + rôle superviseur (décisions).
-- Écrans *live* back-office : **TourneeLive**, **Décisions** ; alerte de **capacité** de tournée.
+  caméra, file de synchronisation idempotente (en-tête `Idempotency-Key`), carburant/km — c'est le
+  **front-end mobile** (dossier `mobile-personnel/`) qui consomme l'API ci-dessus.
+- Affectation collecteur/tricycle aux tournées (écran superviseur) ; alerte de **capacité** de tournée.
 
 ## Prochaine étape
-Terminer l'app Personnel (UI mobile + API) et les écrans live, puis **Étape 6 — Pilote sur une zone**.
+App Personnel mobile (Capacitor), puis **Étape 6 — Pilote sur une zone**.
 
 ---

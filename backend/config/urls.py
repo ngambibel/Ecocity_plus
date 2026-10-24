@@ -18,10 +18,14 @@ urlpatterns = [
     path("", include("apps.clients.urls")),
     path("", include("apps.zones.urls")),
     path("", include("apps.tarification.urls")),
+    # Back-office live (Étape 5)
+    path("", include("apps.collectes.urls")),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/schema/swagger/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),
     # Authentification JWT (personnel et client) — jeton lié au téléphone.
     path("api/v1/auth/token/", TokenObtainPairView.as_view(), name="token-obtenir"),
     path("api/v1/auth/token/rafraichir/", TokenRefreshView.as_view(), name="token-rafraichir"),
+    # API terrain (Étape 5) : collecteur & superviseur.
+    path("api/v1/", include("apps.collectes.api.urls")),
 ]

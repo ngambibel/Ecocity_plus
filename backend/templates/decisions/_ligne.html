@@ -1,0 +1,15 @@
+<tr id="decision-{{ l.d.pk }}">
+  <td><b>{{ l.domicile.client.nom }}</b> <small class="t3">{{ l.domicile.repere }}</small></td>
+  <td class="num">{{ l.collecte.date_effective|date:"d M Y" }}</td>
+  <td class="mono t3">{{ l.d.passage.photo|default:"—" }}</td>
+  <td class="r">
+    <div class="row" style="gap:6px;justify-content:flex-end">
+      <button class="btn sm" hx-post="{% url 'collectes_web:decision-trancher' l.d.pk %}"
+              hx-vals='{"choix": "effectuee"}' hx-target="#decision-{{ l.d.pk }}" hx-swap="outerHTML">
+        <i class="ic i-check"></i>Comptée effectuée</button>
+      <button class="btn sm" hx-post="{% url 'collectes_web:decision-trancher' l.d.pk %}"
+              hx-vals='{"choix": "rattrapage"}' hx-target="#decision-{{ l.d.pk }}" hx-swap="outerHTML">
+        <i class="ic i-route"></i>Rattrapage</button>
+    </div>
+  </td>
+</tr>

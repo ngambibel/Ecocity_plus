@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Décisions{% endblock %}
+{% block nav_decisions %}on{% endblock %}
+{% block crumb %}<span>Opérations</span><i class="ic i-chev"></i><b>Décisions</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">{% if total %}<span class="chip warn">{{ total }} à trancher</span>{% else %}File vide{% endif %}</div>
+  <h1>Décisions</h1>
+  <p>Passages « client absent / poubelle non sortie » signalés par les collecteurs (photo + GPS).
+     Le superviseur tranche : collecte comptée effectuée (le collecteur s'est déplacé) ou rattrapage.</p></div>
+</div>
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Client · repère</th><th>Date collecte</th><th>Preuve</th><th class="r">Décision</th></tr></thead>
+    <tbody class="stg">
+      {% for l in lignes %}
+      {% include "decisions/_ligne.html" with l=l %}
+      {% empty %}
+      <tr><td colspan="4" class="t3" style="padding:28px;text-align:center">Aucune décision en attente.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

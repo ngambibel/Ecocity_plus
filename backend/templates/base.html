@@ -25,8 +25,8 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
       <a class="nav {% block nav_dash %}{% endblock %}" href="{% url 'tableau-de-bord' %}"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
       <a class="nav" href="#"><i class="ic i-chart"></i>Rentabilité</a></nav>
     <nav class="navg"><span>Opérations</span>
-      <a class="nav" href="#"><i class="ic i-route"></i>Tournées</a>
-      <a class="nav" href="#"><i class="ic i-scale"></i>Décisions</a>
+      <a class="nav {% block nav_tournees %}{% endblock %}" href="{% url 'collectes_web:tournees' %}"><i class="ic i-route"></i>Tournées</a>
+      <a class="nav {% block nav_decisions %}{% endblock %}" href="{% url 'collectes_web:decisions' %}"><i class="ic i-scale"></i>Décisions</a>
       <a class="nav" href="#"><i class="ic i-msg"></i>Réclamations</a></nav>
     <nav class="navg"><span>Clients</span>
       <a class="nav {% block nav_clients %}{% endblock %}" href="{% url 'clients:liste' %}"><i class="ic i-users"></i>Clients</a>

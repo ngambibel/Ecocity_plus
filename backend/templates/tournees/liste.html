@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Tournées{% endblock %}
+{% block nav_tournees %}on{% endblock %}
+{% block crumb %}<span>Opérations</span><i class="ic i-chev"></i><b>Tournées</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">{{ total }} tournée{{ total|pluralize }}</div><h1>Tournées</h1>
+  <p>Chaque tournée = une zone, un jour, un tricycle et un collecteur. Clique pour suivre une tournée en direct.</p></div>
+</div>
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Zone</th><th>Date</th><th>Collecteur</th><th class="r">Arrêts</th><th>Avancement</th><th>Statut</th><th></th></tr></thead>
+    <tbody class="stg">
+      {% for l in lignes %}
+      <tr>
+        <td><b>{{ l.t.zone.code }}</b> <span class="t3">{{ l.t.zone.nom }}</span></td>
+        <td class="num">{{ l.t.date|date:"d M Y" }}</td>
+        <td>{% if l.t.collecteur %}{{ l.t.collecteur.nom|default:l.t.collecteur.telephone }}{% else %}<span class="t3">non affecté</span>{% endif %}</td>
+        <td class="r num">{{ l.t.n_faites }}/{{ l.t.n_total }}{% if l.t.n_manquees %}<span class="trose"> · {{ l.t.n_manquees }} manq.</span>{% endif %}</td>
+        <td style="min-width:120px"><div class="bar mint thin"><i style="width:{{ l.avancement }}%"></i></div><small class="t3">{{ l.avancement }} %</small></td>
+        <td><span class="chip {% if l.t.statut == 'cloturee' %}ok{% elif l.t.statut == 'en_cours' %}warn{% else %}mute{% endif %}">{{ l.t.get_statut_display }}</span></td>
+        <td><a class="ibtn" href="{% url 'collectes_web:tournee-live' l.t.pk %}" aria-label="Suivre" style="width:32px;height:32px"><i class="ic i-chev" style="width:14px;height:14px"></i></a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="t3" style="padding:28px;text-align:center">Aucune tournée. Génère un programme (seed_demo) pour en créer.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

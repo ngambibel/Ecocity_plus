@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Tournée {{ tournee.zone.code }}{% endblock %}
+{% block nav_tournees %}on{% endblock %}
+{% block crumb %}<a href="{% url 'collectes_web:tournees' %}" style="color:var(--tx3)">Tournées</a><i class="ic i-chev"></i><b>{{ tournee.zone.code }} · {{ tournee.date|date:"d M" }}</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">{{ tournee.zone.nom }} · {{ tournee.date|date:"d M Y" }}</div>
+  <h1>Tournée en direct</h1>
+  <p>Collecteur : {{ tournee.collecteur.nom|default:"non affecté" }} · {{ faites }}/{{ total }} collectes effectuées.</p></div>
+</div>
+
+<div class="g c3 stg">
+  <div class="card kpi"><div class="lb"><i class="ic i-check"></i>Effectuées</div><div class="v num">{{ faites }}</div><span class="delta up">{{ avancement }} %</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-route"></i>Arrêts</div><div class="v num">{{ total }}</div></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-scale"></i>Statut</div><div class="v num">{{ tournee.get_statut_display }}</div></div>
+</div>
+
+<div class="card tight rise" style="margin-top:14px">
+  <div class="tw"><table class="tb">
+    <thead><tr><th style="width:48px">#</th><th>Client · repère</th><th>Volume</th><th>Date</th><th>Statut</th></tr></thead>
+    <tbody class="stg">
+      {% for l in lignes %}
+      <tr>
+        <td class="num">{{ l.c.ordre }}</td>
+        <td><b>{{ l.c.domicile.client.nom }}</b> <small class="t3">{{ l.c.domicile.repere }}</small></td>
+        <td>{{ l.c.domicile.get_volume_display }}</td>
+        <td class="num">{{ l.c.date_effective|date:"d M" }}</td>
+        <td><span class="chip {{ l.chip }}">{{ l.c.get_statut_display }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="t3" style="padding:28px;text-align:center">Aucun arrêt.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
