@@ -1,0 +1,22 @@
+<tr id="tournee-{{ l.t.pk }}">
+  <td><b>{{ l.t.zone.code }}</b> <span class="t3">{{ l.t.zone.nom }}</span></td>
+  <td class="num">{{ l.t.date|date:"d M Y" }}</td>
+  <td>
+    <select class="inp" name="collecteur" aria-label="Affecter un collecteur" style="min-width:150px;height:34px"
+            hx-post="{% url 'collectes_web:tournee-affecter' l.t.pk %}" hx-trigger="change"
+            hx-target="#tournee-{{ l.t.pk }}" hx-swap="outerHTML"
+            {% if l.t.statut == 'cloturee' %}disabled{% endif %}>
+      <option value="">— non affecté —</option>
+      {% for c in collecteurs %}
+      <option value="{{ c.pk }}"{% if l.t.collecteur_id == c.pk %} selected{% endif %}>{{ c.nom|default:c.telephone }}</option>
+      {% endfor %}
+    </select>
+  </td>
+  <td class="r num">{{ l.t.n_faites }}/{{ l.t.n_total }}{% if l.t.n_manquees %}<span class="trose"> · {{ l.t.n_manquees }} manq.</span>{% endif %}
+    {% if l.capacite %}<div><small class="t3">charge {{ l.n_actifs }}/{{ l.capacite }}</small></div>{% endif %}
+    {% if l.depassee %}<span class="chip bad">capacité dépassée</span>{% endif %}
+  </td>
+  <td style="min-width:120px"><div class="bar mint thin"><i style="width:{{ l.avancement }}%"></i></div><small class="t3">{{ l.avancement }} %</small></td>
+  <td><span class="chip {% if l.t.statut == 'cloturee' %}ok{% elif l.t.statut == 'en_cours' %}warn{% else %}mute{% endif %}">{{ l.t.get_statut_display }}</span></td>
+  <td><a class="ibtn" href="{% url 'collectes_web:tournee-live' l.t.pk %}" aria-label="Suivre" style="width:32px;height:32px"><i class="ic i-chev" style="width:14px;height:14px"></i></a></td>
+</tr>

@@ -40,7 +40,7 @@ def carre(x0, y0, cote):
 
 # (code, nom, coin bas-gauche, côté, jours, plancher, capacité, point intérieur)
 ZONES = [
-    ("Z1", "Akwa", (9.70, 4.050), 0.020, [0, 3], 3000, 120, (9.705, 4.055)),
+    ("Z1", "Akwa", (9.70, 4.050), 0.020, [0, 3], 3000, 1, (9.705, 4.055)),  # cap. volontairement basse (démo alerte capacité)
     ("Z2", "Bonanjo", (9.68, 4.030), 0.015, [1, 4], 3500, 100, (9.685, 4.037)),
     ("Z3", "Deido", (9.73, 4.060), 0.015, [2, 5], 3000, 90, (9.735, 4.065)),
     ("Z4", "Bonabéri", (9.66, 4.070), 0.015, [0, 3], 4000, 110, (9.667, 4.077)),

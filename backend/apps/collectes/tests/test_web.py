@@ -53,6 +53,23 @@ def test_decisions_liste(client, decision):
     assert b"Awa" in resp.content
 
 
+def test_affecter_collecteur_web(client, decision):
+    c = decision["collecte"]
+    collecteur = Utilisateur.objects.get(telephone="+237600000010")
+    resp = client.post(
+        reverse("collectes_web:tournee-affecter", args=[c.tournee.pk]),
+        {"collecteur": str(collecteur.pk)},
+        HTTP_HX_REQUEST="true",
+    )
+    assert resp.status_code == 200
+    c.tournee.refresh_from_db()
+    assert c.tournee.collecteur_id == collecteur.pk
+    # Retrait : collecteur vide.
+    client.post(reverse("collectes_web:tournee-affecter", args=[c.tournee.pk]), {"collecteur": ""})
+    c.tournee.refresh_from_db()
+    assert c.tournee.collecteur_id is None
+
+
 def test_trancher_rattrapage(client, decision):
     dec = decision["decision"]
     resp = client.post(reverse("collectes_web:decision-trancher", args=[dec.pk]), {"choix": "rattrapage"})

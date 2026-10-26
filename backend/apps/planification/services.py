@@ -16,10 +16,13 @@ from apps.abonnements.services import creer_abonnement
 from apps.audit.models import Action
 from apps.audit.services import journaliser
 from apps.clients.models import Absence, StatutCycleVie
+from apps.comptes.models import Role
 from apps.core.dates import aujourdhui, maintenant
+from apps.core.exceptions import ErreurConflit, ErreurValidation
 from apps.planification.models import (
     CollectePlanifiee,
     StatutCollecte,
+    StatutTournee,
     Tournee,
     TypeCollecte,
 )
@@ -245,3 +248,76 @@ def annuler_absence(absence: Absence, *, acteur=None, adresse_ip=None) -> int:
         apres={"annulee": True}, adresse_ip=adresse_ip,
     )
     return len(abonnements)
+
+
+# --- Affectation du collecteur et charge d'une tournée (écrans superviseur, §4) -------------
+
+#: Statuts qui comptent comme un vrai arrêt du jour (pour la charge d'une tournée) : les
+#: collectes annulées (férié) ou retirées (absence) ne sont pas prises en charge ce jour-là.
+STATUTS_ARRET_ACTIF = (
+    StatutCollecte.PLANIFIEE,
+    StatutCollecte.EFFECTUEE,
+    StatutCollecte.MANQUEE,
+)
+
+
+def arrets_actifs(tournee: Tournee) -> int:
+    """Nombre d'arrêts réels de la tournée (hors collectes annulées/retirées)."""
+    return tournee.collectes.filter(statut__in=STATUTS_ARRET_ACTIF).count()
+
+
+def capacite_depassee(n_arrets: int, capacite_cible: int) -> bool:
+    """Vrai si la charge dépasse la capacité cible de la zone (0 = non renseignée)."""
+    return bool(capacite_cible) and n_arrets > capacite_cible
+
+
+@transaction.atomic
+def affecter_collecteur(tournee: Tournee, collecteur, *, acteur=None, adresse_ip=None) -> Tournee:
+    """Affecte un collecteur à une tournée (écran superviseur, §4).
+
+    Garde-fous : seul un **collecteur actif** est affectable, pas sur une tournée **clôturée**,
+    et un même collecteur ne peut pas être sur **deux zones différentes le même jour** (les
+    voyages multiples d'une même zone/jour restent permis). Journalisé (`reaffectation`, §11).
+    """
+    if tournee.statut == StatutTournee.CLOTUREE:
+        raise ErreurConflit("Tournée clôturée : affectation impossible.")
+    if collecteur.role != Role.COLLECTEUR:
+        raise ErreurValidation("Seul un collecteur peut être affecté à une tournée.")
+    if not collecteur.is_active:
+        raise ErreurValidation("Ce collecteur est désactivé.")
+    conflit = (
+        Tournee.objects.filter(collecteur=collecteur, date=tournee.date)
+        .exclude(pk=tournee.pk)
+        .exclude(zone=tournee.zone)
+        .exclude(statut=StatutTournee.CLOTUREE)
+        .exists()
+    )
+    if conflit:
+        raise ErreurConflit("Ce collecteur a déjà une tournée dans une autre zone ce jour-là.")
+
+    avant = {"collecteur": str(tournee.collecteur_id) if tournee.collecteur_id else None}
+    tournee.collecteur = collecteur
+    tournee.save(update_fields=["collecteur", "modifie_le"])
+    journaliser(
+        acteur=acteur, action=Action.REAFFECTATION, objet=tournee,
+        avant=avant,
+        apres={"collecteur": str(collecteur.pk), "zone": tournee.zone.code, "date": str(tournee.date)},
+        adresse_ip=adresse_ip,
+    )
+    return tournee
+
+
+@transaction.atomic
+def retirer_collecteur(tournee: Tournee, *, acteur=None, adresse_ip=None) -> Tournee:
+    """Retire l'affectation d'une tournée (laisse la tournée « non affectée »)."""
+    if tournee.collecteur_id is None:
+        return tournee
+    avant = {"collecteur": str(tournee.collecteur_id)}
+    tournee.collecteur = None
+    tournee.save(update_fields=["collecteur", "modifie_le"])
+    journaliser(
+        acteur=acteur, action=Action.REAFFECTATION, objet=tournee,
+        avant=avant, apres={"collecteur": None, "zone": tournee.zone.code, "date": str(tournee.date)},
+        adresse_ip=adresse_ip,
+    )
+    return tournee

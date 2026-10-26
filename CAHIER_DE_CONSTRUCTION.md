@@ -20,7 +20,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 2 | Socle (core, comptes, audit, integrations, notifications) | ✅ Terminée | 2026-10-24 |
 | 3 | Référentiel (zones, clients, QR, tarification) | ✅ Terminée | 2026-10-24 |
 | 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
-| 5 | App Personnel hors ligne | ⏳ Back-end + API + écrans live ✅ / UI mobile à venir | — |
+| 5 | App Personnel hors ligne | ⏳ Back-end + API + écrans live + affectation/capacité ✅ / UI mobile à venir | — |
 | 6 | Pilote sur une zone | ⏳ À venir | — |
 | 7 | Paiements CamPay, relances, app client | ⏳ À venir | — |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
@@ -456,12 +456,38 @@ géorepérage. Testé (1° latitude ≈ 111 km, petites distances).
   `makemigrations --check` propre ; HTTP réel `/tournees/`, `/decisions/` → 200.
 
 ## 5.6 — Reste pour clore l'Étape 5 (sous-étape suivante)
-- **App Personnel (Capacitor + Ionic)** : écran « Ma tournée du jour » hors ligne, scan QR, photo
+- **App Personnel (Capacitor + Ionic React)** : écran « Ma tournée du jour » hors ligne, scan QR, photo
   caméra, file de synchronisation idempotente (en-tête `Idempotency-Key`), carburant/km — c'est le
-  **front-end mobile** (dossier `mobile-personnel/`) qui consomme l'API ci-dessus.
-- Affectation collecteur/tricycle aux tournées (écran superviseur) ; alerte de **capacité** de tournée.
+  **front-end mobile** (dossier `mobile-personnel/`) qui consomme l'API ci-dessus. Framework **figé :
+  Ionic + React + Capacitor** (décision d'Étape 0 tranchée le 2026-10-26).
+- ~~Affectation collecteur aux tournées (écran superviseur) ; alerte de **capacité** de tournée.~~ → **livré (5.7)**.
+- Affectation du **tricycle** : reportée à l'Étape 8 (app `flotte`, pas encore de modèle véhicule).
+
+## 5.7 — Affectation du collecteur + alerte de capacité (livrés le 2026-10-26)
+Écrans superviseur dans la stack existante (Voie A, templates + HTMX ; aucune règle métier dans les vues).
+- **Services** (`apps/planification/services.py`) :
+  - `affecter_collecteur(tournee, collecteur, *, acteur, adresse_ip)` — garde-fous : seul un
+    **collecteur actif** est affectable (sinon `ErreurValidation`), **pas sur une tournée clôturée**
+    (`ErreurConflit`), et **pas deux zones différentes le même jour** pour un même collecteur
+    (`ErreurConflit` ; les voyages multiples d'une même zone/jour restent permis). **Journalisé**
+    (`reaffectation`, §11, avec `avant`/`apres`).
+  - `retirer_collecteur(...)` — remet la tournée « non affectée » (journalisé).
+  - `arrets_actifs(tournee)` + `capacite_depassee(n, cap)` — la **charge** compte les arrêts réels
+    (planifiés/effectués/manqués ; hors annulés-férié et retirés-absence) ; `cap = 0` ⇒ non renseignée.
+- **Écrans** : `/tournees/` — menu déroulant **« Affecter un collecteur »** par ligne (HTMX, la ligne
+  se rafraîchit en place ; `collectes_web:tournee-affecter`), colonne **« Arrêts · charge »** avec
+  chip **« capacité dépassée »**, et **bannière d'alerte** en tête quand ≥ 1 tournée dépasse la cible
+  de sa zone. `/tournees/<id>/` (**TourneeLive**) — même sélecteur d'affectation (formulaire POST
+  classique, retour sur la page avec les messages) + bannière de dépassement.
+- **Démo** : `seed_demo` fixe volontairement la **capacité de Z1 (Akwa) à 1** pour que l'alerte soit
+  visible d'emblée (les 2 arrêts/jour de Z1 dépassent la cible) ; un collecteur démo
+  (`+237600000002`) est affectable dans la liste.
+- Vérifié : `pytest` **116 passed** (+8 : affectation/journalisation, refus non-collecteur/désactivé/
+  clôturée, conflit multi-zones même jour, retrait, charge/capacité, + test de vue HTMX) ; `ruff` vert ;
+  `makemigrations --check` propre ; `manage.py check` 0 problème ; HTTP réel `/tournees/` → 200 (16
+  sélecteurs d'affectation, 9 chips « capacité dépassée »), `/tournees/<id>/` → 200.
 
 ## Prochaine étape
-App Personnel mobile (Capacitor), puis **Étape 6 — Pilote sur une zone**.
+App Personnel mobile (**Ionic + React**, dossier `mobile-personnel/`), puis **Étape 6 — Pilote sur une zone**.
 
 ---

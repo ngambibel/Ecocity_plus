@@ -5,24 +5,25 @@
 
 {% block content %}
 <div class="phead rise">
-  <div><div class="eyebrow">{{ total }} tournée{{ total|pluralize }}</div><h1>Tournées</h1>
-  <p>Chaque tournée = une zone, un jour, un tricycle et un collecteur. Clique pour suivre une tournée en direct.</p></div>
+  <div><div class="eyebrow">{{ total }} tournée{{ total|pluralize }}{% if n_depassees %} · <span class="chip bad">{{ n_depassees }} au-dessus de la capacité</span>{% endif %}</div><h1>Tournées</h1>
+  <p>Chaque tournée = une zone, un jour, un tricycle et un collecteur. Affecte un collecteur dans la liste ; clique pour suivre une tournée en direct.</p></div>
 </div>
+
+{% if n_depassees %}
+<div class="card rise" style="border-color:var(--rose);margin-bottom:12px">
+  <div class="row" style="gap:10px;align-items:center">
+    <i class="ic i-warn" style="color:var(--rose)"></i>
+    <span><b>{{ n_depassees }} tournée{{ n_depassees|pluralize }}</b> dépasse{{ n_depassees|pluralize:"nt" }} la capacité cible de sa zone. Envisage de déplacer des arrêts ou d'ajouter un voyage.</span>
+  </div>
+</div>
+{% endif %}
 
 <div class="card tight rise">
   <div class="tw"><table class="tb">
-    <thead><tr><th>Zone</th><th>Date</th><th>Collecteur</th><th class="r">Arrêts</th><th>Avancement</th><th>Statut</th><th></th></tr></thead>
+    <thead><tr><th>Zone</th><th>Date</th><th>Collecteur</th><th class="r">Arrêts · charge</th><th>Avancement</th><th>Statut</th><th></th></tr></thead>
     <tbody class="stg">
       {% for l in lignes %}
-      <tr>
-        <td><b>{{ l.t.zone.code }}</b> <span class="t3">{{ l.t.zone.nom }}</span></td>
-        <td class="num">{{ l.t.date|date:"d M Y" }}</td>
-        <td>{% if l.t.collecteur %}{{ l.t.collecteur.nom|default:l.t.collecteur.telephone }}{% else %}<span class="t3">non affecté</span>{% endif %}</td>
-        <td class="r num">{{ l.t.n_faites }}/{{ l.t.n_total }}{% if l.t.n_manquees %}<span class="trose"> · {{ l.t.n_manquees }} manq.</span>{% endif %}</td>
-        <td style="min-width:120px"><div class="bar mint thin"><i style="width:{{ l.avancement }}%"></i></div><small class="t3">{{ l.avancement }} %</small></td>
-        <td><span class="chip {% if l.t.statut == 'cloturee' %}ok{% elif l.t.statut == 'en_cours' %}warn{% else %}mute{% endif %}">{{ l.t.get_statut_display }}</span></td>
-        <td><a class="ibtn" href="{% url 'collectes_web:tournee-live' l.t.pk %}" aria-label="Suivre" style="width:32px;height:32px"><i class="ic i-chev" style="width:14px;height:14px"></i></a></td>
-      </tr>
+      {% include "tournees/_ligne.html" with l=l collecteurs=collecteurs %}
       {% empty %}
       <tr><td colspan="7" class="t3" style="padding:28px;text-align:center">Aucune tournée. Génère un programme (seed_demo) pour en créer.</td></tr>
       {% endfor %}

@@ -7,8 +7,28 @@
 <div class="phead rise">
   <div><div class="eyebrow">{{ tournee.zone.nom }} · {{ tournee.date|date:"d M Y" }}</div>
   <h1>Tournée en direct</h1>
-  <p>Collecteur : {{ tournee.collecteur.nom|default:"non affecté" }} · {{ faites }}/{{ total }} collectes effectuées.</p></div>
+  <p>{{ faites }}/{{ total }} collectes effectuées.</p></div>
+  <form class="row" style="gap:8px;align-items:center" method="post" action="{% url 'collectes_web:tournee-affecter' tournee.pk %}">
+    {% csrf_token %}
+    <label class="t3" for="aff">Collecteur</label>
+    <select class="inp" id="aff" name="collecteur" aria-label="Affecter un collecteur" style="min-width:170px;height:38px"
+            onchange="this.form.submit()" {% if tournee.statut == 'cloturee' %}disabled{% endif %}>
+      <option value="">— non affecté —</option>
+      {% for c in collecteurs %}
+      <option value="{{ c.pk }}"{% if tournee.collecteur_id == c.pk %} selected{% endif %}>{{ c.nom|default:c.telephone }}</option>
+      {% endfor %}
+    </select>
+  </form>
 </div>
+
+{% if depassee %}
+<div class="card rise" style="border-color:var(--rose);margin-bottom:12px">
+  <div class="row" style="gap:10px;align-items:center">
+    <i class="ic i-warn" style="color:var(--rose)"></i>
+    <span>Charge <b>{{ n_actifs }} arrêts</b> pour une capacité cible de <b>{{ capacite }}</b> : tournée au-dessus de la capacité de la zone.</span>
+  </div>
+</div>
+{% endif %}
 
 <div class="g c3 stg">
   <div class="card kpi"><div class="lb"><i class="ic i-check"></i>Effectuées</div><div class="v num">{{ faites }}</div><span class="delta up">{{ avancement }} %</span></div>

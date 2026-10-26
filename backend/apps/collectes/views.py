@@ -9,9 +9,15 @@ from django.views.decorators.http import require_POST
 
 from apps.collectes.models import DecisionAbsence, DecisionAbsenceCollecte
 from apps.collectes.services import decider_absence
+from apps.comptes.models import Role, Utilisateur
 from apps.core.backoffice import acteur_courant, adresse_ip
 from apps.core.exceptions import ErreurMetier
 from apps.planification.models import CollectePlanifiee, StatutCollecte, Tournee
+from apps.planification.services import (
+    affecter_collecteur,
+    capacite_depassee,
+    retirer_collecteur,
+)
 
 CHIP_COLLECTE = {
     StatutCollecte.PLANIFIEE: "mute",
@@ -22,21 +28,77 @@ CHIP_COLLECTE = {
 }
 
 
+#: Les arrêts « actifs » (planifiés/effectués/manqués) comptent pour la charge de la tournée.
+_ARRETS_ACTIFS = Q(
+    collectes__statut__in=[StatutCollecte.PLANIFIEE, StatutCollecte.EFFECTUEE, StatutCollecte.MANQUEE]
+)
+
+
+def _collecteurs_actifs():
+    return Utilisateur.objects.filter(role=Role.COLLECTEUR, is_active=True).order_by("nom", "telephone")
+
+
+def _ligne_tournee(t) -> dict:
+    return {
+        "t": t,
+        "avancement": round(100 * t.n_faites / t.n_total) if t.n_total else 0,
+        "n_actifs": t.n_actifs,
+        "capacite": t.zone.capacite_cible,
+        "depassee": capacite_depassee(t.n_actifs, t.zone.capacite_cible),
+    }
+
+
 def tournees_liste(request):
     tournees = (
         Tournee.objects.select_related("zone", "collecteur")
         .annotate(
             n_total=Count("collectes"),
+            n_actifs=Count("collectes", filter=_ARRETS_ACTIFS),
             n_faites=Count("collectes", filter=Q(collectes__statut=StatutCollecte.EFFECTUEE)),
             n_manquees=Count("collectes", filter=Q(collectes__statut=StatutCollecte.MANQUEE)),
         )
         .order_by("-date", "zone__code")[:100]
     )
-    lignes = [
-        {"t": t, "avancement": round(100 * t.n_faites / t.n_total) if t.n_total else 0}
-        for t in tournees
-    ]
-    return render(request, "tournees/liste.html", {"lignes": lignes, "total": len(lignes)})
+    lignes = [_ligne_tournee(t) for t in tournees]
+    ctx = {
+        "lignes": lignes,
+        "total": len(lignes),
+        "collecteurs": _collecteurs_actifs(),
+        "n_depassees": sum(1 for ligne in lignes if ligne["depassee"]),
+    }
+    return render(request, "tournees/liste.html", ctx)
+
+
+@require_POST
+def tournee_affecter(request, pk):
+    tournee = get_object_or_404(Tournee.objects.select_related("zone", "collecteur"), pk=pk)
+    collecteur_id = request.POST.get("collecteur") or ""
+    try:
+        if collecteur_id:
+            collecteur = get_object_or_404(Utilisateur, pk=collecteur_id)
+            affecter_collecteur(
+                tournee, collecteur, acteur=acteur_courant(request), adresse_ip=adresse_ip(request)
+            )
+        else:
+            retirer_collecteur(tournee, acteur=acteur_courant(request), adresse_ip=adresse_ip(request))
+    except ErreurMetier as exc:
+        messages.error(request, exc.message)
+    if request.headers.get("HX-Request"):
+        # Relecture annotée pour rafraîchir la ligne (charge + collecteur).
+        t = (
+            Tournee.objects.select_related("zone", "collecteur")
+            .annotate(
+                n_total=Count("collectes"),
+                n_actifs=Count("collectes", filter=_ARRETS_ACTIFS),
+                n_faites=Count("collectes", filter=Q(collectes__statut=StatutCollecte.EFFECTUEE)),
+                n_manquees=Count("collectes", filter=Q(collectes__statut=StatutCollecte.MANQUEE)),
+            )
+            .get(pk=pk)
+        )
+        ctx = {"l": _ligne_tournee(t), "collecteurs": _collecteurs_actifs()}
+        return render(request, "tournees/_ligne.html", ctx)
+    # Formulaire classique (écran live) : on revient sur la page d'origine pour voir les messages.
+    return redirect(request.META.get("HTTP_REFERER") or "collectes_web:tournees")
 
 
 def tournee_live(request, pk):
@@ -48,12 +110,18 @@ def tournee_live(request, pk):
     )
     lignes = [{"c": c, "chip": CHIP_COLLECTE.get(c.statut, "mute")} for c in collectes]
     faites = sum(1 for c in collectes if c.statut == StatutCollecte.EFFECTUEE)
+    statuts_actifs = {StatutCollecte.PLANIFIEE, StatutCollecte.EFFECTUEE, StatutCollecte.MANQUEE}
+    n_actifs = sum(1 for c in collectes if c.statut in statuts_actifs)
     ctx = {
         "tournee": tournee,
         "lignes": lignes,
         "total": len(lignes),
         "faites": faites,
         "avancement": round(100 * faites / len(lignes)) if lignes else 0,
+        "n_actifs": n_actifs,
+        "capacite": tournee.zone.capacite_cible,
+        "depassee": capacite_depassee(n_actifs, tournee.zone.capacite_cible),
+        "collecteurs": _collecteurs_actifs(),
     }
     return render(request, "tournees/live.html", ctx)
 
