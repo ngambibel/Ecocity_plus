@@ -75,6 +75,14 @@ export class EcoCityClient {
     this.onJetons?.(jetons);
   }
 
+  /**
+   * Réinjecte des jetons déjà persistés (restauration au démarrage) sans
+   * redéclencher `onJetons` : c'est une restauration, pas un changement d'état.
+   */
+  restaurer(jetons: JetonsAuth | null): void {
+    this._jetons = jetons;
+  }
+
   private async requete<T>(chemin: string, opts: OptionsRequete = {}): Promise<T> {
     const entetes: Record<string, string> = { Accept: "application/json" };
     if (opts.corps !== undefined) entetes["Content-Type"] = "application/json";

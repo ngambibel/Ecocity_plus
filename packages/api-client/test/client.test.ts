@@ -51,6 +51,22 @@ describe("EcoCityClient — authentification", () => {
   });
 });
 
+describe("EcoCityClient — restauration des jetons", () => {
+  it("réinjecte des jetons persistés sans redéclencher onJetons", async () => {
+    const fetchImpl = mockFetch(async () => json([]));
+    const onJetons = vi.fn();
+    const c = new EcoCityClient({ baseUrl: "https://api.test", fetchImpl, onJetons });
+
+    c.restaurer({ access: "a1", refresh: "r1" });
+
+    expect(c.estConnecte).toBe(true);
+    expect(onJetons).not.toHaveBeenCalled(); // restauration ≠ changement d'état
+    await c.maTournee();
+    const [, init] = fetchImpl.mock.calls[0]!;
+    expect((init!.headers as Record<string, string>).Authorization).toBe("Bearer a1");
+  });
+});
+
 describe("EcoCityClient — rafraîchissement sur 401", () => {
   it("rafraîchit une fois puis rejoue la requête", async () => {
     const fetchImpl = vi
