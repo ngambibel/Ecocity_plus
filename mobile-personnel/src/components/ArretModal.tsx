@@ -31,11 +31,10 @@ import { useSync } from "../state/SyncContext";
 
 type Vue = "menu" | "qr-manuel" | "incident";
 
-/** Motifs d'incident (hors validation). */
+/** Motifs d'incident (hors validation), alignés sur StatutPassage du serveur. */
 const MOTIFS: { valeur: Exclude<StatutPassage, "collecte">; libelle: string }[] = [
-  { valeur: "absent", libelle: "Client absent" },
-  { valeur: "poubelle_absente", libelle: "Poubelle absente" },
-  { valeur: "inaccessible", libelle: "Accès impossible" },
+  { valeur: "client_absent", libelle: "Client absent / poubelle absente" },
+  { valeur: "acces_impossible", libelle: "Accès impossible" },
   { valeur: "refus", libelle: "Refus du client" },
 ];
 
@@ -48,14 +47,14 @@ export function ArretModal({ arret, onFermer }: Props) {
   const { enfilerPassage, enfilerIncident } = useSync();
   const [vue, setVue] = useState<Vue>("menu");
   const [jetonManuel, setJetonManuel] = useState("");
-  const [motif, setMotif] = useState<Exclude<StatutPassage, "collecte">>("absent");
+  const [motif, setMotif] = useState<Exclude<StatutPassage, "collecte">>("client_absent");
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
 
   function reinitialiser() {
     setVue("menu");
     setJetonManuel("");
-    setMotif("absent");
+    setMotif("client_absent");
     setErreur(null);
     setOccupe(false);
   }

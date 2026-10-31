@@ -15,15 +15,11 @@ export interface JetonsAuth {
 export type MethodePassage = "qr" | "photo";
 
 /**
- * Statut d'un passage. `collecte` = validé ; les autres sont des incidents
- * (le serializer d'incident exclut `collecte`).
+ * Statut d'un passage, calqué sur `collectes.models.StatutPassage`. `collecte` = validé ;
+ * les autres sont des incidents (le serializer d'incident exclut `collecte`).
+ * `client_absent` couvre « poubelle absente / client absent » et ouvre une décision.
  */
-export type StatutPassage =
-  | "collecte"
-  | "absent"
-  | "inaccessible"
-  | "refus"
-  | "poubelle_absente";
+export type StatutPassage = "collecte" | "client_absent" | "acces_impossible" | "refus";
 
 /** Statut d'un arrêt (collecte planifiée) côté collecteur. */
 export type StatutArret =
