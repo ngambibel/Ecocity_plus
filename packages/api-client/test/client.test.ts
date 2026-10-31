@@ -1,0 +1,149 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { ApiError, EcoCityClient, ErreurReseau, nouvelIdentifiant } from "../src/index";
+
+/** Fabrique une Response JSON. */
+function json(corps: unknown, status = 200): Response {
+  return new Response(JSON.stringify(corps), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function client(fetchImpl: typeof fetch, jetons?: { access: string; refresh: string }) {
+  return new EcoCityClient({ baseUrl: "https://api.test", fetchImpl, jetons });
+}
+
+/** Mock de `fetch` dont les appels sont typés (args = Parameters<typeof fetch>). */
+function mockFetch(impl: (...a: Parameters<typeof fetch>) => Promise<Response>) {
+  return vi.fn(impl);
+}
+
+describe("EcoCityClient — authentification", () => {
+  it("obtient les jetons et les mémorise", async () => {
+    const fetchImpl = mockFetch(async () => json({ access: "a1", refresh: "r1" }));
+    const onJetons = vi.fn();
+    const c = new EcoCityClient({ baseUrl: "https://api.test", fetchImpl, onJetons });
+
+    const j = await c.obtenirJetons("+237600000002", "secret");
+
+    expect(j).toEqual({ access: "a1", refresh: "r1" });
+    expect(c.estConnecte).toBe(true);
+    expect(onJetons).toHaveBeenCalledWith({ access: "a1", refresh: "r1" });
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/auth/token/");
+    expect(JSON.parse(init!.body as string)).toEqual({
+      telephone: "+237600000002",
+      password: "secret",
+    });
+    // La requête de connexion ne porte pas d'en-tête Authorization.
+    expect((init!.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
+
+  it("joint le jeton Bearer aux requêtes authentifiées", async () => {
+    const fetchImpl = mockFetch(async () => json([]));
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+
+    await c.maTournee();
+
+    const [, init] = fetchImpl.mock.calls[0]!;
+    expect((init!.headers as Record<string, string>).Authorization).toBe("Bearer a1");
+  });
+});
+
+describe("EcoCityClient — rafraîchissement sur 401", () => {
+  it("rafraîchit une fois puis rejoue la requête", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(json({ code: "token_not_valid" }, 401)) // ma-tournee
+      .mockResolvedValueOnce(json({ access: "a2" }, 200)) // refresh
+      .mockResolvedValueOnce(json([{ tournee_id: "t1" }], 200)); // rejeu
+    const onJetons = vi.fn();
+    const c = new EcoCityClient({
+      baseUrl: "https://api.test",
+      fetchImpl,
+      jetons: { access: "a1", refresh: "r1" },
+      onJetons,
+    });
+
+    const tournees = await c.maTournee();
+
+    expect(tournees).toEqual([{ tournee_id: "t1" }]);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(onJetons).toHaveBeenCalledWith({ access: "a2", refresh: "r1" });
+    // Le rejeu porte le nouveau jeton.
+    const [, dernier] = fetchImpl.mock.calls[2]!;
+    expect((dernier!.headers as Record<string, string>).Authorization).toBe("Bearer a2");
+  });
+
+  it("déconnecte si le refresh est définitivement invalide", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(json({ code: "token_not_valid" }, 401))
+      .mockResolvedValueOnce(json({ code: "token_not_valid" }, 401)); // refresh refusé
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+
+    await expect(c.maTournee()).rejects.toBeInstanceOf(ApiError);
+    expect(c.estConnecte).toBe(false);
+  });
+});
+
+describe("EcoCityClient — erreurs", () => {
+  it("traduit {code, message} en ApiError avec le statut", async () => {
+    const fetchImpl = vi.fn(async () =>
+      json({ code: "conflit", message: "Hors du jour de tournée." }, 409),
+    );
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+
+    await expect(c.maTournee()).rejects.toMatchObject({
+      code: "conflit",
+      statut: 409,
+      message: "Hors du jour de tournée.",
+    });
+  });
+
+  it("transforme une panne réseau en ErreurReseau rejouable", async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+
+    await expect(c.maTournee()).rejects.toBeInstanceOf(ErreurReseau);
+  });
+
+  it("marque les erreurs 4xx comme définitives, pas les 5xx", () => {
+    expect(new ApiError(409, "conflit", "x").estDefinitive).toBe(true);
+    expect(new ApiError(500, "x", "x").estDefinitive).toBe(false);
+    expect(new ApiError(401, "x", "x").estAuth).toBe(true);
+  });
+});
+
+describe("EcoCityClient — passage idempotent", () => {
+  it("envoie l'identifiant comme en-tête Idempotency-Key", async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({ passage_id: "p1", statut: "collecte", distance_m: 12.3 }, 201),
+    );
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+
+    const r = await c.validerPassage({
+      jeton: "abc",
+      identifiant: "op-1",
+      horodatage: "2026-10-31T08:00:00Z",
+      lat: 4.05,
+      lng: 9.7,
+    });
+
+    expect(r.statut).toBe("collecte");
+    const [, init] = fetchImpl.mock.calls[0]!;
+    expect((init!.headers as Record<string, string>)["Idempotency-Key"]).toBe("op-1");
+  });
+});
+
+describe("nouvelIdentifiant", () => {
+  it("génère des identifiants uniques au format UUID", () => {
+    const a = nouvelIdentifiant();
+    const b = nouvelIdentifiant();
+    expect(a).not.toBe(b);
+    expect(a).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+});

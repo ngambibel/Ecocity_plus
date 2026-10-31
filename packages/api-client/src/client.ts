@@ -1,0 +1,214 @@
+/**
+ * Client HTTP de l'API terrain EcoCity.
+ *
+ * - Authentification JWT (SimpleJWT) : `obtenirJetons`, puis rafraîchissement
+ *   automatique une fois sur un 401 avant d'abandonner.
+ * - Traduit `{code, message}` en {@link ApiError} ; l'absence de réponse en
+ *   {@link ErreurReseau} (hors ligne), que la file de synchro sait rejouer.
+ * - Le jeton `access` est gardé en mémoire ; sa persistance (Preferences, etc.)
+ *   est du ressort de l'appelant via {@link EcoCityClient.jetons}.
+ */
+import { ApiError, ErreurReseau } from "./errors";
+import type {
+  ChoixAbsence,
+  CloturerServiceEntree,
+  DecisionAbsence,
+  IncidentEntree,
+  IncidentResultat,
+  JetonsAuth,
+  PassageResultat,
+  PriseServiceEntree,
+  Tournee,
+  ValiderPassageEntree,
+} from "./types";
+
+export type Fetch = typeof fetch;
+
+export interface OptionsClient {
+  /** URL de base, ex. `https://api.ecocity.cm` (sans `/api/v1`). */
+  baseUrl: string;
+  /** Jetons initiaux (restaurés du stockage) si déjà connecté. */
+  jetons?: JetonsAuth;
+  /** `fetch` injectable (tests, Capacitor). Défaut : `globalThis.fetch`. */
+  fetchImpl?: Fetch;
+  /** Appelé quand les jetons changent (connexion, rafraîchissement) pour persistance. */
+  onJetons?: (jetons: JetonsAuth | null) => void;
+}
+
+interface OptionsRequete {
+  methode?: "GET" | "POST";
+  corps?: unknown;
+  auth?: boolean;
+  /** En-tête `Idempotency-Key` pour les écritures rejouables (synchro hors ligne). */
+  idempotencyKey?: string;
+  /** Interne : empêche une seconde tentative de rafraîchissement. */
+  _reessai?: boolean;
+}
+
+export class EcoCityClient {
+  private readonly baseUrl: string;
+  private readonly fetchImpl: Fetch;
+  private readonly onJetons?: (jetons: JetonsAuth | null) => void;
+  private _jetons: JetonsAuth | null;
+
+  constructor(opts: OptionsClient) {
+    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
+    this.fetchImpl = opts.fetchImpl ?? globalThis.fetch?.bind(globalThis);
+    if (!this.fetchImpl) {
+      throw new Error("Aucune implémentation fetch disponible (passer fetchImpl).");
+    }
+    this.onJetons = opts.onJetons;
+    this._jetons = opts.jetons ?? null;
+  }
+
+  /** Jetons courants (null si déconnecté). */
+  get jetons(): JetonsAuth | null {
+    return this._jetons;
+  }
+
+  get estConnecte(): boolean {
+    return this._jetons !== null;
+  }
+
+  private majJetons(jetons: JetonsAuth | null): void {
+    this._jetons = jetons;
+    this.onJetons?.(jetons);
+  }
+
+  private async requete<T>(chemin: string, opts: OptionsRequete = {}): Promise<T> {
+    const entetes: Record<string, string> = { Accept: "application/json" };
+    if (opts.corps !== undefined) entetes["Content-Type"] = "application/json";
+    if (opts.idempotencyKey) entetes["Idempotency-Key"] = opts.idempotencyKey;
+    if (opts.auth !== false && this._jetons) {
+      entetes["Authorization"] = `Bearer ${this._jetons.access}`;
+    }
+
+    let reponse: Response;
+    try {
+      reponse = await this.fetchImpl(`${this.baseUrl}${chemin}`, {
+        method: opts.methode ?? "GET",
+        headers: entetes,
+        body: opts.corps !== undefined ? JSON.stringify(opts.corps) : undefined,
+      });
+    } catch (cause) {
+      throw new ErreurReseau("Réseau indisponible.", cause);
+    }
+
+    // Rafraîchissement unique et transparent sur expiration du jeton d'accès.
+    if (reponse.status === 401 && opts.auth !== false && !opts._reessai && this._jetons?.refresh) {
+      if (await this.rafraichir()) {
+        return this.requete<T>(chemin, { ...opts, _reessai: true });
+      }
+    }
+
+    if (!reponse.ok) {
+      throw await this.erreurDepuisReponse(reponse);
+    }
+
+    if (reponse.status === 204) return undefined as T;
+    const texte = await reponse.text();
+    return (texte ? JSON.parse(texte) : undefined) as T;
+  }
+
+  private async erreurDepuisReponse(reponse: Response): Promise<ApiError> {
+    let corps: unknown;
+    try {
+      corps = await reponse.json();
+    } catch {
+      corps = undefined;
+    }
+    const o = (corps ?? {}) as Record<string, unknown>;
+    const code = typeof o.code === "string" ? o.code : `http_${reponse.status}`;
+    const message =
+      typeof o.message === "string" ? o.message : reponse.statusText || "Erreur serveur.";
+    return new ApiError(reponse.status, code, message, corps);
+  }
+
+  // --- Authentification ----------------------------------------------------
+
+  /** Connexion par téléphone (E.164) + mot de passe → jetons JWT. */
+  async obtenirJetons(telephone: string, motDePasse: string): Promise<JetonsAuth> {
+    const jetons = await this.requete<JetonsAuth>("/api/v1/auth/token/", {
+      methode: "POST",
+      corps: { telephone, password: motDePasse },
+      auth: false,
+    });
+    this.majJetons(jetons);
+    return jetons;
+  }
+
+  /** Rafraîchit le jeton d'accès ; renvoie `false` si le refresh est invalide. */
+  async rafraichir(): Promise<boolean> {
+    if (!this._jetons?.refresh) return false;
+    try {
+      const { access } = await this.requete<{ access: string }>(
+        "/api/v1/auth/token/rafraichir/",
+        { methode: "POST", corps: { refresh: this._jetons.refresh }, auth: false, _reessai: true },
+      );
+      this.majJetons({ access, refresh: this._jetons.refresh });
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.estDefinitive) this.majJetons(null);
+      return false;
+    }
+  }
+
+  deconnecter(): void {
+    this.majJetons(null);
+  }
+
+  // --- Collecteur ----------------------------------------------------------
+
+  /** La/les tournée(s) du jour (ou d'une date donnée) — sans montants. */
+  maTournee(date?: string): Promise<Tournee[]> {
+    const q = date ? `?date=${encodeURIComponent(date)}` : "";
+    return this.requete<Tournee[]>(`/api/v1/ma-tournee/${q}`);
+  }
+
+  /** Valide un passage (scan QR ou id de collecte). Idempotent via `identifiant`. */
+  validerPassage(e: ValiderPassageEntree): Promise<PassageResultat> {
+    return this.requete<PassageResultat>("/api/v1/passages/", {
+      methode: "POST",
+      corps: e,
+      idempotencyKey: e.identifiant,
+    });
+  }
+
+  /** Déclare un incident (photo obligatoire). */
+  declarerIncident(e: IncidentEntree): Promise<IncidentResultat> {
+    return this.requete<IncidentResultat>("/api/v1/incidents/", {
+      methode: "POST",
+      corps: e,
+      idempotencyKey: e.identifiant,
+    });
+  }
+
+  /** Prise de service ; un point rouge de la check-list bloque le départ (409). */
+  prendreService(e: PriseServiceEntree): Promise<{ prise_id: string }> {
+    return this.requete("/api/v1/prise-service/", { methode: "POST", corps: e });
+  }
+
+  /** Clôture ; renvoie le nombre d'arrêts non visités passés en « manquée ». */
+  cloturerService(e: CloturerServiceEntree): Promise<{ manquees: number }> {
+    return this.requete("/api/v1/cloturer-service/", { methode: "POST", corps: e });
+  }
+
+  // --- Superviseur ---------------------------------------------------------
+
+  /** File des décisions d'absence en attente. */
+  decisionsAbsence(): Promise<DecisionAbsence[]> {
+    return this.requete<DecisionAbsence[]>("/api/v1/decisions-absence/");
+  }
+
+  /** Tranche une décision d'absence. */
+  deciderAbsence(
+    id: string,
+    choix: ChoixAbsence,
+    commentaire = "",
+  ): Promise<{ decision_id: string; choix: string }> {
+    return this.requete(`/api/v1/decisions-absence/${id}/decider/`, {
+      methode: "POST",
+      corps: { choix, commentaire },
+    });
+  }
+}

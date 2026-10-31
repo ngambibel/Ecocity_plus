@@ -1,0 +1,126 @@
+/**
+ * Types du domaine terrain, calqués sur les serializers DRF (`apps/collectes/api`).
+ *
+ * Règle métier (§2) : aucun montant n'est exposé au collecteur — ces types ne
+ * contiennent donc jamais de tarif ni de prix.
+ */
+
+/** Jetons renvoyés par `POST /api/v1/auth/token/` (SimpleJWT). */
+export interface JetonsAuth {
+  access: string;
+  refresh: string;
+}
+
+/** Méthode de validation d'un passage. */
+export type MethodePassage = "qr" | "photo";
+
+/**
+ * Statut d'un passage. `collecte` = validé ; les autres sont des incidents
+ * (le serializer d'incident exclut `collecte`).
+ */
+export type StatutPassage =
+  | "collecte"
+  | "absent"
+  | "inaccessible"
+  | "refus"
+  | "poubelle_absente";
+
+/** Statut d'un arrêt (collecte planifiée) côté collecteur. */
+export type StatutArret =
+  | "planifiee"
+  | "effectuee"
+  | "manquee"
+  | "annulee_ferie"
+  | "retiree_absence";
+
+/** Un arrêt de la tournée vu par le collecteur (sans tarif). */
+export interface Arret {
+  collecte_id: string;
+  ordre: number;
+  statut: StatutArret;
+  date_effective: string; // AAAA-MM-JJ
+  client: string;
+  repere: string;
+  volume: string;
+  lat: number;
+  lng: number;
+}
+
+/** Une tournée du jour. */
+export interface Tournee {
+  tournee_id: string;
+  zone: string;
+  date: string; // AAAA-MM-JJ
+  statut: string;
+  arrets: Arret[];
+}
+
+/** Position GPS + horodatage de l'appareil, communs aux validations. */
+export interface Releve {
+  /** Identifiant unique de l'opération sur l'appareil (idempotence de synchro). */
+  identifiant: string;
+  /** Horodatage ISO 8601 pris sur l'appareil. */
+  horodatage: string;
+  lat: number;
+  lng: number;
+  precision?: number;
+}
+
+/** Entrée de validation d'un passage (scan QR ou id de collecte). */
+export interface ValiderPassageEntree extends Releve {
+  /** Jeton scanné sur le QR du domicile (prioritaire). */
+  jeton?: string;
+  /** Id de la collecte planifiée (si pas de QR). */
+  collecte?: string;
+  methode?: MethodePassage;
+  /** Photo (data URI / référence) si validation par photo. */
+  photo?: string;
+}
+
+/** Résultat d'une validation de passage. */
+export interface PassageResultat {
+  passage_id: string;
+  statut: StatutPassage;
+  distance_m: number;
+}
+
+/** Entrée de déclaration d'incident (photo obligatoire). */
+export interface IncidentEntree extends Releve {
+  collecte: string;
+  statut: Exclude<StatutPassage, "collecte">;
+  photo: string;
+}
+
+/** Résultat d'un incident ; `decision_id` non nul si « client absent ». */
+export interface IncidentResultat {
+  passage_id: string;
+  statut: StatutPassage;
+  decision_id: string | null;
+}
+
+/** Entrée de prise de service (check-list bloquante). */
+export interface PriseServiceEntree {
+  tournee: string;
+  km_depart: number;
+  /** Points de la check-list : `true` = conforme ; un point `false` bloque le départ. */
+  checklist?: Record<string, boolean>;
+  photo_jauge?: string;
+}
+
+/** Entrée de clôture de service. */
+export interface CloturerServiceEntree {
+  prise: string;
+  km_arrivee: number;
+}
+
+/** Une décision d'absence en attente (vue superviseur). */
+export interface DecisionAbsence {
+  decision_id: string;
+  client: string;
+  repere: string;
+  date: string;
+  photo: string;
+}
+
+/** Choix du superviseur sur une absence. */
+export type ChoixAbsence = "effectuee" | "rattrapage";
