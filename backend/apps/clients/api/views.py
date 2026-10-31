@@ -1,19 +1,42 @@
 """API du compte client (namespace /api/v1/moi/, §7).
 
 Les vues ne portent pas de règle métier : validation d'entrée puis appel des services.
-Le compte client est relié aux clients par son **téléphone** (pas de FK).
+Le compte client est relié aux clients par son **téléphone** (pas de FK). Tout est **cadré
+au compte** : un client ne voit et ne paie que ses propres domiciles.
 """
 
 from __future__ import annotations
+
+import datetime as dt
 
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
-from apps.clients.api.serializers import domicile_pour_renouvellement
-from apps.clients.services import resoudre_qr_pour_compte
+from apps.clients.api.serializers import (
+    collecte_resume,
+    domicile_pour_renouvellement,
+    domicile_resume,
+    paiement_resume,
+)
+from apps.clients.services import domiciles_du_compte, resoudre_qr_pour_compte
 from apps.comptes.permissions import EstClient
-from apps.core.exceptions import ErreurValidation
+from apps.core.dates import aujourdhui
+from apps.core.exceptions import ErreurIntrouvable, ErreurValidation
+from apps.integrations import registry
+from apps.paiements.models import Operateur, Paiement
+from apps.paiements.services import initier_paiement_mobile
+from apps.planification.models import CollectePlanifiee
+
+DUREES = (1, 3, 6)
+
+
+def _domicile_du_compte(utilisateur, pk):
+    """Domicile du compte par id, ou `ErreurIntrouvable` (jamais celui d'un autre)."""
+    domicile = domiciles_du_compte(utilisateur).filter(pk=pk).first()
+    if domicile is None:
+        raise ErreurIntrouvable("Domicile introuvable.")
+    return domicile
 
 
 class _ResolutionQrThrottle(UserRateThrottle):
@@ -37,3 +60,97 @@ class ResoudreQrView(APIView):
             raise ErreurValidation("Jeton requis.")
         domicile = resoudre_qr_pour_compte(jeton, request.user)
         return Response(domicile_pour_renouvellement(domicile))
+
+
+class MesDomicilesView(APIView):
+    """GET /api/v1/moi/domiciles/ — mes domiciles (statut + fin d'abonnement)."""
+
+    permission_classes = [EstClient]
+
+    def get(self, request):
+        domiciles = domiciles_du_compte(request.user)
+        return Response([domicile_resume(d) for d in domiciles])
+
+
+class ProgrammeDomicileView(APIView):
+    """GET /api/v1/moi/domiciles/<id>/programme/ — collectes à venir d'un domicile."""
+
+    permission_classes = [EstClient]
+
+    def get(self, request, pk):
+        domicile = _domicile_du_compte(request.user, pk)
+        depuis = aujourdhui() - dt.timedelta(days=7)
+        collectes = (
+            CollectePlanifiee.objects.filter(domicile=domicile, date_effective__gte=depuis)
+            .order_by("date_effective")[:30]
+        )
+        return Response({
+            "domicile": domicile_resume(domicile),
+            "collectes": [collecte_resume(c) for c in collectes],
+        })
+
+
+class HistoriquePaiementsView(APIView):
+    """GET /api/v1/moi/paiements/ — historique des paiements du compte."""
+
+    permission_classes = [EstClient]
+
+    def get(self, request):
+        paiements = (
+            Paiement.objects.filter(client__telephone=request.user.telephone)
+            .order_by("-cree_le")[:100]
+        )
+        return Response([paiement_resume(p) for p in paiements])
+
+
+class StatutPaiementView(APIView):
+    """GET /api/v1/moi/paiements/<reference>/ — statut d'un paiement (écran d'attente)."""
+
+    permission_classes = [EstClient]
+
+    def get(self, request, reference):
+        paiement = Paiement.objects.filter(
+            reference_interne=reference, client__telephone=request.user.telephone
+        ).select_related("abonnement").first()
+        if paiement is None:
+            raise ErreurIntrouvable("Paiement introuvable.")
+        data = paiement_resume(paiement)
+        data["abonnement_fin"] = paiement.abonnement.fin.isoformat() if paiement.abonnement else None
+        return Response(data)
+
+
+class RenouvelerView(APIView):
+    """POST /api/v1/moi/renouveler/ — initie un paiement Mobile Money pour un domicile.
+
+    Entrée : `domicile_id`, `duree_mois` (1/3/6), `operateur` (mtn/orange). Le montant est
+    **calculé serveur** (jamais fourni par le client). Ne souscrit qu'au crédit (webhook).
+    """
+
+    permission_classes = [EstClient]
+
+    def post(self, request):
+        domicile = _domicile_du_compte(request.user, request.data.get("domicile_id"))
+        try:
+            duree = int(request.data.get("duree_mois") or 0)
+        except (TypeError, ValueError):
+            duree = 0
+        if duree not in DUREES:
+            raise ErreurValidation("Durée invalide (1, 3 ou 6 mois).")
+        operateur = request.data.get("operateur")
+        if operateur not in Operateur.values:
+            raise ErreurValidation("Opérateur invalide (mtn ou orange).")
+
+        origine = request.data.get("origine") or "bouton"
+        paiement, _resultat = initier_paiement_mobile(
+            domicile=domicile, duree_mois=duree, payeur=request.user.telephone,
+            operateur=operateur, origine=origine if origine in {"bouton", "scan_qr"} else "bouton",
+        )
+        return Response(
+            {
+                "reference": paiement.reference_interne,
+                "statut": paiement.statut,
+                "montant": paiement.montant,
+                "lien": registry.passerelle("paiement").lien_paiement(reference=paiement.reference_interne),
+            },
+            status=201,
+        )

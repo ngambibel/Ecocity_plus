@@ -6,4 +6,9 @@ app_name = "clients_api"
 
 urlpatterns = [
     path("qr/resoudre/", views.ResoudreQrView.as_view(), name="qr-resoudre"),
+    path("domiciles/", views.MesDomicilesView.as_view(), name="domiciles"),
+    path("domiciles/<uuid:pk>/programme/", views.ProgrammeDomicileView.as_view(), name="programme"),
+    path("paiements/", views.HistoriquePaiementsView.as_view(), name="paiements"),
+    path("paiements/<str:reference>/", views.StatutPaiementView.as_view(), name="paiement-statut"),
+    path("renouveler/", views.RenouvelerView.as_view(), name="renouveler"),
 ]
