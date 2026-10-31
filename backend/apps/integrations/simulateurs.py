@@ -26,26 +26,59 @@ logger = logging.getLogger("ecocity.integrations.simulateur")
 
 
 class SimulateurPaiement(PasserellePaiement):
-    """Paiement fictif : la collecte reste « en attente », à confirmer via le webhook simulé.
+    """Paiement fictif **confirmable**, pour dérouler le flux de bout en bout en dev.
 
-    Un montant ≤ 0 est refusé (échec) ; sinon la transaction est acceptée en attente,
-    comme une vraie initiation Mobile Money.
+    `collecter` crée une transaction « en attente » ; `confirmer`/`echouer` (appelés par un
+    endpoint dev ou un test) changent son statut ; `statut` le relit — exactement ce que fait
+    la réconciliation face à CamPay. L'état est gardé en mémoire du processus (dev seulement).
     """
+
+    #: Référence fournisseur simulée -> état, partagé au niveau de la classe.
+    _etats: dict[str, dict] = {}
 
     def collecter(self, *, reference, telephone, montant, description) -> ResultatPaiement:
         montant = valider_fcfa(montant)
-        statut = StatutPaiement.EN_ATTENTE if montant > 0 else StatutPaiement.ECHEC
-        logger.info("Simulateur paiement: %s %s FCFA -> %s", reference, montant, statut)
+        if montant <= 0:
+            return ResultatPaiement(reference=reference, statut=StatutPaiement.ECHEC, montant=montant)
+        ref_externe = f"SIM-{uuid.uuid4().hex[:12]}"
+        self._etats[ref_externe] = {
+            "statut": StatutPaiement.EN_ATTENTE, "montant": montant, "reference": reference,
+        }
+        logger.info("Simulateur paiement: %s (%s) %s FCFA -> en attente", reference, ref_externe, montant)
         return ResultatPaiement(
-            reference=reference,
-            statut=statut,
-            montant=montant,
-            reference_externe=f"SIM-{uuid.uuid4().hex[:12]}",
+            reference=reference, statut=StatutPaiement.EN_ATTENTE, montant=montant,
+            reference_externe=ref_externe,
             brut={"telephone": telephone, "description": description, "simulateur": True},
         )
 
     def statut(self, *, reference) -> ResultatPaiement:
-        return ResultatPaiement(reference=reference, statut=StatutPaiement.EN_ATTENTE, montant=0)
+        etat = self._etats.get(reference)
+        if etat is None:
+            return ResultatPaiement(reference=reference, statut=StatutPaiement.EN_ATTENTE, montant=0)
+        return ResultatPaiement(
+            reference=etat["reference"], statut=etat["statut"], montant=etat["montant"],
+            reference_externe=reference,
+        )
+
+    @classmethod
+    def confirmer(cls, reference_externe: str, montant: int | None = None) -> None:
+        """Marque une transaction simulée comme réussie (équivalent d'un paiement validé)."""
+        etat = cls._etats.setdefault(reference_externe, {"reference": reference_externe, "montant": montant or 0})
+        etat["statut"] = StatutPaiement.REUSSI
+        if montant is not None:
+            etat["montant"] = montant
+
+    def verifier_webhook(self, *, corps, entetes) -> dict | None:
+        # En dev, aucun JWT : on fait confiance au corps JSON tel quel.
+        import json
+
+        try:
+            return json.loads(corps or b"{}")
+        except (ValueError, TypeError):
+            return None
+
+    def lien_paiement(self, *, reference) -> str:
+        return f"https://sim.ecocity.local/payer/{reference}"
 
 
 class SimulateurSMS(PasserelleSMS):

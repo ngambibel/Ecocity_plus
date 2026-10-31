@@ -23,6 +23,20 @@ def test_registre_refuse_un_nom_inconnu():
         passerelle("telepathie")
 
 
+def test_simulateur_paiement_confirmable():
+    sim = SimulateurPaiement()
+    r = sim.collecter(reference="PAY-1", telephone="+237690000000", montant=3000, description="x")
+    assert r.statut == StatutPaiement.EN_ATTENTE
+    # Avant confirmation, le statut reste en attente.
+    assert sim.statut(reference=r.reference_externe).statut == StatutPaiement.EN_ATTENTE
+    # Après confirmation (équivalent d'un paiement validé), il passe réussi.
+    SimulateurPaiement.confirmer(r.reference_externe)
+    releve = sim.statut(reference=r.reference_externe)
+    assert releve.statut == StatutPaiement.REUSSI
+    assert releve.montant == 3000
+    assert releve.reference == "PAY-1"
+
+
 def test_paiement_montant_positif_en_attente():
     res = SimulateurPaiement().collecter(
         reference="AB-1", telephone="+237655000000", montant=3000, description="Abonnement"

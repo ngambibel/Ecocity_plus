@@ -1,0 +1,119 @@
+"""Adaptateur CamPay (Mobile Money MTN/Orange via l'agrégateur, §9).
+
+- Jeton d'API mis en cache (Redis) ~50 min.
+- `POST /collect/` pour initier, `GET /transaction/{reference}/` pour relire le statut.
+- Webhook : CamPay joint un **JWT HS256** (champ `signature`) signé avec la clé de l'app ;
+  `verifier_webhook` le décode et refuse tout corps non signé.
+
+Client HTTP **httpx**. Tout passe d'abord sur l'environnement **démo** CamPay ; un garde-fou
+(`apps/integrations/checks.py`) refuse le démarrage en prod si l'URL de démo est configurée.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+
+import httpx
+import jwt
+from django.conf import settings
+from django.core.cache import cache
+
+from apps.core.money import valider_fcfa
+from apps.integrations.ports import PasserellePaiement, ResultatPaiement, StatutPaiement
+
+logger = logging.getLogger("ecocity.integrations.campay")
+
+_CLE_CACHE_JETON = "campay:token"
+_TTL_JETON = 50 * 60  # le jeton CamPay vit 1 h ; on garde une marge
+
+_STATUT = {
+    "SUCCESSFUL": StatutPaiement.REUSSI,
+    "FAILED": StatutPaiement.ECHEC,
+    "PENDING": StatutPaiement.EN_ATTENTE,
+}
+
+
+class AdaptateurCamPay(PasserellePaiement):
+    def __init__(self, transport: httpx.BaseTransport | None = None):
+        self.base_url = settings.CAMPAY_BASE_URL.rstrip("/")
+        self.username = settings.CAMPAY_APP_USERNAME
+        self.password = settings.CAMPAY_APP_PASSWORD
+        self.webhook_key = settings.CAMPAY_WEBHOOK_KEY
+        self.timeout = httpx.Timeout(20.0)
+        self._transport = transport  # injecté en test (httpx.MockTransport)
+
+    # --- HTTP ---------------------------------------------------------------
+    def _client(self) -> httpx.Client:
+        return httpx.Client(base_url=self.base_url, timeout=self.timeout, transport=self._transport)
+
+    def _jeton(self) -> str:
+        jeton = cache.get(_CLE_CACHE_JETON)
+        if jeton:
+            return jeton
+        with self._client() as c:
+            r = c.post("/token/", json={"username": self.username, "password": self.password})
+            r.raise_for_status()
+            jeton = r.json()["token"]
+        cache.set(_CLE_CACHE_JETON, jeton, _TTL_JETON)
+        return jeton
+
+    def _entetes(self) -> dict:
+        return {"Authorization": f"Token {self._jeton()}"}
+
+    # --- Port ---------------------------------------------------------------
+    def collecter(self, *, reference, telephone, montant, description) -> ResultatPaiement:
+        montant = valider_fcfa(montant)
+        charge = {
+            "amount": str(montant),
+            "currency": "XAF",
+            "from": telephone.lstrip("+"),
+            "description": description,
+            "external_reference": reference,
+        }
+        with self._client() as c:
+            r = c.post("/collect/", json=charge, headers=self._entetes())
+            r.raise_for_status()
+            d = r.json()
+        logger.info("CamPay collect %s -> %s", reference, d.get("reference"))
+        return ResultatPaiement(
+            reference=reference,
+            statut=StatutPaiement.EN_ATTENTE,
+            montant=montant,
+            reference_externe=d.get("reference", ""),
+            brut=d,
+        )
+
+    def statut(self, *, reference) -> ResultatPaiement:
+        with self._client() as c:
+            r = c.get(f"/transaction/{reference}/", headers=self._entetes())
+            r.raise_for_status()
+            d = r.json()
+        return ResultatPaiement(
+            reference=d.get("external_reference", ""),
+            statut=_STATUT.get(d.get("status", ""), StatutPaiement.EN_ATTENTE),
+            montant=int(float(d.get("amount", 0))),
+            reference_externe=reference,
+            brut=d,
+        )
+
+    def verifier_webhook(self, *, corps, entetes) -> dict | None:
+        try:
+            data = json.loads(corps or b"{}")
+        except (ValueError, TypeError):
+            return None
+        signature = data.get("signature") or entetes.get("X-Campay-Signature", "")
+        if not signature:
+            return None
+        try:
+            claims = jwt.decode(signature, self.webhook_key, algorithms=["HS256"])
+        except jwt.PyJWTError:
+            logger.warning("Webhook CamPay : signature JWT invalide.")
+            return None
+        # Les champs utiles (reference, status, external_reference, amount) sont dans le corps ;
+        # le JWT prouve l'authenticité.
+        return {**data, "_claims": claims}
+
+    def lien_paiement(self, *, reference) -> str:
+        # CamPay privilégie le prompt USSD sur le téléphone du payeur ; pas de lien ici.
+        return ""

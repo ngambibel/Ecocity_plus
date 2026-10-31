@@ -1,9 +1,13 @@
 """Production. Garde-fous : HTTPS strict, pas d'URL de démo CamPay (câblé Étape 7)."""
 
 from .base import *  # noqa: F401,F403
-from .base import env
+from .base import INTEGRATIONS, env
 
 DEBUG = False
+
+# En production, le paiement passe par l'adaptateur réel CamPay (le garde-fou
+# apps/integrations/checks.py refuse le démarrage si l'URL de démo reste configurée).
+INTEGRATIONS = {**INTEGRATIONS, "paiement": "apps.integrations.adaptateurs.campay.AdaptateurCamPay"}
 
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000

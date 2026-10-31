@@ -195,6 +195,15 @@ INTEGRATIONS = {
     "itineraire": "apps.integrations.simulateurs.ItinerairePlusProcheVoisin",
 }
 
+# --- CamPay (Mobile Money, Étape 7) ----------------------------------------
+# Par défaut l'environnement DÉMO ; la prod renseigne l'URL réelle et bascule
+# INTEGRATIONS["paiement"] vers l'adaptateur (voir prod.py). Un garde-fou
+# (apps/integrations/checks.py) refuse le démarrage prod si l'URL de démo reste.
+CAMPAY_BASE_URL = env("CAMPAY_BASE_URL", default="https://demo.campay.net/api")
+CAMPAY_APP_USERNAME = env("CAMPAY_APP_USERNAME", default="")
+CAMPAY_APP_PASSWORD = env("CAMPAY_APP_PASSWORD", default="")
+CAMPAY_WEBHOOK_KEY = env("CAMPAY_WEBHOOK_KEY", default="")
+
 # --- CORS (apps Capacitor) --------------------------------------------------
 # Origines autorisées à appeler l'API depuis un navigateur / une WebView Capacitor.
 # En natif, Capacitor sert l'app depuis http(s)://localhost ou capacitor://localhost.

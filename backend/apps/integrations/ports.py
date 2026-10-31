@@ -53,7 +53,21 @@ class PasserellePaiement(abc.ABC):
 
     @abc.abstractmethod
     def statut(self, *, reference: str) -> ResultatPaiement:
-        """Re-vérifie le statut côté fournisseur (utilisé par le webhook, §5)."""
+        """Re-vérifie le statut côté fournisseur (utilisé par le webhook, §5).
+
+        `reference` est la **référence fournisseur** (reference_externe) renvoyée par `collecter`.
+        """
+
+    def lien_paiement(self, *, reference: str) -> str:
+        """Lien de paiement hébergé (optionnel) ; vide par défaut (prompt USSD opérateur)."""
+        return ""
+
+    def verifier_webhook(self, *, corps: bytes, entetes: dict) -> dict | None:
+        """Vérifie l'authenticité d'un webhook et renvoie ses claims, ou `None` si invalide.
+
+        Défaut prudent : rejette (None). Les adaptateurs réels vérifient la signature
+        (CamPay : JWT HS256 dans le corps, clé partagée)."""
+        return None
 
 
 class PasserelleSMS(abc.ABC):
