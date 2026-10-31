@@ -20,7 +20,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 2 | Socle (core, comptes, audit, integrations, notifications) | ✅ Terminée | 2026-10-24 |
 | 3 | Référentiel (zones, clients, QR, tarification) | ✅ Terminée | 2026-10-24 |
 | 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
-| 5 | App Personnel hors ligne | ⏳ Back-end + API + écrans live + affectation/capacité ✅ / UI mobile à venir | — |
+| 5 | App Personnel hors ligne | ✅ Terminée (back-end + API + écrans live + app mobile Ionic/React) | 2026-10-31 |
 | 6 | Pilote sur une zone | ⏳ À venir | — |
 | 7 | Paiements CamPay, relances, app client | ⏳ À venir | — |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
@@ -487,7 +487,50 @@ géorepérage. Testé (1° latitude ≈ 111 km, petites distances).
   `makemigrations --check` propre ; `manage.py check` 0 problème ; HTTP réel `/tournees/` → 200 (16
   sélecteurs d'affectation, 9 chips « capacité dépassée »), `/tournees/<id>/` → 200.
 
+## 5.8 — Client API TypeScript `@ecocity/api-client` (livré le 2026-10-31)
+Client **écrit à la main** (surface réduite : 7 points d'API) plutôt que généré d'OpenAPI, pour
+embarquer la logique dont les apps ont besoin :
+- **Auth JWT** : `obtenirJetons`, **rafraîchissement transparent une fois sur 401** puis rejeu de la
+  requête ; `restaurer()` réinjecte des jetons persistés sans redéclencher la persistance.
+- Appels **collecteur** (`maTournee`, `validerPassage`, `declarerIncident`, `prendreService`,
+  `cloturerService`) et **superviseur** (`decisionsAbsence`, `deciderAbsence`) ; en-tête
+  `Idempotency-Key` sur les écritures ; **typage métier sans montant** (§2, calqué sur les serializers).
+- Erreurs : `ApiError` (`{code, message}` + statut, `estDefinitive`/`estAuth`) et `ErreurReseau`
+  (pas de réponse → hors ligne, **rejouable**) ; `nouvelIdentifiant()` (UUID v4) pour l'idempotence.
+- Vérifié : **10 tests vitest** (auth, refresh+rejeu, restauration, erreurs, idempotence, UUID), `tsc` propre.
+
+## 5.9 — Activateurs back-end pour les apps Capacitor (livré le 2026-10-31)
+- **Jeton JWT enrichi** (`apps/comptes/api.py`) : `ObtenirJetonView` ajoute `role`, `nom`,
+  `peut_voir_montants` aux claims → l'app route collecteur/superviseur **sans appel supplémentaire**
+  (l'autorisation réelle reste vérifiée par les permissions DRF). 2 tests.
+- **CORS** (`django-cors-headers`) : middleware ajouté, **ouvert en dev** (Vite sur un autre port /
+  WebView Capacitor), origines par variable d'environnement en staging/prod.
+- `seed_demo` : **mot de passe « ecocity »** donné au collecteur démo (`+237600000002`) pour la connexion.
+- Vérifié : **118 tests** (116 + 2), `ruff` vert, `makemigrations --check` propre, `manage.py check` 0 souci ;
+  **HTTP réel** : `POST /api/v1/auth/token/` → 200 (claim `role=collecteur`, en-tête
+  `access-control-allow-origin`), `GET /api/v1/ma-tournee/` → 200.
+
+## 5.10 — App Personnel mobile (Ionic + React + Capacitor) (livré le 2026-10-31)
+Dossier `mobile-personnel/` (Vite + React 18 + `@ionic/react` + Capacitor 6), consomme la **source TS**
+du client API via un alias Vite. Aucune règle métier dans l'UI : les écrans appellent le client/la file.
+- **Connexion** : téléphone + mot de passe → JWT ; jetons **persistés en Preferences**, restaurés au
+  démarrage, rafraîchis en transparence. Thème EcoCity sombre.
+- **Ma tournée du jour** : arrêts ordonnés **sans montants** (§2), **cache hors ligne** (dernière tournée
+  reservie sans réseau), tirer-pour-rafraîchir.
+- **Terrain** : prise de service (**check-list bloquante** + km), validation d'un arrêt par **scan QR**
+  (MLKit, **repli saisie manuelle du jeton** hors natif), par **photo**, ou **incident** (photo
+  obligatoire, motif) ; position **Geolocation** pour le géorepérage 50 m côté serveur ; clôture (km).
+- **File de synchro hors ligne idempotente** (`syncQueue`) : chaque écriture est enfilée avec un
+  `identifiant` stable, **persistée**, rejouée **dans l'ordre** au retour du réseau (listener `Network`) ;
+  succès → sort de la file, `ErreurReseau`/5xx → on s'arrête et on garde l'ordre, rejet 4xx → **échec**
+  visible puis on continue. Statuts optimistes par arrêt (« en file » / « échec ») + **bannière de synchro**.
+- Vérifié : **11 tests vitest** (décodage claims, cache tournée, 6 cas de la file : succès/hors
+  ligne/échec/ordre/persistance/abandon), **`tsc` propre**, **`vite build` OK**.
+- **Reporté** (hors Étape 5) : écrans **superviseur** (file de décisions) et **agent** dans la même app ;
+  upload des photos vers MinIO/S3 (actuellement data URL en base) — à l'Étape 7/9.
+
 ## Prochaine étape
-App Personnel mobile (**Ionic + React**, dossier `mobile-personnel/`), puis **Étape 6 — Pilote sur une zone**.
+**Étape 6 — Pilote sur une zone** : jeu de données réaliste sur une zone, parcours de bout en bout
+(enrôlement → abonnement → programme → tournée terrain → décisions), observations avant l'argent réel.
 
 ---
