@@ -25,6 +25,9 @@ environ.Env.read_env(BASE_DIR.parent / ".env")
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
+#: Origines HTTPS de confiance pour le CSRF (requis derrière Caddy en prod/préprod),
+#: ex. « https://pilote.ecocity.cm ». Vide en dev.
+CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 
 # --- Applications -----------------------------------------------------------
 DJANGO_APPS = [

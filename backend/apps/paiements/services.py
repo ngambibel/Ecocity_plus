@@ -39,6 +39,7 @@ def encaisser_especes(
     duree_mois: int = 1,
     encaisse_par,
     montant: int | None = None,
+    date_paiement=None,
     acteur=None,
     adresse_ip: str | None = None,
 ):
@@ -47,6 +48,7 @@ def encaisser_especes(
     - `encaisse_par` doit être superviseur (ou administrateur), sinon `ErreurAutorisation`.
     - Si `montant` est fourni, il doit **égaler le montant dû** (tarif figé × durée − remise),
       sinon `ErreurValidation` (garde-fou contre une saisie erronée).
+    - `date_paiement` par défaut aujourd'hui (antidatable pour une simulation de pilote).
 
     Retourne `(paiement, abonnement, collectes)`.
     """
@@ -56,7 +58,7 @@ def encaisser_especes(
 
     # Souscription d'abord : elle calcule le montant dû au tarif figé et crée le programme.
     abonnement, collectes = souscrire(
-        domicile=domicile, duree_mois=duree_mois, date_paiement=aujourdhui()
+        domicile=domicile, duree_mois=duree_mois, date_paiement=date_paiement or aujourdhui()
     )
     du = abonnement.montant
     if montant is not None and montant != du:

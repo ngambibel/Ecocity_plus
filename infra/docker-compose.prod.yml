@@ -1,0 +1,98 @@
+# Production / préproduction minimale (Étape 6, plan §1 : une machine 4 vCPU / 8 Go).
+# Lancer depuis la racine :  docker compose -f infra/docker-compose.prod.yml --env-file .env.prod up -d
+#
+# Différences avec le dev : gunicorn (pas runserver), Caddy en façade TLS, aucun bind-mount
+# du code, redémarrage automatique, settings de prod. Les ports internes restent standard
+# (le décalage dev 5433/6380/8001 ne concerne pas ce fichier).
+name: ecocity-prod
+
+x-backend: &backend
+  image: ecocity-web:latest
+  build:
+    context: ../backend
+    dockerfile: Dockerfile
+  env_file: ../.env.prod
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    env_file: ../.env.prod
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ecocity}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?mot de passe requis}
+      POSTGRES_DB: ${POSTGRES_DB:-ecocity}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backups:/backups           # cible des dumps (scripts/backup.sh)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ecocity}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    env_file: ../.env.prod
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?requis}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?requis}
+    volumes:
+      - miniodata:/data
+    restart: unless-stopped
+
+  web:
+    <<: *backend
+    # Collecte des statiques puis migrations, puis gunicorn (4 workers par défaut).
+    command: >
+      sh -c "python manage.py collectstatic --noinput &&
+             python manage.py migrate --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers ${GUNICORN_WORKERS:-4} --timeout 60"
+    expose:
+      - "8000"
+
+  worker-critique:
+    <<: *backend
+    command: celery -A config worker -Q critique,notifications -l info --concurrency ${CELERY_CONCURRENCY:-2}
+
+  worker-lourd:
+    <<: *backend
+    command: celery -A config worker -Q lourd,defaut -l info --concurrency ${CELERY_CONCURRENCY:-2}
+
+  beat:
+    <<: *backend
+    command: celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?domaine requis, ex. pilote.ecocity.cm}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+
+volumes:
+  pgdata:
+  miniodata:
+  caddydata:
+  caddyconfig:
