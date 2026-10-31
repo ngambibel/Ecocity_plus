@@ -21,7 +21,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 3 | Référentiel (zones, clients, QR, tarification) | ✅ Terminée | 2026-10-24 |
 | 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
 | 5 | App Personnel hors ligne | ✅ Terminée (back-end + API + écrans live + app mobile Ionic/React) | 2026-10-31 |
-| 6 | Pilote sur une zone | ⏳ À venir | — |
+| 6 | Pilote sur une zone | ✅ Logiciel du pilote livré (collecte réelle = opérationnel) | 2026-10-31 |
 | 7 | Paiements CamPay, relances, app client | ⏳ À venir | — |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
 | 9 | Optimisation | ⏳ À venir | — |
@@ -532,5 +532,64 @@ du client API via un alias Vite. Aucune règle métier dans l'UI : les écrans a
 ## Prochaine étape
 **Étape 6 — Pilote sur une zone** : jeu de données réaliste sur une zone, parcours de bout en bout
 (enrôlement → abonnement → programme → tournée terrain → décisions), observations avant l'argent réel.
+
+---
+
+# Étape 6 — Pilote sur une zone
+**Date : 2026-10-31 · Statut : ✅ Logiciel du pilote livré (la collecte réelle sur 4 semaines reste opérationnelle)**
+
+## Objectif
+Le pilote mesure le **nombre réel de foyers/jour (N)** et valide la chaîne terrain **avant l'argent
+réel** (porte de sortie : N mesuré, taux de réalisation ≥ 98 %, aucune perte de passage hors ligne).
+L'étape est en grande partie **opérationnelle** (déploiement réel + 4 semaines de collecte) ; on a
+livré ici **le logiciel manquant dont le pilote dépend**, et de quoi le dérouler/mesurer en local.
+
+## 6.1 — App `paiements` : espèces + reçu numéroté (le « carburant » du pilote)
+- `Paiement` (client, domicile, abonnement, montant, moyen, statut, `numero_recu`, `encaisse_par`) ;
+  prêt pour le Mobile Money (Étape 7). **Reçu numéroté par séquence PostgreSQL** (`paiement_recu_seq`,
+  migration 0002 — gapless-monotone, indépendant des transactions ; format `ESP-000001`).
+- `encaisser_especes` : réservé au **superviseur/admin** (`ErreurAutorisation` sinon), déclenche
+  `souscrire` (abonnement au tarif figé + programme + domicile Actif), **garde-fou** si le montant saisi
+  diffère du dû, **journalisé** (`paiement_especes`, §11). 6 tests.
+
+## 6.2 — Écran back-office paiement espèces (Voie A)
+- `/paiements/` : formulaire d'encaissement (domicile + durée) → service, **liste** des paiements,
+  **reçu imprimable** (`/paiements/<id>/recu/`). Lien de nav « Paiements » activé. 2 tests de vue.
+
+## 6.3 — Indicateurs du pilote (app `pilote`, lecture seule)
+- `indicateurs_pilote(debut, fin, zone)` : **taux de réalisation** (porte ≥ 98 %), **N foyers/jour**,
+  km (prises de service), voyages à la décharge, **part de validations photo** + passages suspects ;
+  `par_semaine` découpe la période en semaines (« mesurer chaque semaine », §5).
+- Écran `/pilote/` : filtre période/zone, KPIs, tableau hebdomadaire. 3 tests.
+- **Limite documentée** : les passages **rejetés par géorepérage** ne sont pas persistés (refus avant
+  création du `Passage`) → on expose les **suspects** (validations photo) comme proxy anti-fraude.
+
+## 6.4 — Simulation `seed_pilote` + déploiement & sauvegardes
+- **`manage.py seed_pilote`** : zone dense (36 domiciles + QR, aire hors zones de démo), encaissements
+  espèces **antidatés** (4 semaines), **férié reporté + absence réelle**, puis collecte via les **vrais
+  services terrain** (prise de service, validation géorepérée, vidages, clôture). Non destructif
+  (s'arrête si la zone pilote existe). Vérifié en live : **280 passages validés, 6 manqués** (~97,9 %),
+  `/pilote/?zone=ZP` peuplé. 2 tests.
+- **Déploiement** : `infra/docker-compose.prod.yml` (gunicorn + **Caddy TLS** + workers/beat, settings
+  prod, pas de bind-mount, redémarrage auto), `.env.prod.example`, `CSRF_TRUSTED_ORIGINS` (env).
+- **Sauvegardes testées** : `infra/scripts/backup.sh` (pg_dump gzip + rétention) et `restore.sh`
+  (restauration), runbook **`infra/DEPLOIEMENT.md`** (bring-up, migrate/collectstatic, cron de
+  sauvegarde, **test de restauration**, rollback, note **PITR pgBackRest/WAL-G**).
+
+## 6.5 — Vérification (le 2026-10-31)
+- `pytest` : **131 passed** (116 → +2 auth, +8 paiements, +3 pilote, +2 seed_pilote). `ruff` vert ;
+  `makemigrations --check` propre. HTTP réel : `/paiements/` et `/pilote/` → 200.
+- Correctif au passage : l'app Personnel envoyait de mauvaises valeurs de motif d'incident
+  (alignées désormais sur `StatutPassage` : `client_absent`/`acces_impossible`/`refus`).
+
+## Reste (hors logiciel, pour le pilote réel)
+- Déploiement effectif sur la machine, enrôlement de la vraie zone (QR physiques), 4 semaines de
+  collecte, mesures hebdomadaires sur `/pilote/`, corrections selon retours terrain.
+- `litres` de carburant non modélisés (seul le km l'est) ; passages rejetés par géorepérage non
+  persistés — à ajouter si le pilote en a besoin.
+
+## Prochaine étape
+**Étape 7 — Paiements CamPay, relances et app client** : chaque paiement Mobile Money crédité
+**exactement une fois** (webhook idempotent), relances, et app Client (Capacitor) — après la porte du pilote.
 
 ---
