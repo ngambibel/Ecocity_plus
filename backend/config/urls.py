@@ -10,7 +10,9 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from apps.comptes.api import ObtenirJetonView
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="tableau_de_bord.html"), name="tableau-de-bord"),
@@ -24,7 +26,7 @@ urlpatterns = [
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/schema/swagger/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),
     # Authentification JWT (personnel et client) — jeton lié au téléphone.
-    path("api/v1/auth/token/", TokenObtainPairView.as_view(), name="token-obtenir"),
+    path("api/v1/auth/token/", ObtenirJetonView.as_view(), name="token-obtenir"),
     path("api/v1/auth/token/rafraichir/", TokenRefreshView.as_view(), name="token-rafraichir"),
     # API terrain (Étape 5) : collecteur & superviseur.
     path("api/v1/", include("apps.collectes.api.urls")),

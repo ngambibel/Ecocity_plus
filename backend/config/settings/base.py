@@ -39,6 +39,7 @@ DJANGO_APPS = [
 
 THIRD_PARTY_APPS = [
     "rest_framework",
+    "corsheaders",  # CORS pour les apps Capacitor (origine différente de l'API)
     "django_filters",
     "drf_spectacular",
     "simple_history",
@@ -73,6 +74,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",  # avant CommonMiddleware (en-têtes CORS)
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -185,6 +187,13 @@ INTEGRATIONS = {
     "push": "apps.integrations.simulateurs.SimulateurPush",
     "itineraire": "apps.integrations.simulateurs.ItinerairePlusProcheVoisin",
 }
+
+# --- CORS (apps Capacitor) --------------------------------------------------
+# Origines autorisées à appeler l'API depuis un navigateur / une WebView Capacitor.
+# En natif, Capacitor sert l'app depuis http(s)://localhost ou capacitor://localhost.
+# Dev ouvre tout (voir dev.py) ; staging/prod listent les origines via l'environnement.
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
+CORS_ALLOW_CREDENTIALS = False  # l'API est sans cookie (JWT porté par l'en-tête)
 
 # --- Divers -----------------------------------------------------------------
 SESSION_COOKIE_SECURE = not DEBUG

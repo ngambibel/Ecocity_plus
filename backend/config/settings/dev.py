@@ -15,6 +15,10 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 
+# CORS ouvert en dev : l'app Personnel (Vite sur un autre port) et la WebView
+# Capacitor appellent librement l'API locale.
+CORS_ALLOW_ALL_ORIGINS = True
+
 # Simulateurs de paiement / SMS / e-mail / push : aucun fournisseur réel en dev.
 # (Les adaptateurs réels sont câblés à partir de l'Étape 7.)
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

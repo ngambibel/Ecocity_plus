@@ -140,9 +140,13 @@ class Command(BaseCommand):
     def _demo_terrain(self, doms_collectes):
         if not doms_collectes:
             return
-        collecteur, _ = Utilisateur.objects.get_or_create(
+        collecteur, cree = Utilisateur.objects.get_or_create(
             telephone="+237600000002", defaults={"role": Role.COLLECTEUR, "nom": "Collecteur Démo"}
         )
+        if cree or not collecteur.has_usable_password():
+            # Mot de passe de démo pour l'app Personnel (identique à l'admin démo).
+            collecteur.set_password("ecocity")
+            collecteur.save(update_fields=["password"])
 
         def _horo(jour):
             return dt.datetime(jour.year, jour.month, jour.day, 8, 0, tzinfo=FUSEAU_DOUALA)
