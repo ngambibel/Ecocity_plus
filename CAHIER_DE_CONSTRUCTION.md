@@ -22,7 +22,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
 | 5 | App Personnel hors ligne | ✅ Terminée (back-end + API + écrans live + app mobile Ionic/React) | 2026-10-31 |
 | 6 | Pilote sur une zone | ✅ Logiciel du pilote livré (collecte réelle = opérationnel) | 2026-10-31 |
-| 7 | Paiements CamPay, relances, app client | ⏳ Back-end paiement (crédit idempotent, webhook, réconciliation) ✅ / QR-resolve, relances, app client, écrans à venir | — |
+| 7 | Paiements CamPay, relances, app client | ⏳ Back-end complet (paiement idempotent, webhook/réconciliation, API client, QR-resolve, relances) ✅ / app client + écrans back-office à venir | — |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
 | 9 | Optimisation | ⏳ À venir | — |
 
@@ -627,18 +627,28 @@ arrive en double, en retard ou jamais. Tout passe d'abord sur l'**environnement 
   crédite les **succès tardifs** (même après échec) + alerte superviseur ; **rapprochement nocturne 3 h**
   (liste des écarts). Écart de montant signalé, jamais crédité. Beat schedule câblé. 5 tests.
 
-## 7.4 — Reste de l'Étape 7 (à venir)
-- `POST /api/v1/moi/qr/resoudre` (contrôle d'appartenance, réponse identique QR inconnu/désactivé/
-  autre client, limite ~10/min) ; **relances J-5 / J-2 / J0** + SMS de suspension (uniques par
-  (abonnement, type)) ; branchement des **vrais fournisseurs** SMS / e-mail (django-anymail) / FCM.
+## 7.4 — API client (QR-resolve, renouvellement) + relances (livré le 2026-10-31)
+- **7.4a** — `POST /api/v1/moi/qr/resoudre/` (rôle client ; lien compte↔client par téléphone) :
+  résout un QR scanné vers un domicile du compte + montants de renouvellement. **Anti-énumération**
+  (réponse 404 identique : QR inconnu / libre / désactivé / d'un autre client), **limite ~10/min**. 4 tests.
+- **7.4b** — API `/api/v1/moi/` : mes **domiciles** (statut + fin d'abonnement), **programme** d'un
+  domicile, **historique** des paiements, **renouveler** (initie un paiement Mobile Money 1/3/6 mois,
+  opérateur mtn/orange, **montant calculé serveur**, ne souscrit qu'au crédit), **statut** d'un paiement
+  (écran d'attente). Isolation stricte (domicile d'autrui → 404). 4 tests.
+- **7.4c** — **Relances** : modèle `Relance` **unique par (abonnement, type)** ; `traiter_relances`
+  envoie **J-5/J-2/J0** avant expiration + **avis de suspension** après la grâce (3 j) si rien ne couvre
+  le domicile ; envoi best-effort (push+e-mail ; SMS pour la suspension). Tâche Celery quotidienne (8 h) +
+  beat. **Adaptateur e-mail Django** (compatible django-anymail) branché en prod. 4 tests.
+
+## 7.5 — Reste de l'Étape 7 (à venir)
 - **App Client** (Capacitor/Ionic, dossier `mobile-client/`) : connexion, mes domiciles/programme/
-  historique, **Renouveler / Scanner pour renouveler** (1/3/6 mois → opérateur → attente → confirmation),
-  notifications push.
+  historique, **Renouveler / Scanner pour renouveler** (→ opérateur → attente → confirmation), push.
 - **Back-office** : liste paiements (filtres) + détail + événements webhook, rapport d'écarts,
   clients « à relancer »/« à reconquérir », solde par opérateur.
+- **Vrais fournisseurs SMS / FCM** : adaptateurs à brancher dès qu'un compte existe (simulateurs d'ici là).
 
-## 7.5 — Vérification (le 2026-10-31)
-- `pytest` : **148 passed** (+23 depuis l'Étape 6 : paiements mobile 6, webhook 5, intégrations 12).
-  `ruff` vert ; `makemigrations --check` propre ; `manage.py check` 0 souci (garde-fou neutre en dev).
+## 7.6 — Vérification (le 2026-10-31)
+- `pytest` : **160 passed** (+35 à l'Étape 7 : paiements mobile 6, webhook 5, intégrations 12, API
+  client 8, relances 4). `ruff` vert ; `makemigrations --check` propre ; `manage.py check` 0 souci.
 
 ---
