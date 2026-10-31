@@ -98,6 +98,22 @@ def paiements_liste(request):
     return render(request, "paiements/liste.html", ctx)
 
 
+def ecarts(request):
+    """Rapport des écarts de rapprochement (statut local ↔ fournisseur) pour une date."""
+    import datetime as dt
+
+    from apps.core.dates import aujourdhui
+    from apps.paiements.services import ecarts_du_jour
+
+    param = request.GET.get("jour")
+    try:
+        jour = dt.date.fromisoformat(param) if param else aujourdhui()
+    except ValueError:
+        jour = aujourdhui()
+    lignes = ecarts_du_jour(jour)
+    return render(request, "paiements/ecarts.html", {"ecarts": lignes, "jour": jour, "total": len(lignes)})
+
+
 def paiement_detail(request, pk):
     paiement = get_object_or_404(
         Paiement.objects.select_related("client", "domicile__zone", "encaisse_par", "abonnement"),

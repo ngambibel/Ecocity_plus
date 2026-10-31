@@ -32,7 +32,7 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
     <nav class="navg"><span>Clients</span>
       <a class="nav {% block nav_clients %}{% endblock %}" href="{% url 'clients:liste' %}"><i class="ic i-users"></i>Clients</a>
       <a class="nav" href="#"><i class="ic i-calx"></i>Absences</a>
-      <a class="nav" href="#"><i class="ic i-bellr"></i>Relances</a></nav>
+      <a class="nav {% block nav_relances %}{% endblock %}" href="{% url 'abonnements_web:relances' %}"><i class="ic i-bellr"></i>Relances</a></nav>
     <nav class="navg"><span>Référentiel</span>
       <a class="nav {% block nav_zones %}{% endblock %}" href="{% url 'zones:liste' %}"><i class="ic i-map"></i>Zones</a>
       <a class="nav" href="#"><i class="ic i-cal"></i>Jours fériés</a>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Écarts de rapprochement{% endblock %}
+{% block nav_paiements %}on{% endblock %}
+{% block crumb %}<span>Finance</span><i class="ic i-chev"></i><a href="{% url 'paiements_web:liste' %}">Paiements</a><i class="ic i-chev"></i><b>Écarts</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{{ total }} écart{{ total|pluralize }} · {{ jour|date:"d/m/Y" }}</div>
+    <h1>Écarts de rapprochement</h1>
+    <p>Paiements Mobile Money dont le statut local diffère de celui du fournisseur (CamPay)
+       pour la journée choisie. Un rapprochement tourne aussi chaque nuit à 3 h.</p>
+  </div>
+</div>
+
+<form method="get" class="card rise" style="display:flex;gap:10px;align-items:flex-end;margin-bottom:12px">
+  <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Jour</span>
+    <input type="date" name="jour" value="{{ jour|date:'Y-m-d' }}" class="inp"></label>
+  <button class="btn" type="submit">Voir</button>
+</form>
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Référence</th><th>Client</th><th class="r">Montant</th><th>Local</th><th>Fournisseur</th></tr></thead>
+    <tbody class="stg">
+      {% for e in ecarts %}
+      <tr>
+        <td class="num">{{ e.reference }}</td>
+        <td>{{ e.client }}</td>
+        <td class="r num">{{ e.montant }} FCFA</td>
+        <td><span class="chip warn">{{ e.local }}</span></td>
+        <td><span class="chip bad">{{ e.fournisseur }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="t3" style="padding:28px;text-align:center">Aucun écart — tout est rapproché.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

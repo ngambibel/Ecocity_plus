@@ -330,8 +330,11 @@ def reconcilier_en_attente(*, limite_echec_minutes: int = 15, fenetre_heures: in
     return compteur
 
 
-def rapprochement_nocturne(*, jour: dt.date | None = None) -> list[dict]:
-    """Rapprochement quotidien (3 h) : liste les écarts statut local ↔ fournisseur du jour."""
+def ecarts_du_jour(jour: dt.date | None = None) -> list[dict]:
+    """Liste les écarts statut local ↔ fournisseur des paiements Mobile Money du jour.
+
+    Lecture seule (aucune alerte) : utilisable par l'écran back-office d'écarts.
+    """
     jour = jour or aujourdhui()
     paiements = Paiement.objects.filter(
         moyen=MoyenPaiement.MOBILE_MONEY, cree_le__date=jour
@@ -345,9 +348,17 @@ def rapprochement_nocturne(*, jour: dt.date | None = None) -> list[dict]:
         if confirme_local != reussi_fournisseur:
             ecarts.append({
                 "reference": paiement.reference_interne,
-                "local": paiement.statut,
+                "client": paiement.client.nom,
+                "montant": paiement.montant,
+                "local": paiement.get_statut_display(),
                 "fournisseur": str(releve.statut),
             })
+    return ecarts
+
+
+def rapprochement_nocturne(*, jour: dt.date | None = None) -> list[dict]:
+    """Rapprochement quotidien (3 h) : écarts du jour + alerte superviseur s'il y en a."""
+    ecarts = ecarts_du_jour(jour)
     if ecarts:
         _alerter_superviseurs("rapprochement_ecarts", {"nombre": len(ecarts)})
     return ecarts

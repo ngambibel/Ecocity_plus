@@ -25,6 +25,8 @@ urlpatterns = [
     path("", include("apps.collectes.urls")),
     # Paiements espèces (Étape 6)
     path("", include("apps.paiements.urls")),
+    # Abonnements : relances / reconquête (Étape 7.6)
+    path("", include("apps.abonnements.urls")),
     # Indicateurs du pilote (Étape 6)
     path("", include("apps.pilote.urls")),
     path("admin/", admin.site.urls),

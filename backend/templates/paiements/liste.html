@@ -9,7 +9,8 @@
     <div class="eyebrow">{{ total }} paiement{{ total|pluralize }}</div>
     <h1>Paiements</h1>
     <p>Espèces (saisis par le superviseur) et Mobile Money (CamPay). Le montant est toujours
-       calculé côté serveur ; un paiement n'ouvre l'abonnement qu'une fois confirmé.</p>
+       calculé côté serveur ; un paiement n'ouvre l'abonnement qu'une fois confirmé.
+       <a href="{% url 'paiements_web:ecarts' %}">Voir les écarts de rapprochement →</a></p>
   </div>
 </div>
 
