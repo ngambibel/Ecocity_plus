@@ -65,6 +65,8 @@ LOCAL_APPS = [
     "apps.planification",
     # Collectes terrain (Étape 5)
     "apps.collectes",
+    # Paiements (Étape 6 : espèces ; Mobile Money à l'Étape 7)
+    "apps.paiements",
 ]
 
 # Modèle utilisateur personnalisé : connexion par téléphone (E.164).
