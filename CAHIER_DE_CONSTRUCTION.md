@@ -22,7 +22,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
 | 5 | App Personnel hors ligne | ✅ Terminée (back-end + API + écrans live + app mobile Ionic/React) | 2026-10-31 |
 | 6 | Pilote sur une zone | ✅ Logiciel du pilote livré (collecte réelle = opérationnel) | 2026-10-31 |
-| 7 | Paiements CamPay, relances, app client | ⏳ À venir | — |
+| 7 | Paiements CamPay, relances, app client | ⏳ Back-end paiement (crédit idempotent, webhook, réconciliation) ✅ / QR-resolve, relances, app client, écrans à venir | — |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
 | 9 | Optimisation | ⏳ À venir | — |
 
@@ -591,5 +591,54 @@ livré ici **le logiciel manquant dont le pilote dépend**, et de quoi le dérou
 ## Prochaine étape
 **Étape 7 — Paiements CamPay, relances et app client** : chaque paiement Mobile Money crédité
 **exactement une fois** (webhook idempotent), relances, et app Client (Capacitor) — après la porte du pilote.
+
+---
+
+# Étape 7 — Paiements CamPay, relances et app client
+**Date : 2026-10-31 · Statut : ⏳ En cours — cœur back-end paiement livré (crédit idempotent, webhook, réconciliation)**
+
+## Objectif
+Invariant : **chaque paiement Mobile Money est crédité exactement une fois**, même si le webhook
+arrive en double, en retard ou jamais. Tout passe d'abord sur l'**environnement démo CamPay**.
+
+## 7.1 — Cœur Mobile Money : crédit idempotent (livré le 2026-10-31)
+- `Paiement` étendu : `reference_interne` (**préfixe + ULID**, unique ; sert d'`external_reference`
+  au fournisseur), `operateur`, `origine` (superviseur / bouton / scan QR), `payeur` ;
+  **`EvenementWebhook`** unique `(fournisseur, identifiant)`.
+- `montant_du` : **calculé côté serveur** (§5) = fiche × durée − remise − avoirs, jamais négatif.
+- `initier_paiement_mobile` : crée le paiement **en attente**, appelle le port `collecter`,
+  **ne souscrit pas encore**. `crediter_paiement` : `select_for_update`, **no-op si déjà confirmé**
+  (rejeu ⇒ un seul abonnement), **écart de montant → `ErreurConflit`** sans créditer, succès tardif
+  crédité, avoirs consommés. 6 tests.
+
+## 7.2 — Adaptateur CamPay + simulateur confirmable + garde-fou (livré le 2026-10-31)
+- Port `PasserellePaiement` enrichi (`lien_paiement`, `verifier_webhook`). **AdaptateurCamPay**
+  (httpx, jeton en cache Redis ~50 min) : `collect`, `transaction` status, **vérif JWT HS256** du
+  webhook ; transport injectable (tests mockés httpx).
+- `SimulateurPaiement` rendu **confirmable** (`confirmer()`, statut relu) pour dérouler le flux en dev.
+- Réglages `CAMPAY_*` (démo par défaut) ; prod bascule `INTEGRATIONS[paiement]` vers l'adaptateur.
+- **Garde-fou** (`checks.py`, via `apps.ready`) : démarrage **prod refusé** si l'URL CamPay démo reste. 12 tests.
+
+## 7.3 — Webhook + réconciliation Celery (livré le 2026-10-31)
+- `POST /api/v1/paiements/webhook/campay/` : vérifie la signature, enregistre l'événement **brut**
+  (unique), répond **200**, enfile une tâche. `traiter_evenement` **relit le statut chez le
+  fournisseur** (jamais le corps) puis crédite ⇒ **webhook rejoué 3× = un seul abonnement**.
+- `reconcilier_en_attente` (**5 min**) : crédite les réussites, bascule en **échec à 15 min**,
+  crédite les **succès tardifs** (même après échec) + alerte superviseur ; **rapprochement nocturne 3 h**
+  (liste des écarts). Écart de montant signalé, jamais crédité. Beat schedule câblé. 5 tests.
+
+## 7.4 — Reste de l'Étape 7 (à venir)
+- `POST /api/v1/moi/qr/resoudre` (contrôle d'appartenance, réponse identique QR inconnu/désactivé/
+  autre client, limite ~10/min) ; **relances J-5 / J-2 / J0** + SMS de suspension (uniques par
+  (abonnement, type)) ; branchement des **vrais fournisseurs** SMS / e-mail (django-anymail) / FCM.
+- **App Client** (Capacitor/Ionic, dossier `mobile-client/`) : connexion, mes domiciles/programme/
+  historique, **Renouveler / Scanner pour renouveler** (1/3/6 mois → opérateur → attente → confirmation),
+  notifications push.
+- **Back-office** : liste paiements (filtres) + détail + événements webhook, rapport d'écarts,
+  clients « à relancer »/« à reconquérir », solde par opérateur.
+
+## 7.5 — Vérification (le 2026-10-31)
+- `pytest` : **148 passed** (+23 depuis l'Étape 6 : paiements mobile 6, webhook 5, intégrations 12).
+  `ruff` vert ; `makemigrations --check` propre ; `manage.py check` 0 souci (garde-fou neutre en dev).
 
 ---
