@@ -22,7 +22,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
 | 5 | App Personnel hors ligne | ✅ Terminée (back-end + API + écrans live + app mobile Ionic/React) | 2026-10-31 |
 | 6 | Pilote sur une zone | ✅ Logiciel du pilote livré (collecte réelle = opérationnel) | 2026-10-31 |
-| 7 | Paiements CamPay, relances, app client | ⏳ Back-end complet (paiement idempotent, webhook/réconciliation, API client, QR-resolve, relances) ✅ / app client + écrans back-office à venir | — |
+| 7 | Paiements CamPay, relances, app client | ⏳ Back-end + écrans back-office complets ✅ / app client (mobile-client) + vrais SMS/FCM à venir | — |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
 | 9 | Optimisation | ⏳ À venir | — |
 
@@ -640,15 +640,23 @@ arrive en double, en retard ou jamais. Tout passe d'abord sur l'**environnement 
   le domicile ; envoi best-effort (push+e-mail ; SMS pour la suspension). Tâche Celery quotidienne (8 h) +
   beat. **Adaptateur e-mail Django** (compatible django-anymail) branché en prod. 4 tests.
 
-## 7.5 — Reste de l'Étape 7 (à venir)
+## 7.6 — Écrans back-office paiements (livré le 2026-11-01)
+- **7.6a** — `/paiements/` enrichi : **filtres** (moyen, statut, opérateur, recherche), **solde par
+  opérateur** Mobile Money + espèces (KPIs, paiements confirmés) ; **détail** `/paiements/<id>/`
+  (références interne/fournisseur, abonnement, **table des événements webhook**). 2 tests.
+- **7.6b** — **Relances/reconquête** `/relances/` : sélecteur `suivi_relance` classe les domiciles
+  (« à relancer » : expire ≤ 5 j ou lapsé < 14 j ; « à reconquérir » : lapsé > 14 j). **Rapport
+  d'écarts** `/paiements/ecarts/` (statut local ↔ fournisseur par jour ; `ecarts_du_jour` extrait de
+  `rapprochement_nocturne`, lecture seule). 3 tests.
+
+## 7.7 — Reste de l'Étape 7 (à venir)
 - **App Client** (Capacitor/Ionic, dossier `mobile-client/`) : connexion, mes domiciles/programme/
   historique, **Renouveler / Scanner pour renouveler** (→ opérateur → attente → confirmation), push.
-- **Back-office** : liste paiements (filtres) + détail + événements webhook, rapport d'écarts,
-  clients « à relancer »/« à reconquérir », solde par opérateur.
+  Elle consomme l'API `/api/v1/moi/` déjà livrée (7.4).
 - **Vrais fournisseurs SMS / FCM** : adaptateurs à brancher dès qu'un compte existe (simulateurs d'ici là).
 
-## 7.6 — Vérification (le 2026-10-31)
-- `pytest` : **160 passed** (+35 à l'Étape 7 : paiements mobile 6, webhook 5, intégrations 12, API
-  client 8, relances 4). `ruff` vert ; `makemigrations --check` propre ; `manage.py check` 0 souci.
+## 7.8 — Vérification (le 2026-11-01)
+- `pytest` : **165 passed** (+40 à l'Étape 7 : paiements mobile 6, webhook 5, intégrations 12, API
+  client 8, relances 4, back-office 5). `ruff` vert ; `makemigrations --check` propre ; `check` 0 souci.
 
 ---
