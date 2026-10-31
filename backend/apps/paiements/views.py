@@ -8,13 +8,19 @@ liste. Le reçu imprimable est accessible par son URL.
 from __future__ import annotations
 
 from django.contrib import messages
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.clients.models import Domicile, StatutCycleVie
 from apps.core.backoffice import acteur_courant, adresse_ip
 from apps.core.exceptions import ErreurMetier
-from apps.paiements.models import MoyenPaiement, Paiement
+from apps.paiements.models import (
+    MoyenPaiement,
+    Operateur,
+    Paiement,
+    StatutPaiement,
+)
 from apps.paiements.services import encaisser_especes
 
 #: Durées proposées (mois) — alignées sur DureeMois des abonnements.
@@ -30,18 +36,75 @@ def _domiciles_encaissables():
     )
 
 
-def paiements_liste(request):
-    paiements = (
-        Paiement.objects.select_related("client", "domicile", "encaisse_par")
-        .order_by("-cree_le")[:100]
+def _filtrer(request):
+    """Applique les filtres GET (moyen, statut, opérateur, recherche) à la liste."""
+    qs = Paiement.objects.select_related("client", "domicile", "encaisse_par").order_by("-cree_le")
+    f = {
+        "moyen": request.GET.get("moyen", ""),
+        "statut": request.GET.get("statut", ""),
+        "operateur": request.GET.get("operateur", ""),
+        "q": request.GET.get("q", "").strip(),
+    }
+    if f["moyen"]:
+        qs = qs.filter(moyen=f["moyen"])
+    if f["statut"]:
+        qs = qs.filter(statut=f["statut"])
+    if f["operateur"]:
+        qs = qs.filter(operateur=f["operateur"])
+    if f["q"]:
+        qs = qs.filter(
+            Q(client__nom__icontains=f["q"])
+            | Q(reference_interne__icontains=f["q"])
+            | Q(reference__icontains=f["q"])
+            | Q(numero_recu__icontains=f["q"])
+        )
+    return qs, f
+
+
+def _soldes_par_moyen():
+    """Totaux encaissés (confirmés) par opérateur Mobile Money et en espèces."""
+    confirmes = Paiement.objects.filter(statut=StatutPaiement.CONFIRME)
+    par_operateur = {
+        row["operateur"]: {"total": row["total"], "nombre": row["nombre"]}
+        for row in confirmes.filter(moyen=MoyenPaiement.MOBILE_MONEY)
+        .values("operateur")
+        .annotate(total=Sum("montant"), nombre=Count("id"))
+    }
+    especes = confirmes.filter(moyen=MoyenPaiement.ESPECES).aggregate(
+        total=Sum("montant"), nombre=Count("id")
     )
+    lignes = []
+    for code, libelle in Operateur.choices:
+        data = par_operateur.get(code, {"total": 0, "nombre": 0})
+        lignes.append({"libelle": libelle, "total": data["total"] or 0, "nombre": data["nombre"]})
+    lignes.append({"libelle": "Espèces", "total": especes["total"] or 0, "nombre": especes["nombre"]})
+    return lignes
+
+
+def paiements_liste(request):
+    qs, filtres = _filtrer(request)
+    paiements = list(qs[:200])
     ctx = {
         "paiements": paiements,
         "total": len(paiements),
         "domiciles": _domiciles_encaissables(),
         "durees": _DUREES,
+        "filtres": filtres,
+        "soldes": _soldes_par_moyen(),
+        "moyens": MoyenPaiement.choices,
+        "statuts": StatutPaiement.choices,
+        "operateurs": Operateur.choices,
     }
     return render(request, "paiements/liste.html", ctx)
+
+
+def paiement_detail(request, pk):
+    paiement = get_object_or_404(
+        Paiement.objects.select_related("client", "domicile__zone", "encaisse_par", "abonnement"),
+        pk=pk,
+    )
+    evenements = paiement.evenements.order_by("-cree_le")
+    return render(request, "paiements/detail.html", {"p": paiement, "evenements": evenements})
 
 
 @require_POST

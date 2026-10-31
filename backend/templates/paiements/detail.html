@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Paiement {{ p.reference_interne|default:p.recu }}{% endblock %}
+{% block nav_paiements %}on{% endblock %}
+{% block crumb %}<span>Finance</span><i class="ic i-chev"></i><a href="{% url 'paiements_web:liste' %}">Paiements</a><i class="ic i-chev"></i><b>{{ p.reference_interne|default:p.recu }}</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">
+      <span class="chip {% if p.statut == 'confirme' %}ok{% elif p.statut == 'echoue' %}bad{% else %}warn{% endif %}">{{ p.get_statut_display }}</span>
+      {{ p.get_moyen_display }}
+    </div>
+    <h1>{{ p.montant }} FCFA — {{ p.client.nom }}</h1>
+    <p>Durée {{ p.duree_mois }} mois · {{ p.domicile.repere|default:"(sans repère)" }}{% if p.domicile.zone %} · {{ p.domicile.zone.code }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="card rise" style="max-width:640px;margin-bottom:16px">
+  <table class="tb"><tbody>
+    <tr><td class="t3">Référence interne</td><td class="r num">{{ p.reference_interne|default:"—" }}</td></tr>
+    <tr><td class="t3">Référence fournisseur</td><td class="r num">{{ p.reference|default:"—" }}</td></tr>
+    {% if p.recu %}<tr><td class="t3">Reçu</td><td class="r num"><a href="{% url 'paiements_web:recu' p.id %}">{{ p.recu }}</a></td></tr>{% endif %}
+    <tr><td class="t3">Opérateur</td><td class="r">{% if p.operateur %}{{ p.get_operateur_display }}{% else %}—{% endif %}</td></tr>
+    <tr><td class="t3">Origine</td><td class="r">{{ p.get_origine_display }}</td></tr>
+    <tr><td class="t3">Payeur</td><td class="r num">{{ p.payeur|default:"—" }}</td></tr>
+    <tr><td class="t3">Encaissé par</td><td class="r">{{ p.encaisse_par.get_username|default:"—" }}</td></tr>
+    {% if p.abonnement %}<tr><td class="t3">Abonnement</td><td class="r">{{ p.abonnement.debut|date:"d/m/Y" }} → {{ p.abonnement.fin|date:"d/m/Y" }}</td></tr>{% endif %}
+    <tr><td class="t3">Créé le</td><td class="r t3">{{ p.cree_le|date:"d/m/Y H:i" }}</td></tr>
+  </tbody></table>
+</div>
+
+<div class="card tight rise">
+  <h3 style="margin:0;padding:12px 16px">Événements webhook ({{ evenements|length }})</h3>
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Fournisseur</th><th>Identifiant</th><th>Traité</th><th>Résultat</th><th>Reçu le</th></tr></thead>
+    <tbody class="stg">
+      {% for e in evenements %}
+      <tr>
+        <td>{{ e.fournisseur }}</td>
+        <td class="num">{{ e.identifiant }}</td>
+        <td><span class="chip {% if e.traite %}ok{% else %}warn{% endif %}">{{ e.traite|yesno:"oui,non" }}</span></td>
+        <td>{{ e.resultat|default:"—" }}</td>
+        <td class="t3">{{ e.cree_le|date:"d/m/Y H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="t3" style="padding:20px;text-align:center">Aucun événement (paiement espèces ou pas encore notifié).</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
