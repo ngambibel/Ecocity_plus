@@ -5,9 +5,15 @@ from .base import INTEGRATIONS, env
 
 DEBUG = False
 
-# En production, le paiement passe par l'adaptateur réel CamPay (le garde-fou
-# apps/integrations/checks.py refuse le démarrage si l'URL de démo reste configurée).
-INTEGRATIONS = {**INTEGRATIONS, "paiement": "apps.integrations.adaptateurs.campay.AdaptateurCamPay"}
+# En production, on branche les adaptateurs réels (le garde-fou apps/integrations/checks.py
+# refuse le démarrage si l'URL CamPay de démo reste configurée). L'e-mail passe par le backend
+# Django (django-anymail route vers le fournisseur). SMS et push (FCM) : adaptateurs réels à
+# brancher ici dès qu'un compte fournisseur est disponible (simulateurs hérités d'ici là).
+INTEGRATIONS = {
+    **INTEGRATIONS,
+    "paiement": "apps.integrations.adaptateurs.campay.AdaptateurCamPay",
+    "email": "apps.integrations.adaptateurs.email_django.AdaptateurEmailDjango",
+}
 
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000

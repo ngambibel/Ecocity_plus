@@ -161,6 +161,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.paiements.tasks.rapprochement_nocturne_task",
         "schedule": crontab(hour=3, minute=0),  # chaque nuit à 3 h 00
     },
+    "relances-abonnements-quotidiennes": {
+        "task": "apps.abonnements.tasks.relances_quotidiennes",
+        "schedule": crontab(hour=8, minute=0),  # J-5/J-2/J0 à 8 h 00 (§7.4)
+    },
 }
 
 CACHES = {
@@ -217,6 +221,9 @@ CAMPAY_BASE_URL = env("CAMPAY_BASE_URL", default="https://demo.campay.net/api")
 CAMPAY_APP_USERNAME = env("CAMPAY_APP_USERNAME", default="")
 CAMPAY_APP_PASSWORD = env("CAMPAY_APP_PASSWORD", default="")
 CAMPAY_WEBHOOK_KEY = env("CAMPAY_WEBHOOK_KEY", default="")
+
+# Expéditeur des e-mails (relances, confirmations). django-anymail route en prod.
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="EcoCity <no-reply@ecocity.cm>")
 
 # --- CORS (apps Capacitor) --------------------------------------------------
 # Origines autorisées à appeler l'API depuis un navigateur / une WebView Capacitor.

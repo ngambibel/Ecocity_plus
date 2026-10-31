@@ -91,3 +91,32 @@ class Avoir(ModeleBase):
 
     def __str__(self) -> str:
         return f"Avoir {self.montant} FCFA — {self.client.nom}"
+
+
+class TypeRelance(models.TextChoices):
+    J5 = "j5", "Rappel J-5"
+    J2 = "j2", "Rappel J-2"
+    J0 = "j0", "Rappel J0 (expiration)"
+    SUSPENSION = "suspension", "Avis de suspension"
+
+
+class Relance(models.Model):
+    """Relance envoyée pour un abonnement, **unique par (abonnement, type)** (§7.4).
+
+    Garantit qu'un rappel n'est jamais envoyé deux fois, même si la tâche quotidienne est
+    rejouée. Pas de `ModeleBase` : une relance est un simple fait horodaté, non modifiable.
+    """
+
+    abonnement = models.ForeignKey(Abonnement, on_delete=models.CASCADE, related_name="relances")
+    type = models.CharField(max_length=12, choices=TypeRelance.choices)
+    envoyee_le = models.DateTimeField("envoyée le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "relance"
+        ordering = ["-envoyee_le"]
+        constraints = [
+            models.UniqueConstraint(fields=["abonnement", "type"], name="relance_unique_par_type")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_type_display()} — {self.abonnement}"
