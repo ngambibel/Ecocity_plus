@@ -67,6 +67,8 @@ LOCAL_APPS = [
     "apps.collectes",
     # Paiements (Étape 6 : espèces ; Mobile Money à l'Étape 7)
     "apps.paiements",
+    # Indicateurs du pilote (Étape 6)
+    "apps.pilote",
 ]
 
 # Modèle utilisateur personnalisé : connexion par téléphone (E.164).

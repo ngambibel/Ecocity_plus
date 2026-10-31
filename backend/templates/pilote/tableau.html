@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Pilote{% endblock %}
+{% block nav_pilote %}on{% endblock %}
+{% block crumb %}<span>Pilotage</span><i class="ic i-chev"></i><b>Pilote</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow"><span class="pd"></span>Mesures du pilote · {{ debut|date:"d/m/Y" }} → {{ fin|date:"d/m/Y" }}</div>
+    <h1>Indicateurs du pilote</h1>
+    <p>Ce que mesure le pilote avant l'argent réel : nombre réel de foyers/jour (N), taux de
+       réalisation (porte de sortie ≥ {{ seuil_realisation }} %), km, voyages à la décharge, part des
+       validations par photo. <b>N</b> dimensionnera toutes les zones.</p>
+  </div>
+</div>
+
+<form method="get" class="card rise" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px">
+  <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Du</span>
+    <input type="date" name="debut" value="{{ debut|date:'Y-m-d' }}" class="inp"></label>
+  <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Au</span>
+    <input type="date" name="fin" value="{{ fin|date:'Y-m-d' }}" class="inp"></label>
+  <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Zone</span>
+    <select name="zone" class="inp">
+      <option value="">Toutes les zones</option>
+      {% for z in zones %}<option value="{{ z.code }}" {% if z.code == zone_active %}selected{% endif %}>{{ z.code }} — {{ z.nom }}</option>{% endfor %}
+    </select></label>
+  <button class="btn" type="submit">Mesurer</button>
+</form>
+
+{% with g=global %}
+<div class="g c4 stg">
+  <div class="card kpi">
+    <div class="lb"><i class="ic i-check"></i>Taux de réalisation</div>
+    <div class="v num">{% if g.taux_realisation is not None %}{{ g.taux_realisation }} %{% else %}—{% endif %}</div>
+    <span class="delta {% if g.taux_realisation >= seuil_realisation %}up{% else %}down{% endif %}">
+      {{ g.effectuees }}/{{ g.dus }} arrêts · cible ≥ {{ seuil_realisation }} %</span>
+  </div>
+  <div class="card kpi">
+    <div class="lb"><i class="ic i-users"></i>N foyers / jour</div>
+    <div class="v num">{{ g.n_foyers_par_jour }}</div>
+    <span class="delta up">{{ g.foyers }} foyers · {{ g.jours_collecte }} jour{{ g.jours_collecte|pluralize }}</span>
+  </div>
+  <div class="card kpi">
+    <div class="lb"><i class="ic i-route"></i>Kilomètres</div>
+    <div class="v num">{{ g.km_total }}</div>
+    <span class="delta up">{{ g.voyages_decharge }} voyage{{ g.voyages_decharge|pluralize }} décharge</span>
+  </div>
+  <div class="card kpi">
+    <div class="lb"><i class="ic i-qr"></i>Validations photo</div>
+    <div class="v num">{% if g.part_photo is not None %}{{ g.part_photo }} %{% else %}—{% endif %}</div>
+    <span class="delta {% if g.passages_suspects %}down{% else %}up{% endif %}">
+      {{ g.validations_photo }}/{{ g.validations }} · {{ g.passages_suspects }} suspect{{ g.passages_suspects|pluralize }}</span>
+  </div>
+</div>
+{% endwith %}
+
+<div class="card tight rise" style="margin-top:16px">
+  <h3 style="margin:0 12px 0;padding:12px 4px">Semaine par semaine</h3>
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Semaine</th><th class="r">Effectuées</th><th class="r">Manquées</th><th class="r">Réalisation</th><th class="r">Foyers/jour</th><th class="r">Km</th><th class="r">Décharge</th><th class="r">Photo</th></tr></thead>
+    <tbody class="stg">
+      {% for s in semaines %}
+      <tr>
+        <td>{{ s.label }}</td>
+        <td class="r num">{{ s.effectuees }}</td>
+        <td class="r num">{{ s.manquees }}</td>
+        <td class="r num">{% if s.taux_realisation is not None %}<span class="chip {% if s.taux_realisation >= seuil_realisation %}ok{% else %}bad{% endif %}">{{ s.taux_realisation }} %</span>{% else %}—{% endif %}</td>
+        <td class="r num">{{ s.n_foyers_par_jour }}</td>
+        <td class="r num">{{ s.km_total }}</td>
+        <td class="r num">{{ s.voyages_decharge }}</td>
+        <td class="r num">{% if s.part_photo is not None %}{{ s.part_photo }} %{% else %}—{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="t3" style="padding:28px;text-align:center">Aucune donnée sur la période.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<p class="t3" style="margin-top:12px">Note : les passages rejetés par le géorepérage (hors 50 m) ne sont pas
+   enregistrés (refus à la validation) ; le signal anti-fraude affiché est le nombre de validations
+   <b>suspectes</b> (par photo, sans scan QR).</p>
+{% endblock %}
