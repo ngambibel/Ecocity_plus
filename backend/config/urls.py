@@ -22,6 +22,8 @@ urlpatterns = [
     path("", include("apps.tarification.urls")),
     # Back-office live (Étape 5)
     path("", include("apps.collectes.urls")),
+    # Paiements espèces (Étape 6)
+    path("", include("apps.paiements.urls")),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/schema/swagger/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),

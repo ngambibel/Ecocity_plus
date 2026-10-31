@@ -38,7 +38,7 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
       <a class="nav {% block nav_tarif %}{% endblock %}" href="{% url 'tarification:liste' %}"><i class="ic i-tag"></i>Tarification</a>
       <a class="nav {% block nav_qr %}{% endblock %}" href="{% url 'clients:qrcodes' %}"><i class="ic i-qr"></i>QR codes</a></nav>
     <nav class="navg"><span>Finance &amp; flotte</span>
-      <a class="nav" href="#"><i class="ic i-wallet"></i>Paiements</a>
+      <a class="nav {% block nav_paiements %}{% endblock %}" href="{% url 'paiements_web:liste' %}"><i class="ic i-wallet"></i>Paiements</a>
       <a class="nav" href="#"><i class="ic i-trike"></i>Flotte</a></nav>
     <nav class="navg"><span>Système</span>
       <a class="nav" href="#"><i class="ic i-shield"></i>Utilisateurs</a>

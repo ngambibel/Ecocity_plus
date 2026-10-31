@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Reçu {{ p.recu }}{% endblock %}
+{% block nav_paiements %}on{% endblock %}
+{% block crumb %}<span>Finance</span><i class="ic i-chev"></i><a href="{% url 'paiements_web:liste' %}">Paiements</a><i class="ic i-chev"></i><b>Reçu {{ p.recu }}</b>{% endblock %}
+
+{% block head_extra %}
+<style>
+@media print {
+  .side, .top, .no-print { display:none !important; }
+  .main, .content, .app { display:block !important; }
+  .recu { border:none !important; }
+}
+.recu{max-width:520px;margin:0 auto}
+.recu .lines{width:100%;border-collapse:collapse;margin-top:12px}
+.recu .lines td{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.recu .lines td.k{color:#9aa}
+.recu .tot{font-family:'JetBrains Mono',monospace;font-size:1.4rem;font-weight:600}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card rise recu">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div><b style="font-size:1.1rem">EcoCity</b><br><span class="t3">Collecte &amp; recyclage — Douala</span></div>
+    <div style="text-align:right"><span class="chip ok">Reçu</span><br><b class="num">{{ p.recu }}</b></div>
+  </div>
+
+  <table class="lines">
+    <tr><td class="k">Date</td><td class="r">{{ p.cree_le|date:"d/m/Y H:i" }}</td></tr>
+    <tr><td class="k">Client</td><td class="r">{{ p.client.nom }}</td></tr>
+    <tr><td class="k">Domicile</td><td class="r">{{ p.domicile.repere|default:"(sans repère)" }}{% if p.domicile.zone %} · {{ p.domicile.zone.code }}{% endif %}</td></tr>
+    <tr><td class="k">Durée</td><td class="r">{{ p.duree_mois }} mois</td></tr>
+    {% if p.abonnement %}<tr><td class="k">Période</td><td class="r">{{ p.abonnement.debut|date:"d/m/Y" }} → {{ p.abonnement.fin|date:"d/m/Y" }}</td></tr>{% endif %}
+    <tr><td class="k">Moyen</td><td class="r">{{ p.get_moyen_display }}</td></tr>
+    <tr><td class="k">Encaissé par</td><td class="r">{{ p.encaisse_par.get_username|default:"—" }}</td></tr>
+    <tr><td class="k">Montant</td><td class="r tot">{{ p.montant }} FCFA</td></tr>
+  </table>
+
+  <div class="no-print" style="margin-top:16px;display:flex;gap:10px">
+    <button class="btn" onclick="window.print()"><i class="ic i-file"></i> Imprimer</button>
+    <a class="btn ghost" href="{% url 'paiements_web:liste' %}">Retour</a>
+  </div>
+</div>
+{% endblock %}

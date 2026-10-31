@@ -1,0 +1,11 @@
+from django.urls import path
+
+from apps.paiements import views
+
+app_name = "paiements_web"
+
+urlpatterns = [
+    path("paiements/", views.paiements_liste, name="liste"),
+    path("paiements/encaisser/", views.encaisser, name="encaisser"),
+    path("paiements/<uuid:pk>/recu/", views.recu, name="recu"),
+]

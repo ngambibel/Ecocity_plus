@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Paiements{% endblock %}
+{% block nav_paiements %}on{% endblock %}
+{% block crumb %}<span>Finance</span><i class="ic i-chev"></i><b>Paiements</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{{ total }} paiement{{ total|pluralize }}</div>
+    <h1>Paiements</h1>
+    <p>Avant l'argent réel (pilote), seuls les paiements <b>en espèces</b> sont saisis, par le
+       superviseur. Chaque encaissement ouvre l'abonnement au tarif figé et imprime un reçu numéroté.</p>
+  </div>
+</div>
+
+{% if messages %}{% for m in messages %}
+  <div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>
+{% endfor %}{% endif %}
+
+<div class="card rise" style="margin-bottom:16px">
+  <h3 style="margin:0 0 12px">Encaisser un paiement espèces</h3>
+  <form method="post" action="{% url 'paiements_web:encaisser' %}"
+        style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    {% csrf_token %}
+    <label style="display:flex;flex-direction:column;gap:4px;min-width:280px;flex:1">
+      <span class="t3">Domicile</span>
+      <select name="domicile" required class="inp">
+        <option value="" disabled selected>Choisir un domicile…</option>
+        {% for d in domiciles %}
+          <option value="{{ d.id }}">{{ d.client.nom }} — {{ d.repere|default:"(sans repère)" }}{% if d.zone %} · {{ d.zone.code }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:4px">
+      <span class="t3">Durée</span>
+      <select name="duree_mois" class="inp">
+        {% for mois in durees %}<option value="{{ mois }}">{{ mois }} mois</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn" type="submit"><i class="ic i-wallet"></i> Encaisser</button>
+  </form>
+  <p class="t3" style="margin:10px 0 0">Le montant est calculé depuis le tarif en vigueur du domicile ;
+     sans tarif validé, l'encaissement est refusé.</p>
+</div>
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Reçu</th><th>Client · domicile</th><th class="r">Montant</th><th>Durée</th><th>Moyen</th><th>Statut</th><th>Encaissé par</th><th>Date</th></tr></thead>
+    <tbody class="stg">
+      {% for p in paiements %}
+      <tr>
+        <td class="num"><a href="{% url 'paiements_web:recu' p.id %}">{{ p.recu|default:"—" }}</a></td>
+        <td>{{ p.client.nom }}<br><span class="t3">{{ p.domicile.repere|default:"(sans repère)" }}</span></td>
+        <td class="r num">{{ p.montant }} FCFA</td>
+        <td>{{ p.duree_mois }} mois</td>
+        <td><span class="chip">{{ p.get_moyen_display }}</span></td>
+        <td><span class="chip {% if p.statut == 'confirme' %}ok{% elif p.statut == 'echoue' %}bad{% else %}warn{% endif %}">{{ p.get_statut_display }}</span></td>
+        <td>{{ p.encaisse_par.get_username|default:"—" }}</td>
+        <td class="t3">{{ p.cree_le|date:"d/m/Y H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="t3" style="padding:28px;text-align:center">Aucun paiement enregistré.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
