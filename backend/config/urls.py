@@ -13,6 +13,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.comptes.api import ObtenirJetonView
+from apps.paiements.api import WebhookCamPayView as PaiementsWebhookCamPayView
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="tableau_de_bord.html"), name="tableau-de-bord"),
@@ -34,4 +35,6 @@ urlpatterns = [
     path("api/v1/auth/token/rafraichir/", TokenRefreshView.as_view(), name="token-rafraichir"),
     # API terrain (Étape 5) : collecteur & superviseur.
     path("api/v1/", include("apps.collectes.api.urls")),
+    # Webhook paiement CamPay (Étape 7).
+    path("api/v1/paiements/webhook/campay/", PaiementsWebhookCamPayView.as_view(), name="webhook-campay"),
 ]

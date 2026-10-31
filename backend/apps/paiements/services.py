@@ -21,6 +21,7 @@ from apps.integrations import registry
 from apps.integrations.ports import StatutPaiement as StatutPasserelle
 from apps.paiements.models import (
     SEQUENCE_RECU,
+    EvenementWebhook,
     MoyenPaiement,
     OriginePaiement,
     Paiement,
@@ -209,3 +210,144 @@ def crediter_paiement(paiement: Paiement, *, montant_confirme: int, reference_ex
         paiement.reference = reference_externe
     paiement.save(update_fields=["statut", "abonnement", "reference", "modifie_le"])
     return abonnement, True
+
+
+# --- Webhook & réconciliation ------------------------------------------------
+def _alerter_superviseurs(evenement: str, contexte: dict) -> None:
+    """Notifie les superviseurs actifs (best-effort : ignoré si aucun gabarit/adresse)."""
+    from apps.comptes.models import Utilisateur
+    from apps.notifications.services import notifier
+
+    for sup in Utilisateur.objects.filter(role=Role.SUPERVISEUR, is_active=True):
+        try:
+            notifier(sup, evenement, contexte)
+        except Exception:  # noqa: BLE001 — une alerte ne doit jamais casser le flux paiement
+            pass
+
+
+def enregistrer_evenement_webhook(
+    *, fournisseur: str, identifiant: str, payload: dict, reference_interne: str = ""
+):
+    """Crée l'événement webhook (unique par fournisseur+identifiant). `cree=False` si doublon."""
+    evenement, cree = EvenementWebhook.objects.get_or_create(
+        fournisseur=fournisseur,
+        identifiant=identifiant,
+        defaults={"payload": payload, "reference": reference_interne},
+    )
+    return evenement, cree
+
+
+def _paiement_pour_reference(reference_interne: str) -> Paiement | None:
+    if not reference_interne:
+        return None
+    return Paiement.objects.filter(reference_interne=reference_interne).first()
+
+
+def traiter_evenement(evenement: EvenementWebhook) -> str:
+    """Relit le statut chez le fournisseur et crédite si réussi (webhook = simple signal).
+
+    Marque l'événement traité et renvoie un code de résultat. On ne crédite jamais depuis le
+    corps du webhook : on **re-vérifie** auprès du fournisseur (anti-rejeu et anti-falsification).
+    """
+    if evenement.traite:
+        return "deja_traite"
+
+    reference_interne = evenement.reference or str(evenement.payload.get("external_reference", ""))
+    paiement = _paiement_pour_reference(reference_interne)
+    if paiement is None:
+        evenement.traite = True
+        evenement.resultat = "paiement_introuvable"
+        evenement.save(update_fields=["traite", "resultat", "modifie_le"])
+        return "paiement_introuvable"
+
+    resultat = _appliquer_statut_fournisseur(paiement)
+    evenement.traite = True
+    evenement.resultat = resultat
+    evenement.paiement = paiement
+    evenement.save(update_fields=["traite", "resultat", "paiement", "modifie_le"])
+    return resultat
+
+
+def _appliquer_statut_fournisseur(paiement: Paiement, *, alerte_si_tardif: bool = False) -> str:
+    """Relit le statut fournisseur et applique (crédit / échec). Renvoie un code de résultat."""
+    if not paiement.reference:
+        return "sans_reference"
+
+    releve = registry.passerelle("paiement").statut(reference=paiement.reference)
+    if releve.statut == StatutPasserelle.REUSSI:
+        try:
+            _abo, cree = crediter_paiement(
+                paiement, montant_confirme=releve.montant, reference_externe=paiement.reference
+            )
+        except ErreurConflit:
+            _alerter_superviseurs(
+                "paiement_ecart_montant",
+                {"reference": paiement.reference_interne, "attendu": paiement.montant,
+                 "confirme": releve.montant},
+            )
+            return "ecart_montant"
+        if cree and alerte_si_tardif:
+            _alerter_superviseurs(
+                "paiement_succes_tardif", {"reference": paiement.reference_interne}
+            )
+        return "credite" if cree else "deja_credite"
+
+    if releve.statut == StatutPasserelle.ECHEC:
+        if paiement.statut != StatutPaiement.CONFIRME:
+            paiement.statut = StatutPaiement.ECHOUE
+            paiement.save(update_fields=["statut", "modifie_le"])
+        return "echoue"
+
+    return "en_attente"
+
+
+def reconcilier_en_attente(*, limite_echec_minutes: int = 15, fenetre_heures: int = 24) -> dict:
+    """Réconcilie les paiements Mobile Money récents (tâche 5 min, §7.4).
+
+    - `en_attente` devenu réussi → crédité (avec alerte si au-delà de la limite = succès tardif) ;
+    - `en_attente` au-delà de `limite_echec_minutes` et toujours non payé → marqué échoué ;
+    - `echoue` récent devenu réussi chez l'opérateur → crédité (succès tardif + alerte).
+    """
+    maintenant = timezone.now()
+    limite = maintenant - dt.timedelta(minutes=limite_echec_minutes)
+    depuis = maintenant - dt.timedelta(hours=fenetre_heures)
+    paiements = Paiement.objects.filter(
+        moyen=MoyenPaiement.MOBILE_MONEY,
+        statut__in=[StatutPaiement.EN_ATTENTE, StatutPaiement.ECHOUE],
+        cree_le__gte=depuis,
+    )
+    compteur = {"credite": 0, "echoue": 0, "en_attente": 0, "ecart_montant": 0, "deja_credite": 0,
+                "sans_reference": 0}
+    for paiement in paiements:
+        tardif = paiement.cree_le < limite
+        resultat = _appliquer_statut_fournisseur(paiement, alerte_si_tardif=tardif)
+        # Un paiement en attente trop vieux et toujours non payé bascule en échec.
+        if resultat == "en_attente" and tardif and paiement.statut == StatutPaiement.EN_ATTENTE:
+            paiement.statut = StatutPaiement.ECHOUE
+            paiement.save(update_fields=["statut", "modifie_le"])
+            resultat = "echoue"
+        compteur[resultat] = compteur.get(resultat, 0) + 1
+    return compteur
+
+
+def rapprochement_nocturne(*, jour: dt.date | None = None) -> list[dict]:
+    """Rapprochement quotidien (3 h) : liste les écarts statut local ↔ fournisseur du jour."""
+    jour = jour or aujourdhui()
+    paiements = Paiement.objects.filter(
+        moyen=MoyenPaiement.MOBILE_MONEY, cree_le__date=jour
+    ).exclude(reference="")
+    passe = registry.passerelle("paiement")
+    ecarts: list[dict] = []
+    for paiement in paiements:
+        releve = passe.statut(reference=paiement.reference)
+        confirme_local = paiement.statut == StatutPaiement.CONFIRME
+        reussi_fournisseur = releve.statut == StatutPasserelle.REUSSI
+        if confirme_local != reussi_fournisseur:
+            ecarts.append({
+                "reference": paiement.reference_interne,
+                "local": paiement.statut,
+                "fournisseur": str(releve.statut),
+            })
+    if ecarts:
+        _alerter_superviseurs("rapprochement_ecarts", {"nombre": len(ecarts)})
+    return ecarts

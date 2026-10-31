@@ -149,6 +149,20 @@ CELERY_TASK_DEFAULT_QUEUE = "defaut"
 CELERY_TASK_QUEUES_NAMES = ["critique", "notifications", "lourd", "defaut"]
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
+# Tâches périodiques (le DatabaseScheduler synchronise ces entrées en base au démarrage).
+from celery.schedules import crontab  # noqa: E402
+
+CELERY_BEAT_SCHEDULE = {
+    "reconcilier-paiements": {
+        "task": "apps.paiements.tasks.reconcilier_paiements",
+        "schedule": 300.0,  # toutes les 5 minutes (§7.4)
+    },
+    "rapprochement-paiements-nocturne": {
+        "task": "apps.paiements.tasks.rapprochement_nocturne_task",
+        "schedule": crontab(hour=3, minute=0),  # chaque nuit à 3 h 00
+    },
+}
+
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
