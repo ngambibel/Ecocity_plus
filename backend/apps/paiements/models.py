@@ -27,6 +27,17 @@ class StatutPaiement(models.TextChoices):
     ECHOUE = "echoue", "Échoué"
 
 
+class Operateur(models.TextChoices):
+    MTN = "mtn", "MTN Mobile Money"
+    ORANGE = "orange", "Orange Money"
+
+
+class OriginePaiement(models.TextChoices):
+    SUPERVISEUR = "superviseur", "Superviseur (espèces ou saisie)"
+    BOUTON = "bouton", "Bouton « Renouveler » (app client)"
+    SCAN_QR = "scan_qr", "Scan du QR (app client)"
+
+
 class Paiement(ModeleBase):
     """Un encaissement rattaché à un domicile, et à l'abonnement qu'il a ouvert."""
 
@@ -50,8 +61,17 @@ class Paiement(ModeleBase):
 
     #: Numéro de reçu (séquence PostgreSQL). Nul pour un paiement sans reçu papier.
     numero_recu = models.BigIntegerField("n° de reçu", null=True, blank=True, unique=True)
-    #: Référence du fournisseur (Mobile Money) — vide pour les espèces.
+    #: Référence interne préfixe + ULID (Mobile Money) ; sert d'external_reference au fournisseur.
+    reference_interne = models.CharField(
+        "référence interne", max_length=40, null=True, blank=True, unique=True
+    )
+    #: Référence du fournisseur (transaction CamPay) — vide pour les espèces.
     reference = models.CharField("référence fournisseur", max_length=120, blank=True, default="")
+    operateur = models.CharField("opérateur", max_length=10, choices=Operateur.choices, blank=True, default="")
+    origine = models.CharField(
+        "origine", max_length=12, choices=OriginePaiement.choices, default=OriginePaiement.SUPERVISEUR
+    )
+    payeur = models.CharField("téléphone du payeur", max_length=16, blank=True, default="")
     encaisse_par = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -74,3 +94,35 @@ class Paiement(ModeleBase):
         if self.numero_recu is None:
             return ""
         return f"ESP-{self.numero_recu:06d}"
+
+
+class EvenementWebhook(ModeleBase):
+    """Notification brute reçue d'un fournisseur de paiement (CamPay).
+
+    Le webhook n'est qu'un **signal** : on enregistre le brut, on répond 200, puis une tâche
+    relit le statut chez le fournisseur et crédite. L'unicité `(fournisseur, identifiant)`
+    garantit qu'un webhook rejoué (doublon) n'est traité **qu'une seule fois**.
+    """
+
+    fournisseur = models.CharField("fournisseur", max_length=30, default="campay")
+    identifiant = models.CharField("identifiant fournisseur", max_length=120)
+    payload = models.JSONField("charge brute", default=dict)
+    reference = models.CharField("référence interne visée", max_length=40, blank=True, default="")
+    traite = models.BooleanField("traité", default=False)
+    resultat = models.CharField("résultat du traitement", max_length=120, blank=True, default="")
+    paiement = models.ForeignKey(
+        Paiement, on_delete=models.SET_NULL, null=True, blank=True, related_name="evenements"
+    )
+
+    class Meta:
+        verbose_name = "événement webhook"
+        verbose_name_plural = "événements webhook"
+        ordering = ["-cree_le"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["fournisseur", "identifiant"], name="webhook_unique_par_fournisseur"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.fournisseur}:{self.identifiant} ({'traité' if self.traite else 'reçu'})"
