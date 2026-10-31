@@ -9,7 +9,7 @@ from django.db import transaction
 
 from apps.clients.models import Client, Domicile, QrCode, StatutCycleVie, StatutQr, Volume
 from apps.core.dates import aujourdhui, maintenant
-from apps.core.exceptions import ErreurConflit, ErreurValidation
+from apps.core.exceptions import ErreurConflit, ErreurIntrouvable, ErreurValidation
 from apps.zones.services import zone_pour_point
 
 #: Précision GPS exigée à l'enrôlement (scénario §3) : sinon nouvelle tentative.
@@ -107,3 +107,37 @@ def demenager(
         volume=domicile.volume,
         statut=StatutCycleVie.PROSPECT,
     )
+
+
+# --- Côté compte client (app Client, Étape 7) --------------------------------
+def domiciles_du_compte(utilisateur):
+    """Domiciles rattachés au compte client. Le lien compte↔client est le **téléphone**
+    Mobile Money (il n'y a pas de FK) : un compte voit les domiciles des clients qui
+    portent son numéro."""
+    return (
+        Domicile.objects.filter(client__telephone=utilisateur.telephone)
+        .select_related("client", "zone")
+        .order_by("repere")
+    )
+
+
+def resoudre_qr_pour_compte(jeton: str, utilisateur) -> Domicile:
+    """Résout un QR scanné vers le domicile du compte, pour un renouvellement.
+
+    **Anti-énumération** (§7.6) : réponse identique (`ErreurIntrouvable`) que le QR soit
+    inconnu, libre, désactivé, ou attribué au domicile **d'un autre client** — on ne révèle
+    jamais l'existence d'un QR d'autrui.
+    """
+    qr = (
+        QrCode.objects.filter(jeton=jeton)
+        .select_related("domicile__client", "domicile__zone")
+        .first()
+    )
+    if (
+        qr is None
+        or qr.statut != StatutQr.ATTRIBUE
+        or qr.domicile is None
+        or qr.domicile.client.telephone != utilisateur.telephone
+    ):
+        raise ErreurIntrouvable("QR inconnu.")
+    return qr.domicile

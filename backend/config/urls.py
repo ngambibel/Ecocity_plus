@@ -35,6 +35,8 @@ urlpatterns = [
     path("api/v1/auth/token/rafraichir/", TokenRefreshView.as_view(), name="token-rafraichir"),
     # API terrain (Étape 5) : collecteur & superviseur.
     path("api/v1/", include("apps.collectes.api.urls")),
+    # API compte client (Étape 7) : /api/v1/moi/…
+    path("api/v1/moi/", include("apps.clients.api.urls")),
     # Webhook paiement CamPay (Étape 7).
     path("api/v1/paiements/webhook/campay/", PaiementsWebhookCamPayView.as_view(), name="webhook-campay"),
 ]
