@@ -22,13 +22,13 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
 
     {# Les liens pointent vers "#" tant que la route n'existe pas (ajoutées au fil des étapes). #}
     <nav class="navg"><span>Pilotage</span>
-      <a class="nav {% block nav_dash %}{% endblock %}" href="{% url 'tableau-de-bord' %}"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+      <a class="nav {% block nav_dash %}{% endblock %}" href="{% url 'rapports_web:tableau-de-bord' %}"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
       <a class="nav {% block nav_pilote %}{% endblock %}" href="{% url 'pilote_web:tableau' %}"><i class="ic i-chart"></i>Pilote</a>
-      <a class="nav" href="#"><i class="ic i-chart"></i>Rentabilité</a></nav>
+      <a class="nav {% block nav_rentabilite %}{% endblock %}" href="{% url 'rapports_web:rentabilite' %}"><i class="ic i-chart"></i>Rentabilité</a></nav>
     <nav class="navg"><span>Opérations</span>
       <a class="nav {% block nav_tournees %}{% endblock %}" href="{% url 'collectes_web:tournees' %}"><i class="ic i-route"></i>Tournées</a>
       <a class="nav {% block nav_decisions %}{% endblock %}" href="{% url 'collectes_web:decisions' %}"><i class="ic i-scale"></i>Décisions</a>
-      <a class="nav" href="#"><i class="ic i-msg"></i>Réclamations</a></nav>
+      <a class="nav {% block nav_reclamations %}{% endblock %}" href="{% url 'reclamations_web:liste' %}"><i class="ic i-msg"></i>Réclamations</a></nav>
     <nav class="navg"><span>Clients</span>
       <a class="nav {% block nav_clients %}{% endblock %}" href="{% url 'clients:liste' %}"><i class="ic i-users"></i>Clients</a>
       <a class="nav" href="#"><i class="ic i-calx"></i>Absences</a>
@@ -40,7 +40,7 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
       <a class="nav {% block nav_qr %}{% endblock %}" href="{% url 'clients:qrcodes' %}"><i class="ic i-qr"></i>QR codes</a></nav>
     <nav class="navg"><span>Finance &amp; flotte</span>
       <a class="nav {% block nav_paiements %}{% endblock %}" href="{% url 'paiements_web:liste' %}"><i class="ic i-wallet"></i>Paiements</a>
-      <a class="nav" href="#"><i class="ic i-trike"></i>Flotte</a></nav>
+      <a class="nav {% block nav_flotte %}{% endblock %}" href="{% url 'flotte_web:liste' %}"><i class="ic i-trike"></i>Flotte</a></nav>
     <nav class="navg"><span>Système</span>
       <a class="nav" href="#"><i class="ic i-shield"></i>Utilisateurs</a>
       <a class="nav" href="#"><i class="ic i-send"></i>Notifications</a>

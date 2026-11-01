@@ -16,7 +16,7 @@ def test_reglages_cles():
 @pytest.mark.django_db
 def test_tableau_de_bord_sert_le_theme(client):
     """La page racine s'affiche via Django avec le thème EcoCity."""
-    response = client.get(reverse("tableau-de-bord"))
+    response = client.get(reverse("rapports_web:tableau-de-bord"))
     assert response.status_code == 200
     assert b"EcoCity" in response.content
 

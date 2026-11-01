@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-
 {% block title %}EcoCity · Tableau de bord{% endblock %}
 {% block nav_dash %}on{% endblock %}
 {% block crumb %}<span>Pilotage</span><i class="ic i-chev"></i><b>Tableau de bord</b>{% endblock %}
@@ -7,17 +6,46 @@
 {% block content %}
 <div class="phead rise">
   <div>
-    <div class="eyebrow"><span class="pd"></span>Étape 1 · fondations en place</div>
-    <h1>Le back-office est servi par Django.</h1>
-    <p>Écran volontairement vide : il prouve que le thème EcoCity (base.html, static, HTMX/Alpine) s'affiche via Django.
-       Les indicateurs réels arrivent à partir de l'Étape 5 (live) puis 8 (agrégats).</p>
+    <div class="eyebrow"><span class="pd"></span>{{ jour|date:"l d/m/Y" }}</div>
+    <h1>Tableau de bord du jour</h1>
   </div>
 </div>
 
-<div class="g c4 stg">
-  <div class="card kpi"><div class="lb"><i class="ic i-check"></i>Socle</div><div class="v num">OK</div><span class="delta up">Django 5.2 · PostGIS</span></div>
-  <div class="card kpi"><div class="lb"><i class="ic i-route"></i>Files Celery</div><div class="v num">4</div><span class="delta up">critique · notifications · lourd · defaut</span></div>
-  <div class="card kpi"><div class="lb"><i class="ic i-wallet"></i>Argent</div><div class="v num">FCFA</div><span class="delta up">entiers, aucun flottant</span></div>
-  <div class="card kpi"><div class="lb"><i class="ic i-spark"></i>Fuseau</div><div class="v num">Douala</div><span class="delta up">USE_TZ=True</span></div>
+<div class="g c4 stg" style="margin-bottom:16px">
+  <div class="card kpi"><div class="lb"><i class="ic i-route"></i>Tournées</div>
+    <div class="v num">{{ n_tournees }}</div><span class="delta up">{{ en_cours }} en cours</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-scale"></i>À traiter</div>
+    <div class="v num">{{ incidents }}</div><span class="delta {% if incidents %}down{% else %}up{% endif %}">décisions + réclamations</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-trike"></i>Tricycles en panne</div>
+    <div class="v num">{{ pannes|length }}</div><span class="delta {% if pannes %}down{% else %}up{% endif %}">{{ passages_incident }} incident(s) terrain</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-wallet"></i>Encaissé aujourd'hui</div>
+    <div class="v num">{{ paiements_total }} FCFA</div><span class="delta up">{{ paiements_n }} paiement(s)</span></div>
 </div>
+
+<div class="card tight rise">
+  <h3 style="margin:0;padding:12px 16px">Tournées du jour</h3>
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Zone</th><th>Collecteur</th><th>Tricycle</th><th>Statut</th><th class="r">Avancement</th></tr></thead>
+    <tbody class="stg">
+      {% for l in lignes %}
+      <tr>
+        <td><a href="{% url 'collectes_web:tournee-live' l.t.id %}">{{ l.t.zone.code }}</a></td>
+        <td>{{ l.t.collecteur.get_username|default:"—" }}</td>
+        <td>{% if l.t.tricycle %}{{ l.t.tricycle.code }}{% else %}<span class="t3">—</span>{% endif %}</td>
+        <td><span class="chip {% if l.t.statut == 'cloturee' %}ok{% elif l.t.statut == 'en_cours' %}warn{% else %}mute{% endif %}">{{ l.t.get_statut_display }}</span></td>
+        <td class="r num">{{ l.avancement }} %</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="t3" style="padding:24px;text-align:center">Aucune tournée aujourd'hui.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% if pannes %}
+<div class="card rise" style="margin-top:16px;border-color:rgba(255,92,122,.35)">
+  <h3 style="margin:0 0 8px">Tricycles en panne</h3>
+  {% for t in pannes %}<span class="chip bad">{{ t.code }}{% if t.zone %} · {{ t.zone.code }}{% endif %}</span> {% endfor %}
+</div>
+{% endif %}
 {% endblock %}

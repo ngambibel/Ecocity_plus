@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Rentabilité{% endblock %}
+{% block nav_rentabilite %}on{% endblock %}
+{% block crumb %}<span>Pilotage</span><i class="ic i-chev"></i><b>Rentabilité</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">Mois de {{ periode|date:"m/Y" }}</div>
+    <h1>Rentabilité par zone</h1>
+    <p>Revenu reconnu par collecte, charges imputées (carburant, maintenance, amortissement,
+       salaire). Marge = revenu − coûts.</p>
+  </div>
+</div>
+
+<div class="g c4 stg" style="margin-bottom:16px">
+  <div class="card kpi"><div class="lb">Revenu</div><div class="v num">{{ totaux.revenu }} FCFA</div></div>
+  <div class="card kpi"><div class="lb">Coûts</div><div class="v num">{{ totaux.cout }} FCFA</div></div>
+  <div class="card kpi"><div class="lb">Marge</div><div class="v num">{{ totaux.marge }} FCFA</div>
+    <span class="delta {% if totaux.marge < 0 %}down{% else %}up{% endif %}">globale</span></div>
+  <div class="card kpi"><div class="lb">À suivre</div><div class="v num">{{ reclamations_ouvertes }}</div>
+    <span class="delta down">{{ impayes }} impayé(s)</span></div>
+</div>
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Zone</th><th class="r">Réalisation</th><th class="r">Effectuées</th><th class="r">Revenu</th><th class="r">Coûts</th><th class="r">Coût/collecte</th><th class="r">Marge</th></tr></thead>
+    <tbody class="stg">
+      {% for l in lignes %}
+      <tr>
+        <td>{{ l.f.zone.code }} — {{ l.f.zone.nom }}</td>
+        <td class="r num">{{ l.realisation }} %</td>
+        <td class="r num">{{ l.f.n_effectuees }}</td>
+        <td class="r num">{{ l.f.revenu }}</td>
+        <td class="r num">{{ l.f.cout_total }}</td>
+        <td class="r num">{{ l.cout_collecte }}</td>
+        <td class="r num"><span class="chip {% if l.f.marge < 0 %}bad{% else %}ok{% endif %}">{{ l.f.marge }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="t3" style="padding:24px;text-align:center">Aucun agrégat pour ce mois (lancer le calcul des rapports).</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

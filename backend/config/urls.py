@@ -8,7 +8,6 @@
 
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenRefreshView
 
@@ -16,7 +15,11 @@ from apps.comptes.api import ObtenirJetonView
 from apps.paiements.api import WebhookCamPayView as PaiementsWebhookCamPayView
 
 urlpatterns = [
-    path("", TemplateView.as_view(template_name="tableau_de_bord.html"), name="tableau-de-bord"),
+    # Tableau de bord du jour + rentabilité (Étape 8)
+    path("", include("apps.rapports.urls")),
+    # Flotte & réclamations (Étape 8)
+    path("", include("apps.flotte.urls")),
+    path("", include("apps.reclamations.urls")),
     # Back-office Référentiel (Étape 3)
     path("", include("apps.clients.urls")),
     path("", include("apps.zones.urls")),

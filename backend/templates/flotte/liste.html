@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Flotte{% endblock %}
+{% block nav_flotte %}on{% endblock %}
+{% block crumb %}<span>Finance &amp; flotte</span><i class="ic i-chev"></i><b>Flotte</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{{ total }} tricycle{{ total|pluralize }} · coûts {{ periode_label }}</div>
+    <h1>Flotte</h1>
+    <p>Fiches tricycles : coût au km et consommation aux 100 km (dernier mois agrégé).</p>
+  </div>
+</div>
+
+{% if pannes %}
+<div class="card rise" style="margin-bottom:12px;border-color:rgba(255,92,122,.35)">
+  <b>Pannes en cours :</b>
+  {% for p in pannes %}<span class="chip bad">{{ p.tricycle.code }}</span> {% endfor %}
+</div>
+{% endif %}
+
+<div class="card tight rise">
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Code</th><th>Zone</th><th>Statut</th><th class="r">Km</th><th class="r">Litres (mois)</th><th class="r">Carburant</th><th class="r">Maintenance</th><th class="r">Coût/km</th><th class="r">Conso/100</th></tr></thead>
+    <tbody class="stg">
+      {% for l in lignes %}
+      <tr>
+        <td>{{ l.tri.code }}</td>
+        <td>{% if l.tri.zone %}{{ l.tri.zone.code }}{% else %}<span class="t3">—</span>{% endif %}</td>
+        <td><span class="chip {% if l.tri.statut == 'disponible' %}ok{% elif l.tri.statut == 'en_panne' %}bad{% else %}warn{% endif %}">{{ l.tri.get_statut_display }}</span></td>
+        <td class="r num">{{ l.tri.km }}</td>
+        {% if l.fait %}
+          <td class="r num">{{ l.fait.litres }}</td>
+          <td class="r num">{{ l.fait.cout_carburant }}</td>
+          <td class="r num">{{ l.fait.cout_maintenance }}</td>
+          <td class="r num">{{ l.fait.cout_par_km }}</td>
+          <td class="r num">{{ l.fait.conso_100 }}</td>
+        {% else %}
+          <td class="r t3" colspan="5">pas d'agrégat</td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="t3" style="padding:24px;text-align:center">Aucun tricycle.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
