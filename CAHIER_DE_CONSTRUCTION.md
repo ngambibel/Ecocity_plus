@@ -23,7 +23,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 5 | App Personnel hors ligne | ✅ Terminée (back-end + API + écrans live + app mobile Ionic/React) | 2026-10-31 |
 | 6 | Pilote sur une zone | ✅ Logiciel du pilote livré (collecte réelle = opérationnel) | 2026-10-31 |
 | 7 | Paiements CamPay, relances, app client | ✅ Terminée (code) — vrais SMS/FCM + porte prod à l'exploitation | 2026-11-01 |
-| 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
+| 8 | Flotte, réclamations, rapports & tableaux de bord | ✅ Terminée (code) — marges validées 1 mois réel à l'exploitation | 2026-11-01 |
 | 9 | Optimisation | ⏳ À venir | — |
 
 ---
@@ -671,5 +671,59 @@ arrive en double, en retard ou jamais. Tout passe d'abord sur l'**environnement 
 ## Prochaine étape
 **Étape 8 — Flotte, réclamations, rapports & tableaux de bord** (tricycles/carburant/maintenance,
 contestations sous 48 h, exports, indicateurs & rentabilité).
+
+---
+
+# Étape 8 — Flotte, réclamations, rapports & tableaux de bord
+**Date : 2026-11-01 · Statut : ✅ Terminée (code) — « marges validées sur un mois réel » à l'exploitation**
+
+## Objectif
+L'administrateur voit chaque matin quelle zone / quel tricycle gagne ou perd de l'argent :
+flotte suivie au coût réel, réclamations traitées, agrégats nocturnes, tableaux de bord & exports.
+
+## 8.1 — Flotte (livré le 2026-11-01)
+App `flotte` : `Tricycle` (zone principale, km, amortissement), `PleinCarburant`, `PlanMaintenance`
+(seuils km/jours), `Maintenance`, `Panne` ; FK `tricycle` sur `Tournee`. Services : `affecter_tricycle`
+(mêmes garde-fous que le collecteur, journalisé), `enregistrer_plein`/`maintenance` (maj km, remet
+disponible), `declarer_panne` en tournée → **réaffectation** d'un tricycle de secours sinon **report
+au prochain dimanche**, `maintenances_dues` (alerte 7 h). 8 tests.
+
+## 8.2 — Réclamations (livré le 2026-11-01)
+App `reclamations` : contestation **sous 24 h**, échéance de décision **48 h**, acceptation →
+**avoir au prorata** (montant abonnement ÷ collectes réelles). Endpoint client
+`/api/v1/moi/reclamations/` (cadré au compte). 4 tests.
+
+## 8.3 — Rapports / agrégats (livré le 2026-11-01)
+App `rapports` : `FaitTourneeJour`/`FaitZoneJour`/`FaitZoneMois`/`FaitCollecteurMois`/`FaitTricycleMois`.
+`calculer_faits_jour`/`mois` idempotents : **revenu reconnu par collecte**, **imputation**
+carburant+maintenance+amortissement+salaire (charges du tricycle/collecteur réparties entre ses
+tournées du jour), marge signée, coût/km et conso/100. Tâche Celery 2 h + beat. 3 tests.
+
+## 8.4 — Exports + décision marge (livré le 2026-11-01)
+Exports **Excel (openpyxl)** et **PDF (fpdf2** — choisi au lieu de WeasyPrint pour éviter les
+dépendances système lourdes sur cet environnement proxy ; même livrable). Tâche d'export + tâche
+mensuelle `decision_marge_negative_mensuelle` (zones en perte 2 mois de suite → alerte) + beat. 3 tests.
+
+## 8.5 — Back-office (livré le 2026-11-01)
+- **Tableau de bord du jour** (live) : tournées + avancement, incidents/décisions, tricycles en panne,
+  encaissé du jour (remplace l'écran statique).
+- **Rentabilité** `/rentabilite/` : réalisation, revenu, coûts, coût/collecte, marge par zone, impayés,
+  réclamations ouvertes (§9).
+- **Flotte** `/flotte/` : fiches tricycles (coût/km, conso/100, pannes). **Réclamations** `/reclamations/` :
+  file à trancher + décision. **Rapports** `/rapports/` : téléchargement Excel/PDF.
+- 6 tests de vue (+ smoke mis à jour).
+
+## 8.6 — Vérification (le 2026-11-01)
+- `pytest` : **189 passed** (+29 à l'Étape 8). `ruff` vert ; `makemigrations --check` propre ;
+  `manage.py check` 0 souci. HTTP réel : `/`, `/rentabilite/`, `/flotte/`, `/reclamations/`, `/rapports/` → 200.
+- `openpyxl` + `fpdf2` ajoutés à `pyproject` (image reconstruite).
+
+## 8.7 — Reste (hors code, exploitation)
+- **Porte de sortie** : marges validées sur **un mois réel**, cohérentes avec la comptabilité.
+- `seed_demo` n'alimente pas encore la flotte/les faits (possibilité : étendre pour une démo complète).
+
+## Prochaine étape
+**Étape 9 — Optimisation** : ordre de passage v2 (OSRM + OR-Tools), app client complète
+(contestation/signalements), parrainage & remises multi-mois, mises à jour OTA, 2ᵉ agrégateur, purge photos.
 
 ---
