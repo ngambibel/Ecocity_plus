@@ -1,0 +1,59 @@
+/* Thème EcoCity pour Ionic — mode sombre (identité du projet).
+ * Braise #C2410C · Orange #F26A1B · Flamme #FF8A3D · Ambre #FFB547 · fond #0B090C */
+
+:root {
+  --ion-color-primary: #f26a1b;
+  --ion-color-primary-rgb: 242, 106, 27;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #c2410c;
+  --ion-color-primary-tint: #ff8a3d;
+
+  --ion-color-secondary: #ffb547;
+  --ion-color-secondary-rgb: 255, 181, 71;
+  --ion-color-secondary-contrast: #0b090c;
+
+  --ion-color-success: #34e0a1;
+  --ion-color-success-rgb: 52, 224, 161;
+  --ion-color-success-contrast: #0b090c;
+
+  --ion-color-warning: #ffb547;
+  --ion-color-warning-rgb: 255, 181, 71;
+  --ion-color-warning-contrast: #0b090c;
+
+  --ion-color-danger: #ff5c7a;
+  --ion-color-danger-rgb: 255, 92, 122;
+  --ion-color-danger-contrast: #ffffff;
+
+  --ion-color-tertiary: #38d6ff;
+  --ion-color-tertiary-rgb: 56, 214, 255;
+  --ion-color-tertiary-contrast: #0b090c;
+}
+
+:root {
+  --ion-background-color: #0b090c;
+  --ion-background-color-rgb: 11, 9, 12;
+  --ion-text-color: #f4f1ee;
+  --ion-text-color-rgb: 244, 241, 238;
+
+  --ion-toolbar-background: #141016;
+  --ion-item-background: #141016;
+  --ion-card-background: #141016;
+  --ion-border-color: #2a2430;
+
+  --ion-color-step-50: #171319;
+  --ion-color-step-100: #1d1821;
+  --ion-color-step-150: #241e29;
+  --ion-color-step-200: #2a2430;
+  --ion-color-step-250: #312a38;
+  --ion-color-step-300: #37303f;
+  --ion-color-step-350: #3e3647;
+  --ion-color-step-400: #4a4350;
+  --ion-color-step-500: #6b6472;
+  --ion-color-step-600: #8d8793;
+  --ion-color-step-700: #afa9b4;
+  --ion-color-step-800: #d1cdd5;
+  --ion-color-step-900: #f4f1ee;
+
+  --ion-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

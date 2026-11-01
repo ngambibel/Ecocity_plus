@@ -1,0 +1,150 @@
+import { ApiError, type DomicileResume } from "@ecocity/api-client";
+import {
+  IonBadge,
+  IonButton,
+  IonButtons,
+  IonCard,
+  IonCardContent,
+  IonCardHeader,
+  IonCardSubtitle,
+  IonCardTitle,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonNote,
+  IonPage,
+  IonRefresher,
+  IonRefresherContent,
+  IonSpinner,
+  IonText,
+  IonTitle,
+  IonToolbar,
+  type RefresherCustomEvent,
+} from "@ionic/react";
+import { qrCodeOutline } from "ionicons/icons";
+import { useCallback, useEffect, useState } from "react";
+
+import { ProgrammeModal } from "../components/ProgrammeModal";
+import { type CibleRenouvellement, RenouvelerModal } from "../components/RenouvelerModal";
+import { ScanIndisponible, scannerQr } from "../native/qr";
+import { useAuth } from "../state/AuthContext";
+
+export function AccueilPage() {
+  const { client, claims } = useAuth();
+  const [domiciles, setDomiciles] = useState<DomicileResume[]>([]);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [programme, setProgramme] = useState<{ id: string; repere: string } | null>(null);
+  const [cible, setCible] = useState<CibleRenouvellement | null>(null);
+
+  const charger = useCallback(async () => {
+    setErreur(null);
+    try {
+      setDomiciles(await client.mesDomiciles());
+    } catch (err) {
+      setErreur(err instanceof ApiError ? err.message : "Chargement impossible.");
+    } finally {
+      setChargement(false);
+    }
+  }, [client]);
+
+  useEffect(() => {
+    void charger();
+  }, [charger]);
+
+  async function rafraichir(e: RefresherCustomEvent) {
+    await charger();
+    await e.detail.complete();
+  }
+
+  async function scanner() {
+    setErreur(null);
+    try {
+      const jeton = await scannerQr();
+      if (!jeton) return;
+      const d = await client.resoudreQr(jeton);
+      setCible({ domicile_id: d.domicile_id, repere: d.repere, montants: d.montants, origine: "scan_qr" });
+    } catch (err) {
+      if (err instanceof ScanIndisponible) setErreur("Scan indisponible sur cet appareil (teste sur mobile).");
+      else if (err instanceof ApiError) setErreur("QR non reconnu.");
+      else setErreur("Scan impossible.");
+    }
+  }
+
+  return (
+    <IonPage>
+      <IonHeader>
+        <IonToolbar>
+          <IonTitle>Mes domiciles</IonTitle>
+          <IonButtons slot="end">
+            <IonButton onClick={() => void scanner()} aria-label="Scanner un QR">
+              <IonIcon slot="icon-only" icon={qrCodeOutline} />
+            </IonButton>
+          </IonButtons>
+        </IonToolbar>
+      </IonHeader>
+
+      <IonContent>
+        <IonRefresher slot="fixed" onIonRefresh={rafraichir}>
+          <IonRefresherContent />
+        </IonRefresher>
+
+        <div className="ion-padding">
+          <IonText><p style={{ margin: 0, opacity: 0.7 }}>Bonjour {claims?.nom || "client"}</p></IonText>
+          {erreur && <IonNote color="danger" style={{ display: "block", marginTop: 8 }}>{erreur}</IonNote>}
+        </div>
+
+        {chargement ? (
+          <div style={{ textAlign: "center", marginTop: 40 }}><IonSpinner name="crescent" /></div>
+        ) : domiciles.length === 0 ? (
+          <div className="ion-padding ion-text-center">
+            <IonText color="medium"><p>Aucun domicile. Scanne le QR de ta poubelle pour commencer.</p></IonText>
+          </div>
+        ) : (
+          domiciles.map((d) => (
+            <IonCard key={d.domicile_id}>
+              <IonCardHeader>
+                <IonCardSubtitle>{d.zone}</IonCardSubtitle>
+                <IonCardTitle style={{ fontSize: "1.1rem" }}>{d.repere || "Mon domicile"}</IonCardTitle>
+              </IonCardHeader>
+              <IonCardContent>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                  <IonBadge color={d.statut === "actif" ? "success" : d.statut === "suspendu" ? "danger" : "warning"}>
+                    {d.statut}
+                  </IonBadge>
+                  {d.abonnement_fin
+                    ? <IonNote>jusqu'au {d.abonnement_fin}</IonNote>
+                    : <IonNote color="warning">pas d'abonnement actif</IonNote>}
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <IonButton size="small" fill="outline"
+                    onClick={() => setProgramme({ id: d.domicile_id, repere: d.repere })}>
+                    Programme
+                  </IonButton>
+                  <IonButton size="small"
+                    disabled={Object.keys(d.montants).length === 0}
+                    onClick={() => setCible({ domicile_id: d.domicile_id, repere: d.repere, montants: d.montants, origine: "bouton" })}>
+                    Renouveler
+                  </IonButton>
+                </div>
+              </IonCardContent>
+            </IonCard>
+          ))
+        )}
+
+        <ProgrammeModal
+          domicileId={programme?.id ?? null}
+          repere={programme?.repere ?? ""}
+          onFermer={() => setProgramme(null)}
+        />
+        <RenouvelerModal
+          cible={cible}
+          onFermer={(renouvele) => {
+            setCible(null);
+            if (renouvele) void charger();
+          }}
+        />
+      </IonContent>
+    </IonPage>
+  );
+}

@@ -128,6 +128,9 @@ export type ChoixAbsence = "effectuee" | "rattrapage";
 export type Operateur = "mtn" | "orange";
 
 /** Résumé d'un domicile du compte (carte « mes domiciles »). */
+/** Montants de renouvellement par durée (clés « 1 » / « 3 » / « 6 »). */
+export type MontantsRenouvellement = Record<string, number>;
+
 export interface DomicileResume {
   domicile_id: string;
   repere: string;
@@ -135,10 +138,9 @@ export interface DomicileResume {
   statut: string;
   /** Fin de l'abonnement courant/à venir (ISO date) ou null. */
   abonnement_fin: string | null;
+  /** Montants de renouvellement par durée (vide si aucun tarif validé). */
+  montants: MontantsRenouvellement;
 }
-
-/** Montants de renouvellement par durée (clés « 1 » / « 3 » / « 6 »). */
-export type MontantsRenouvellement = Record<string, number>;
 
 /** Domicile résolu par un scan QR, prêt pour le renouvellement. */
 export interface DomicileRenouvellement {

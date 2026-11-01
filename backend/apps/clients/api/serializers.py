@@ -47,7 +47,7 @@ def _abonnement_courant(domicile):
 
 
 def domicile_resume(domicile) -> dict:
-    """Carte « mes domiciles » : statut + fin d'abonnement courant (sans montant du tarif)."""
+    """Carte « mes domiciles » : statut, fin d'abonnement courant, et montants de renouvellement."""
     abo = _abonnement_courant(domicile)
     return {
         "domicile_id": str(domicile.pk),
@@ -55,6 +55,7 @@ def domicile_resume(domicile) -> dict:
         "zone": domicile.zone.code if domicile.zone_id else "",
         "statut": domicile.statut,
         "abonnement_fin": abo.fin.isoformat() if abo else None,
+        "montants": montants_renouvellement(domicile),
     }
 
 
