@@ -1,0 +1,134 @@
+"""Flotte : tricycles, carburant, maintenance, pannes (architecture ; plan Étape 8).
+
+Une zone = une journée de travail d'un tricycle. On suit le **coût réel** de chaque engin
+(carburant, maintenance, amortissement) pour imputer les charges par tournée et mesurer la
+rentabilité par zone. Le champ « tricycle principal » de la zone, reporté depuis l'Étape 3,
+vit ici (évite une dépendance circulaire zones↔flotte : c'est flotte qui pointe vers zones).
+"""
+
+from django.conf import settings
+from django.db import models
+
+from apps.core.models import ModeleBase
+from apps.core.money import MontantFCFAField
+
+
+class StatutTricycle(models.TextChoices):
+    DISPONIBLE = "disponible", "Disponible"
+    EN_PANNE = "en_panne", "En panne"
+    MAINTENANCE = "maintenance", "En maintenance"
+    HORS_SERVICE = "hors_service", "Hors service"
+
+
+class Tricycle(ModeleBase):
+    """Engin de collecte, rattaché à une zone principale."""
+
+    code = models.CharField("code", max_length=20, unique=True)
+    immatriculation = models.CharField("immatriculation", max_length=20, blank=True, default="")
+    zone = models.ForeignKey(
+        "zones.Zone", on_delete=models.SET_NULL, null=True, blank=True, related_name="tricycles"
+    )
+    statut = models.CharField(max_length=12, choices=StatutTricycle.choices, default=StatutTricycle.DISPONIBLE)
+    actif = models.BooleanField("actif", default=True)
+    km = models.PositiveIntegerField("kilométrage actuel", default=0)
+    cout_acquisition = MontantFCFAField("coût d'acquisition", default=0)
+    #: Durée d'amortissement linéaire en mois (pour imputer une part aux tournées).
+    amortissement_mois = models.PositiveSmallIntegerField("amortissement (mois)", default=36)
+    mis_en_service = models.DateField("mis en service", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "tricycle"
+        ordering = ["code"]
+
+    def __str__(self) -> str:
+        return f"{self.code} ({self.get_statut_display()})"
+
+    @property
+    def disponible(self) -> bool:
+        return self.actif and self.statut == StatutTricycle.DISPONIBLE
+
+    @property
+    def amortissement_mensuel(self) -> int:
+        """Part d'amortissement imputable par mois (coût ÷ durée), en FCFA entiers."""
+        if not self.amortissement_mois:
+            return 0
+        return round(self.cout_acquisition / self.amortissement_mois)
+
+
+class PleinCarburant(ModeleBase):
+    """Plein de carburant (coût et litres réels, pour le coût au km)."""
+
+    tricycle = models.ForeignKey(Tricycle, on_delete=models.CASCADE, related_name="pleins")
+    date = models.DateField("date")
+    litres = models.FloatField("litres")
+    cout = MontantFCFAField("coût")
+    km = models.PositiveIntegerField("kilométrage au plein", null=True, blank=True)
+    par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="pleins_saisis"
+    )
+
+    class Meta:
+        verbose_name = "plein de carburant"
+        verbose_name_plural = "pleins de carburant"
+        ordering = ["-date"]
+
+    def __str__(self) -> str:
+        return f"{self.tricycle.code} · {self.litres} L · {self.cout} FCFA"
+
+
+class PlanMaintenance(ModeleBase):
+    """Règle d'entretien périodique (seuil en km et/ou en jours)."""
+
+    tricycle = models.ForeignKey(Tricycle, on_delete=models.CASCADE, related_name="plans_maintenance")
+    libelle = models.CharField("libellé", max_length=120)
+    seuil_km = models.PositiveIntegerField("seuil (km)", null=True, blank=True)
+    seuil_jours = models.PositiveSmallIntegerField("seuil (jours)", null=True, blank=True)
+    actif = models.BooleanField("actif", default=True)
+
+    class Meta:
+        verbose_name = "plan de maintenance"
+        verbose_name_plural = "plans de maintenance"
+
+    def __str__(self) -> str:
+        return f"{self.libelle} — {self.tricycle.code}"
+
+
+class Maintenance(ModeleBase):
+    """Opération de maintenance réalisée (coût imputé à la flotte)."""
+
+    tricycle = models.ForeignKey(Tricycle, on_delete=models.CASCADE, related_name="maintenances")
+    plan = models.ForeignKey(
+        PlanMaintenance, on_delete=models.SET_NULL, null=True, blank=True, related_name="operations"
+    )
+    date = models.DateField("date")
+    type = models.CharField("type", max_length=120)
+    cout = MontantFCFAField("coût")
+    km = models.PositiveIntegerField("kilométrage", null=True, blank=True)
+    description = models.CharField("description", max_length=255, blank=True, default="")
+
+    class Meta:
+        verbose_name = "maintenance"
+        ordering = ["-date"]
+
+    def __str__(self) -> str:
+        return f"{self.tricycle.code} · {self.type} ({self.date})"
+
+
+class Panne(ModeleBase):
+    """Panne d'un tricycle, éventuellement survenue en tournée."""
+
+    tricycle = models.ForeignKey(Tricycle, on_delete=models.CASCADE, related_name="pannes")
+    tournee = models.ForeignKey(
+        "planification.Tournee", on_delete=models.SET_NULL, null=True, blank=True, related_name="pannes"
+    )
+    survenue_le = models.DateTimeField("survenue le")
+    description = models.CharField("description", max_length=255)
+    resolue = models.BooleanField("résolue", default=False)
+    resolue_le = models.DateTimeField("résolue le", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "panne"
+        ordering = ["-survenue_le"]
+
+    def __str__(self) -> str:
+        return f"Panne {self.tricycle.code} ({self.survenue_le:%d/%m %H:%M})"

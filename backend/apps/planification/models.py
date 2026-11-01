@@ -29,6 +29,9 @@ class Tournee(ModeleBase):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="tournees",
     )
+    tricycle = models.ForeignKey(
+        "flotte.Tricycle", on_delete=models.SET_NULL, null=True, blank=True, related_name="tournees"
+    )
     statut = models.CharField(max_length=10, choices=StatutTournee.choices, default=StatutTournee.PLANIFIEE)
     ordre_calcule_le = models.DateTimeField("ordre calculé le", null=True, blank=True)
 

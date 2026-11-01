@@ -72,6 +72,8 @@ LOCAL_APPS = [
     "apps.paiements",
     # Indicateurs du pilote (Étape 6)
     "apps.pilote",
+    # Flotte (Étape 8 : tricycles, carburant, maintenance, pannes)
+    "apps.flotte",
 ]
 
 # Modèle utilisateur personnalisé : connexion par téléphone (E.164).

@@ -1,0 +1,34 @@
+from django.contrib import admin
+
+from apps.flotte.models import Maintenance, Panne, PlanMaintenance, PleinCarburant, Tricycle
+
+
+@admin.register(Tricycle)
+class TricycleAdmin(admin.ModelAdmin):
+    list_display = ["code", "immatriculation", "zone", "statut", "actif", "km"]
+    list_filter = ["statut", "actif", "zone"]
+    search_fields = ["code", "immatriculation"]
+
+
+@admin.register(PleinCarburant)
+class PleinCarburantAdmin(admin.ModelAdmin):
+    list_display = ["tricycle", "date", "litres", "cout", "km"]
+    list_filter = ["tricycle"]
+
+
+@admin.register(PlanMaintenance)
+class PlanMaintenanceAdmin(admin.ModelAdmin):
+    list_display = ["libelle", "tricycle", "seuil_km", "seuil_jours", "actif"]
+    list_filter = ["actif", "tricycle"]
+
+
+@admin.register(Maintenance)
+class MaintenanceAdmin(admin.ModelAdmin):
+    list_display = ["tricycle", "type", "date", "cout", "km"]
+    list_filter = ["tricycle"]
+
+
+@admin.register(Panne)
+class PanneAdmin(admin.ModelAdmin):
+    list_display = ["tricycle", "survenue_le", "resolue", "tournee"]
+    list_filter = ["resolue", "tricycle"]

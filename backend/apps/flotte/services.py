@@ -1,0 +1,176 @@
+"""Services flotte : affectation tricycle, carburant, maintenance, pannes (plan Étape 8).
+
+Règles clés :
+- l'affectation d'un tricycle suit les mêmes garde-fous que celle du collecteur
+  (disponible, pas sur une tournée clôturée, pas deux zones le même jour) ;
+- une **panne en tournée** déclenche une **réaffectation** vers un tricycle disponible, sinon
+  un **report au dimanche** des arrêts non faits.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+
+from django.db import transaction
+
+from apps.audit.models import Action
+from apps.audit.services import journaliser
+from apps.core.dates import aujourdhui, maintenant
+from apps.core.exceptions import ErreurConflit, ErreurValidation
+from apps.flotte.models import (
+    Maintenance,
+    Panne,
+    PlanMaintenance,
+    PleinCarburant,
+    StatutTricycle,
+    Tricycle,
+)
+from apps.planification.models import CollectePlanifiee, StatutCollecte, StatutTournee, Tournee
+
+
+def _prochain_dimanche(apres: dt.date) -> dt.date:
+    """Premier dimanche strictement après `apres` (weekday 6)."""
+    delta = (6 - apres.weekday()) % 7
+    return apres + dt.timedelta(days=delta or 7)
+
+
+@transaction.atomic
+def affecter_tricycle(tournee: Tournee, tricycle: Tricycle, *, acteur=None, adresse_ip=None) -> Tournee:
+    """Affecte un tricycle à une tournée (mêmes garde-fous que l'affectation collecteur)."""
+    if not tricycle.disponible:
+        raise ErreurValidation(f"Le tricycle {tricycle.code} n'est pas disponible.")
+    if tournee.statut == StatutTournee.CLOTUREE:
+        raise ErreurConflit("Tournée clôturée : affectation impossible.")
+    conflit = (
+        Tournee.objects.filter(tricycle=tricycle, date=tournee.date)
+        .exclude(pk=tournee.pk)
+        .exclude(zone=tournee.zone)
+        .exists()
+    )
+    if conflit:
+        raise ErreurConflit(
+            f"Le tricycle {tricycle.code} est déjà affecté à une autre zone ce jour-là."
+        )
+    avant = tournee.tricycle.code if tournee.tricycle else None
+    tournee.tricycle = tricycle
+    tournee.save(update_fields=["tricycle", "modifie_le"])
+    journaliser(
+        acteur=acteur, action=Action.REAFFECTATION, objet=tournee,
+        avant={"tricycle": avant}, apres={"tricycle": tricycle.code}, adresse_ip=adresse_ip,
+    )
+    return tournee
+
+
+def enregistrer_plein(
+    tricycle: Tricycle, *, litres: float, cout: int, km: int | None = None, date=None, par=None
+) -> PleinCarburant:
+    """Enregistre un plein et met à jour le kilométrage courant (si fourni)."""
+    if litres <= 0:
+        raise ErreurValidation("Litres doit être positif.")
+    plein = PleinCarburant.objects.create(
+        tricycle=tricycle, date=date or aujourdhui(), litres=litres, cout=cout, km=km, par=par
+    )
+    if km and km > tricycle.km:
+        tricycle.km = km
+        tricycle.save(update_fields=["km", "modifie_le"])
+    return plein
+
+
+def enregistrer_maintenance(
+    tricycle: Tricycle, *, type: str, cout: int, km: int | None = None,
+    description: str = "", plan: PlanMaintenance | None = None, date=None,
+) -> Maintenance:
+    """Enregistre une maintenance réalisée ; remet le tricycle disponible."""
+    op = Maintenance.objects.create(
+        tricycle=tricycle, plan=plan, date=date or aujourdhui(), type=type,
+        cout=cout, km=km, description=description,
+    )
+    maj = []
+    if km and km > tricycle.km:
+        tricycle.km = km
+        maj.append("km")
+    if tricycle.statut == StatutTricycle.MAINTENANCE:
+        tricycle.statut = StatutTricycle.DISPONIBLE
+        maj.append("statut")
+    if maj:
+        tricycle.save(update_fields=[*maj, "modifie_le"])
+    return op
+
+
+@transaction.atomic
+def declarer_panne(
+    tricycle: Tricycle, *, description: str, tournee: Tournee | None = None, acteur=None, adresse_ip=None
+) -> dict:
+    """Déclare une panne. En tournée : réaffecte un tricycle disponible, sinon reporte au dimanche.
+
+    Retourne `{panne, mesure, cible}` où mesure ∈ {aucune, reaffectee, reportee}.
+    """
+    panne = Panne.objects.create(
+        tricycle=tricycle, tournee=tournee, survenue_le=maintenant(), description=description
+    )
+    tricycle.statut = StatutTricycle.EN_PANNE
+    tricycle.save(update_fields=["statut", "modifie_le"])
+
+    mesure, cible = "aucune", None
+    if tournee is not None and tournee.statut != StatutTournee.CLOTUREE:
+        mesure, cible = _gerer_tournee_en_panne(tournee, tricycle, acteur=acteur, adresse_ip=adresse_ip)
+    return {"panne": panne, "mesure": mesure, "cible": cible}
+
+
+def _tricycle_de_secours(zone, date, exclu: Tricycle) -> Tricycle | None:
+    """Un tricycle disponible, non affecté à une autre zone ce jour-là."""
+    for t in Tricycle.objects.filter(actif=True, statut=StatutTricycle.DISPONIBLE).exclude(pk=exclu.pk):
+        occupe = Tournee.objects.filter(tricycle=t, date=date).exclude(zone=zone).exists()
+        if not occupe:
+            return t
+    return None
+
+
+def _gerer_tournee_en_panne(tournee, tricycle, *, acteur, adresse_ip):
+    secours = _tricycle_de_secours(tournee.zone, tournee.date, tricycle)
+    if secours is not None:
+        affecter_tricycle(tournee, secours, acteur=acteur, adresse_ip=adresse_ip)
+        return "reaffectee", secours.code
+
+    # Aucun secours : on reporte les arrêts non faits au prochain dimanche.
+    dimanche = _prochain_dimanche(tournee.date)
+    cible, _ = Tournee.objects.get_or_create(zone=tournee.zone, date=dimanche, numero_voyage=1)
+    CollectePlanifiee.objects.filter(tournee=tournee, statut=StatutCollecte.PLANIFIEE).update(
+        tournee=cible, date_effective=dimanche
+    )
+    return "reportee", dimanche.isoformat()
+
+
+def resoudre_panne(panne: Panne) -> Panne:
+    """Marque une panne résolue ; remet le tricycle disponible s'il était en panne."""
+    panne.resolue = True
+    panne.resolue_le = maintenant()
+    panne.save(update_fields=["resolue", "resolue_le", "modifie_le"])
+    if panne.tricycle.statut == StatutTricycle.EN_PANNE:
+        panne.tricycle.statut = StatutTricycle.DISPONIBLE
+        panne.tricycle.save(update_fields=["statut", "modifie_le"])
+    return panne
+
+
+def maintenances_dues(*, aujourd: dt.date | None = None) -> list[dict]:
+    """Plans de maintenance dont le seuil (km ou jours) est atteint (alerte de 7 h)."""
+    auj = aujourd or aujourdhui()
+    dues: list[dict] = []
+    for plan in PlanMaintenance.objects.filter(actif=True).select_related("tricycle"):
+        tricycle = plan.tricycle
+        derniere = (
+            Maintenance.objects.filter(tricycle=tricycle, plan=plan).order_by("-date").first()
+        )
+        km_depuis = tricycle.km - (derniere.km or 0 if derniere else 0)
+        jours_depuis = (auj - derniere.date).days if derniere else None
+        du_km = plan.seuil_km is not None and km_depuis >= plan.seuil_km
+        du_jours = (
+            plan.seuil_jours is not None
+            and jours_depuis is not None
+            and jours_depuis >= plan.seuil_jours
+        )
+        # Jamais entretenu + seuil en jours défini → dû d'office.
+        du_jamais = derniere is None and plan.seuil_jours is not None
+        if du_km or du_jours or du_jamais:
+            dues.append({"plan": plan, "tricycle": tricycle, "km_depuis": km_depuis, "jours_depuis": jours_depuis})
+    return dues
