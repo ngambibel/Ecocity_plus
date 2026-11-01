@@ -251,6 +251,14 @@ table.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min
 .tb td{vertical-align:middle}
 img{max-width:100%}
 
+/* Barre latérale fixe (collante) à défilement indépendant du contenu — dispositions
+   verticales (≥641px). Le menu reste visible et peut défiler seul si trop long. */
+@media (min-width:641px){
+  .side{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .side::-webkit-scrollbar{width:8px}
+  .side::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+}
+
 /* tablette : rail d'icônes */
 @media (min-width:641px) and (max-width:1100px){
   .side{flex:0 0 76px;max-width:76px;padding:18px 10px;align-items:stretch;gap:10px}
