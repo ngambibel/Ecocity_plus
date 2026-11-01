@@ -7,52 +7,150 @@ import datetime as dt
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import render
+from django.utils import timezone
 
+from apps.abonnements.models import Abonnement, StatutAbonnement
 from apps.collectes.models import DecisionAbsence, Passage, StatutPassage
-from apps.core.dates import aujourdhui
+from apps.core.backoffice import acteur_courant
+from apps.core.dates import FUSEAU_DOUALA, aujourdhui
 from apps.flotte.models import StatutTricycle, Tricycle
-from apps.paiements.models import MoyenPaiement, Paiement, StatutPaiement
+from apps.flotte.services import maintenances_dues
+from apps.paiements.models import MoyenPaiement, Operateur, Paiement, StatutPaiement
 from apps.planification.models import StatutCollecte, StatutTournee, Tournee
+from apps.planification.services import arrets_actifs, capacite_depassee
 from apps.rapports.models import FaitZoneMois
 from apps.reclamations.models import Reclamation, StatutReclamation
+from apps.tarification.models import FicheTarifaire, StatutFiche
+
+#: Couleurs d'accent cycliques pour les tournées (comme la maquette : orange, cyan, menthe).
+_ACCENTS = ["", "cy", "mint"]
+_BARRES = ["", "cy"]
+
+
+def _initiales(user) -> str:
+    source = (getattr(user, "nom", "") or getattr(user, "telephone", "") or "?").strip()
+    mots = [m for m in source.split() if m]
+    if len(mots) >= 2:
+        return (mots[0][0] + mots[1][0]).upper()
+    return (source[:2]).upper()
+
+
+def _collectes_par_heure(jour) -> list[dict]:
+    """Nombre de collectes validées par heure locale (6 h → 12 h) pour l'histogramme."""
+    passages = Passage.objects.filter(statut=StatutPassage.COLLECTE, recu_le__date=jour)
+    compte: dict[int, int] = {}
+    for p in passages:
+        h = timezone.localtime(p.recu_le, FUSEAU_DOUALA).hour
+        compte[h] = compte.get(h, 0) + 1
+    heures = list(range(6, 13))
+    maxi = max([compte.get(h, 0) for h in heures] + [1])
+    maintenant_h = timezone.localtime(timezone.now(), FUSEAU_DOUALA).hour
+    return [
+        {
+            "label": f"{h:02d}h",
+            "pct": round(100 * compte.get(h, 0) / maxi),
+            "n": compte.get(h, 0),
+            "dim": h > maintenant_h,
+        }
+        for h in heures
+    ]
 
 
 def tableau_de_bord(request):
-    """Tableau de bord du jour : tournées, incidents, pannes, paiements reçus."""
+    """Tableau de bord du jour — reproduit la maquette EcoCity, câblé aux données live."""
     jour = aujourdhui()
-    tournees = (
+    acteur = acteur_courant(request)
+    prenom = (getattr(acteur, "nom", "") or getattr(acteur, "telephone", "") or "").split(" ")[0]
+
+    tournees = list(
         Tournee.objects.filter(date=jour)
         .select_related("zone", "collecteur", "tricycle")
         .annotate(
             n_total=Count("collectes"),
             n_faites=Count("collectes", filter=Q(collectes__statut=StatutCollecte.EFFECTUEE)),
+            n_manquees=Count("collectes", filter=Q(collectes__statut=StatutCollecte.MANQUEE)),
         )
         .order_by("zone__code")
     )
-    lignes = [
-        {"t": t, "avancement": round(100 * t.n_faites / t.n_total) if t.n_total else 0}
+
+    cartes_tournee = []
+    for i, t in enumerate(tournees):
+        en_panne = bool(t.tricycle and t.tricycle.statut == StatutTricycle.EN_PANNE)
+        cartes_tournee.append({
+            "t": t,
+            "pct": round(100 * t.n_faites / t.n_total) if t.n_total else 0,
+            "initiales": _initiales(t.collecteur) if t.collecteur else "—",
+            "accent": _ACCENTS[i % len(_ACCENTS)],
+            "barre": "rose" if en_panne else _BARRES[i % len(_BARRES)],
+            "panne": en_panne,
+        })
+
+    collectes_total = sum(t.n_total for t in tournees)
+    collectes_faites = sum(t.n_faites for t in tournees)
+    collectes_manquees = sum(t.n_manquees for t in tournees)
+    dus = collectes_faites + collectes_manquees
+    pct_jour = round(100 * collectes_faites / collectes_total) if collectes_total else 0
+    taux = round(100 * collectes_faites / dus, 1) if dus else 0
+
+    paie_jour = Paiement.objects.filter(statut=StatutPaiement.CONFIRME, cree_le__date=jour).aggregate(
+        total=Sum("montant"), n=Count("id")
+    )
+    mrr = Abonnement.objects.filter(statut=StatutAbonnement.ACTIF).aggregate(s=Sum("tarif_mensuel"))["s"] or 0
+
+    # Flux de paiements récents (Mobile Money).
+    flux = []
+    for p in Paiement.objects.filter(moyen=MoyenPaiement.MOBILE_MONEY).select_related("client").order_by("-cree_le")[:4]:
+        flux.append({
+            "p": p,
+            "op": "MTN" if p.operateur == Operateur.MTN else "OM",
+            "tile": "amb" if p.operateur == Operateur.MTN else "",
+            "attente": p.statut == StatutPaiement.EN_ATTENTE,
+        })
+
+    # Incidents à traiter.
+    decisions_attente = DecisionAbsence.objects.filter(decide_le__isnull=True).count()
+    suspects = Passage.objects.filter(recu_le__date=jour, suspect=True).count()
+    acces_ko = Passage.objects.filter(recu_le__date=jour, statut=StatutPassage.ACCES_IMPOSSIBLE).count()
+    pannes = list(Tricycle.objects.filter(statut=StatutTricycle.EN_PANNE).select_related("zone"))
+    arrets_a_reaffecter = sum(
+        arrets_actifs(t) - t.n_faites for t in tournees if t.tricycle and t.tricycle in pannes
+    )
+    n_incidents = decisions_attente + suspects + acces_ko + len(pannes)
+
+    # Alertes de bas de page.
+    capacites = [
+        {"t": t, "n": arrets_actifs(t)}
         for t in tournees
+        if capacite_depassee(arrets_actifs(t), t.zone.capacite_cible)
     ]
-    incidents = (
-        Reclamation.objects.filter(statut=StatutReclamation.OUVERTE).count()
-        + DecisionAbsence.objects.filter(decide_le__isnull=True).count()
-    )
-    passages_incident = (
-        Passage.objects.filter(recu_le__date=jour).exclude(statut=StatutPassage.COLLECTE).count()
-    )
-    paiements_jour = Paiement.objects.filter(
-        statut=StatutPaiement.CONFIRME, cree_le__date=jour
-    ).aggregate(total=Sum("montant"), n=Count("id"))
+    fiches_sous_plancher = FicheTarifaire.objects.filter(statut=StatutFiche.EN_ATTENTE).count()
+
     ctx = {
         "jour": jour,
-        "lignes": lignes,
-        "n_tournees": len(lignes),
-        "en_cours": sum(1 for x in lignes if x["t"].statut == StatutTournee.EN_COURS),
-        "incidents": incidents,
-        "passages_incident": passages_incident,
-        "pannes": Tricycle.objects.filter(statut=StatutTricycle.EN_PANNE).select_related("zone"),
-        "paiements_total": paiements_jour["total"] or 0,
-        "paiements_n": paiements_jour["n"] or 0,
+        "prenom": prenom or "superviseur",
+        "cartes_tournee": cartes_tournee[:3],
+        "n_tournees": len(tournees),
+        "en_cours": sum(1 for t in tournees if t.statut == StatutTournee.EN_COURS),
+        "zones_jours": list(tournees[0].zone.jours) if tournees else [],
+        "collectes_faites": collectes_faites,
+        "collectes_total": collectes_total,
+        "pct_jour": pct_jour,
+        "taux": taux,
+        "paie_total": paie_jour["total"] or 0,
+        "paie_n": paie_jour["n"] or 0,
+        "mrr": mrr,
+        "mrr_m": f"{mrr / 1_000_000:.2f}".replace(".", ",") if mrr else "0",
+        "decisions_attente": decisions_attente,
+        "suspects": suspects,
+        "acces_ko": acces_ko,
+        "pannes": pannes,
+        "arrets_a_reaffecter": arrets_a_reaffecter,
+        "n_incidents": n_incidents,
+        "flux": flux,
+        "heures": _collectes_par_heure(jour),
+        "capacites": capacites,
+        "fiches_sous_plancher": fiches_sous_plancher,
+        "maintenances": maintenances_dues(),
     }
     return render(request, "tableau_de_bord.html", ctx)
 

@@ -6,46 +6,114 @@
 {% block content %}
 <div class="phead rise">
   <div>
-    <div class="eyebrow"><span class="pd"></span>{{ jour|date:"l d/m/Y" }}</div>
-    <h1>Tableau de bord du jour</h1>
+    <div class="eyebrow"><span class="pd"></span>En direct · {{ n_tournees }} tournée{{ n_tournees|pluralize }} · {{ jour|date:"l d/m" }}</div>
+    <h1>Bonjour {{ prenom }}, {{ en_cours }} tournée{{ en_cours|pluralize }} roulent.</h1>
+    <p>{{ pct_jour }} % des collectes du jour sont validées.{% if pannes %} Une panne attend votre décision de réaffectation.{% endif %}</p>
+  </div>
+  <div class="acts">
+    <a class="btn" href="{% url 'rapports_web:exports' %}"><i class="ic i-down"></i>Exporter</a>
+    <a class="btn pri" href="{% url 'collectes_web:decisions' %}"><i class="ic i-scale"></i>{{ decisions_attente }} décision{{ decisions_attente|pluralize }} à prendre</a>
   </div>
 </div>
 
-<div class="g c4 stg" style="margin-bottom:16px">
-  <div class="card kpi"><div class="lb"><i class="ic i-route"></i>Tournées</div>
-    <div class="v num">{{ n_tournees }}</div><span class="delta up">{{ en_cours }} en cours</span></div>
-  <div class="card kpi"><div class="lb"><i class="ic i-scale"></i>À traiter</div>
-    <div class="v num">{{ incidents }}</div><span class="delta {% if incidents %}down{% else %}up{% endif %}">décisions + réclamations</span></div>
-  <div class="card kpi"><div class="lb"><i class="ic i-trike"></i>Tricycles en panne</div>
-    <div class="v num">{{ pannes|length }}</div><span class="delta {% if pannes %}down{% else %}up{% endif %}">{{ passages_incident }} incident(s) terrain</span></div>
+{# --- KPI --- #}
+<div class="g c4 stg">
+  <div class="card kpi glow"><div class="lb"><i class="ic i-check"></i>Collectes du jour</div>
+    <div class="v num">{{ collectes_faites }}<small>/ {{ collectes_total }}</small></div>
+    <span class="delta up">{{ pct_jour }} %{% if pct_jour >= 50 %} · en avance{% endif %}</span>
+    <svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><path d="M0 32 L12 28 L24 29 L36 20 L48 21 L60 13 L72 14 L84 6 L96 4" fill="none" stroke="#FF8A3D" stroke-width="2" class="draw"></path></svg></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-trend"></i>Taux de réalisation</div>
+    <div class="v num">{{ taux }}<small>%</small></div>
+    <span class="delta {% if taux >= 98 %}up{% else %}dn{% endif %}">objectif 98 %</span>
+    <svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><path d="M0 10 L16 8 L32 12 L48 9 L64 14 L80 11 L96 13" fill="none" stroke="#38D6FF" stroke-width="2" class="draw"></path></svg></div>
   <div class="card kpi"><div class="lb"><i class="ic i-wallet"></i>Encaissé aujourd'hui</div>
-    <div class="v num">{{ paiements_total }} FCFA</div><span class="delta up">{{ paiements_n }} paiement(s)</span></div>
+    <div class="v num">{{ paie_total }}<small>FCFA</small></div>
+    <span class="delta up">{{ paie_n }} paiement{{ paie_n|pluralize }} · réconciliés</span>
+    <svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><path d="M0 30 L16 26 L32 27 L48 18 L64 20 L80 10 L96 8" fill="none" stroke="#34E0A1" stroke-width="2" class="draw"></path></svg></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-spark"></i>Revenu mensuel récurrent</div>
+    <div class="v num">{{ mrr_m }}<small>M FCFA</small></div>
+    <span class="delta up">abonnements actifs</span>
+    <svg class="spark" viewBox="0 0 96 36" aria-hidden="true"><path d="M0 30 L16 27 L32 24 L48 22 L64 17 L80 14 L96 9" fill="none" stroke="#FFB547" stroke-width="2" class="draw"></path></svg></div>
 </div>
 
-<div class="card tight rise">
-  <h3 style="margin:0;padding:12px 16px">Tournées du jour</h3>
-  <div class="tw"><table class="tb">
-    <thead><tr><th>Zone</th><th>Collecteur</th><th>Tricycle</th><th>Statut</th><th class="r">Avancement</th></tr></thead>
-    <tbody class="stg">
-      {% for l in lignes %}
-      <tr>
-        <td><a href="{% url 'collectes_web:tournee-live' l.t.id %}">{{ l.t.zone.code }}</a></td>
-        <td>{{ l.t.collecteur.get_username|default:"—" }}</td>
-        <td>{% if l.t.tricycle %}{{ l.t.tricycle.code }}{% else %}<span class="t3">—</span>{% endif %}</td>
-        <td><span class="chip {% if l.t.statut == 'cloturee' %}ok{% elif l.t.statut == 'en_cours' %}warn{% else %}mute{% endif %}">{{ l.t.get_statut_display }}</span></td>
-        <td class="r num">{{ l.avancement }} %</td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="5" class="t3" style="padding:24px;text-align:center">Aucune tournée aujourd'hui.</td></tr>
+{# --- Carte live + tournées du jour --- #}
+<div class="g c12">
+  <div class="s8 map rise" style="min-height:470px">
+    <svg viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <polygon points="40,40 470,30 440,360 60,400" fill="#F26A1B" fill-opacity=".09" stroke="#FF8A3D" stroke-opacity=".6" stroke-width="1.5"></polygon>
+      <polygon points="40,450 450,410 540,860 40,860" fill="#38D6FF" fill-opacity=".06" stroke="#38D6FF" stroke-opacity=".5" stroke-width="1.5"></polygon>
+      <polygon points="960,360 1360,430 1370,860 1040,860" fill="#34E0A1" fill-opacity=".06" stroke="#34E0A1" stroke-opacity=".5" stroke-width="1.5"></polygon>
+      <path d="M690 470 L560 400 L420 330 L330 260 L240 230 L180 150 L300 110 L380 170" fill="none" stroke="#FF8A3D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="draw"></path>
+      <path d="M690 470 L560 400 L420 330 L330 260 L240 230 L180 150" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" class="flow"></path>
+      <path d="M690 470 L540 520 L420 560 L300 600 L200 700 L300 780 L420 760" fill="none" stroke="#38D6FF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="draw"></path>
+      <path d="M690 470 L540 520 L420 560 L300 600 L200 700 L300 780" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" class="flow"></path>
+      <path d="M690 470 L860 480 L1010 520 L1100 600 L1180 640" fill="none" stroke="#34E0A1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" class="draw"></path>
+      <rect x="676" y="456" width="28" height="28" rx="8" fill="#16121A" stroke="#FFB547" stroke-width="2"></rect><circle cx="690" cy="470" r="4" fill="#FFB547"></circle>
+      <circle cx="180" cy="150" r="14" fill="#FF8A3D" class="ping-c"></circle><circle cx="180" cy="150" r="9" fill="#FF8A3D" stroke="#1A0A03" stroke-width="3"></circle>
+      <circle cx="200" cy="700" r="14" fill="#38D6FF" class="ping-c"></circle><circle cx="200" cy="700" r="9" fill="#38D6FF" stroke="#03141A" stroke-width="3"></circle>
+      {% if pannes %}<circle cx="1180" cy="640" r="16" fill="#FF5C7A" class="ping-c"></circle><circle cx="1180" cy="640" r="9" fill="#FF5C7A" stroke="#1A0408" stroke-width="3"></circle>{% endif %}
+    </svg>
+    <div class="ov glass row" style="top:16px;left:16px;gap:14px"><span class="live"><span class="pd"></span>Live</span><span class="t2" style="font-size:12.5px">Douala · {{ n_tournees }} tournée{{ n_tournees|pluralize }} · temps réel</span></div>
+    <div class="ov glass" style="top:16px;right:16px;display:flex;flex-direction:column;gap:8px;font-size:12px">
+      {% for c in cartes_tournee %}
+        <span class="row"><span class="sd" style="background:{% if c.accent == 'cy' %}#38D6FF{% elif c.accent == 'mint' %}#34E0A1{% else %}#FF8A3D{% endif %}"></span>{{ c.t.zone.code }} {{ c.t.zone.nom }}</span>
       {% endfor %}
-    </tbody>
-  </table></div>
+      <span class="row t3"><span class="sd" style="background:#FFB547"></span>Dépôt</span>
+    </div>
+    {% if pannes %}
+    <div class="ov glass row" style="right:16px;bottom:16px;gap:12px;max-width:360px;border-color:rgba(255,92,122,.4)"><span class="tile rose"><i class="ic i-wrench"></i></span><div class="grow"><b style="font-size:13px">{{ pannes.0.code }} · panne déclarée</b><div class="t3" style="font-size:12px">{{ arrets_a_reaffecter }} arrêt{{ arrets_a_reaffecter|pluralize }} restant{{ arrets_a_reaffecter|pluralize }} à réaffecter</div></div><a class="btn sm pri" href="{% url 'collectes_web:tournees' %}">Réaffecter</a></div>
+    {% endif %}
+  </div>
+
+  <div class="s4 card col stg" style="gap:14px">
+    <div class="hd" style="margin-bottom:0"><h3>Tournées du jour</h3><a href="{% url 'collectes_web:tournees' %}" style="font-size:12.5px">Planning →</a></div>
+    {% for c in cartes_tournee %}
+    <a class="col" href="{% url 'collectes_web:tournee-live' c.t.id %}" style="gap:10px;padding:14px;border-radius:14px;background:{% if c.panne %}rgba(255,92,122,.05){% else %}var(--bg2){% endif %};border:1px solid {% if c.panne %}rgba(255,92,122,.25){% else %}var(--line){% endif %};color:var(--tx)">
+      <div class="row"><span class="av sm {{ c.accent }}">{{ c.initiales }}</span><div class="grow"><b style="font-size:13.5px">{{ c.t.zone.code }} {{ c.t.zone.nom }}{% if c.t.tricycle %} · {{ c.t.tricycle.code }}{% endif %}</b><div class="t3" style="font-size:12px">{{ c.t.collecteur.nom|default:"non affecté" }} · voyage {{ c.t.numero_voyage }}</div></div>
+        <span class="chip {% if c.panne %}bad{% elif c.t.statut == 'cloturee' %}ok{% else %}info{% endif %}">{% if c.panne %}Panne{% elif c.t.statut == 'cloturee' %}Clôturée{% elif c.t.statut == 'en_cours' %}En tournée{% else %}À démarrer{% endif %}</span></div>
+      <div class="row sp"><small class="t2">{{ c.t.n_faites }} / {{ c.t.n_total }} arrêts</small><small class="num">{{ c.pct }} %</small></div>
+      <div class="bar {{ c.barre }}"><i style="width:{{ c.pct }}%"></i></div>
+    </a>
+    {% empty %}
+    <div class="t3" style="padding:18px;text-align:center">Aucune tournée aujourd'hui.</div>
+    {% endfor %}
+    <div class="row sp" style="padding-top:4px"><small class="t3">Incidents terrain du jour</small><small class="num tamb">{{ suspects|add:acces_ko }} à contrôler</small></div>
+  </div>
 </div>
 
-{% if pannes %}
-<div class="card rise" style="margin-top:16px;border-color:rgba(255,92,122,.35)">
-  <h3 style="margin:0 0 8px">Tricycles en panne</h3>
-  {% for t in pannes %}<span class="chip bad">{{ t.code }}{% if t.zone %} · {{ t.zone.code }}{% endif %}</span> {% endfor %}
+{# --- Incidents · Flux de paiements · Collectes par heure --- #}
+<div class="g c3 stg">
+  <div class="card"><div class="hd"><h3>Incidents à traiter</h3><span class="chip or nd">{{ n_incidents }}</span></div>
+    <div class="list">
+      <div class="li"><span class="tile amb"><i class="ic i-user"></i></span><div class="grow"><b style="font-size:13px">Client absent / poubelle non sortie</b><div class="t3" style="font-size:12px">{{ decisions_attente }} passage{{ decisions_attente|pluralize }} « à décider »</div></div><a class="btn sm" href="{% url 'collectes_web:decisions' %}">Décider</a></div>
+      <div class="li"><span class="tile rose"><i class="ic i-lock"></i></span><div class="grow"><b style="font-size:13px">Accès impossible</b><div class="t3" style="font-size:12px">{{ acces_ko }} passage{{ acces_ko|pluralize }} aujourd'hui</div></div><a class="btn sm" href="{% url 'collectes_web:decisions' %}">Voir</a></div>
+      <div class="li"><span class="tile vio"><i class="ic i-gps"></i></span><div class="grow"><b style="font-size:13px">Passage suspect</b><div class="t3" style="font-size:12px">{{ suspects }} validation{{ suspects|pluralize }} par photo</div></div><a class="btn sm" href="{% url 'rapports_web:tableau-de-bord' %}">Contrôler</a></div>
+      <div class="li"><span class="tile rose"><i class="ic i-wrench"></i></span><div class="grow"><b style="font-size:13px">Panne tricycle</b><div class="t3" style="font-size:12px">{{ pannes|length }} engin{{ pannes|length|pluralize }} · {{ arrets_a_reaffecter }} arrêt{{ arrets_a_reaffecter|pluralize }} à réaffecter</div></div><a class="btn sm {% if pannes %}pri{% endif %}" href="{% url 'flotte_web:liste' %}">Agir</a></div>
+    </div></div>
+
+  <div class="card"><div class="hd"><h3>Flux de paiements</h3><span class="live"><span class="pd"></span>CamPay</span></div>
+    <div class="list">
+      {% for f in flux %}
+      <div class="li"><span class="tile {{ f.tile }}" style="font:700 10px var(--f-m)">{{ f.op }}</span><div class="grow"><b style="font-size:13px">{{ f.p.client.nom }} · {{ f.p.duree_mois }} mois</b><div class="t3 mono" style="font-size:11px">{{ f.p.reference_interne|default:"—"|truncatechars:16 }} · {{ f.p.cree_le|date:"H:i" }}</div></div>{% if f.attente %}<span class="chip warn">Attente</span>{% else %}<b class="num tmint">+{{ f.p.montant }}</b>{% endif %}</div>
+      {% empty %}
+      <div class="li"><div class="grow t3" style="font-size:12.5px">Aucun paiement Mobile Money pour l'instant.</div></div>
+      {% endfor %}
+    </div></div>
+
+  <div class="card"><div class="hd"><h3>Collectes par heure</h3><small>validées · aujourd'hui</small></div>
+    <div class="cols">
+      {% for h in heures %}
+      <div><i {% if h.dim %}class="dim"{% endif %} style="height:{% if h.pct %}{{ h.pct }}{% else %}4{% endif %}%;animation-delay:.{{ forloop.counter }}s"></i><small>{{ h.label }}</small></div>
+      {% endfor %}
+    </div>
+    <div class="row sp" style="margin-top:14px"><small class="t3">{{ collectes_faites }} collecte{{ collectes_faites|pluralize }} validée{{ collectes_faites|pluralize }}</small><small class="t3">aujourd'hui</small></div>
+  </div>
 </div>
-{% endif %}
+
+{# --- Alertes --- #}
+<div class="g c3 stg">
+  {% if capacites %}<div class="alert or"><span class="tile"><i class="ic i-box"></i></span><div class="grow"><b style="font-size:13px">Capacité dépassée · {{ capacites.0.t.zone.code }} {{ capacites.0.t.zone.nom }}</b><div class="t2" style="font-size:12.5px">{{ capacites.0.n }} arrêts pour {{ capacites.0.t.zone.capacite_cible }} de capacité : prévoir un second voyage.</div></div></div>{% endif %}
+  {% if maintenances %}<div class="alert"><span class="tile amb"><i class="ic i-drop"></i></span><div class="grow"><b style="font-size:13px">Maintenance · {{ maintenances.0.tricycle.code }}</b><div class="t2" style="font-size:12.5px">{{ maintenances.0.plan.libelle }} — seuil atteint.</div></div></div>{% endif %}
+  {% if fiches_sous_plancher %}<div class="alert cy"><span class="tile cy"><i class="ic i-tag"></i></span><div class="grow"><b style="font-size:13px">{{ fiches_sous_plancher }} tarif{{ fiches_sous_plancher|pluralize }} sous plancher</b><div class="t2" style="font-size:12.5px">En attente de votre validation. <a href="{% url 'tarification:liste' %}">Examiner →</a></div></div></div>{% endif %}
+</div>
 {% endblock %}
