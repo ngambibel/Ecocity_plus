@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 
 from django.db.models import Count, Q, Sum
+from django.http import HttpResponse
 from django.shortcuts import render
 
 from apps.collectes.models import DecisionAbsence, Passage, StatutPassage
@@ -91,3 +92,33 @@ def rentabilite(request):
         "reclamations_ouvertes": Reclamation.objects.filter(statut=StatutReclamation.OUVERTE).count(),
     }
     return render(request, "rapports/rentabilite.html", ctx)
+
+
+def exports(request):
+    """Page des exports : choix du mois et du format, puis téléchargement."""
+    auj = aujourdhui()
+    annee, mois = (auj.year - 1, 12) if auj.month == 1 else (auj.year, auj.month - 1)
+    return render(request, "rapports/exports.html", {"annee": annee, "mois": mois})
+
+
+def telecharger_export(request):
+    """Génère et renvoie l'export (Excel/PDF) de la rentabilité par zone pour un mois."""
+    from apps.rapports.exports import export_zones_mois_excel, export_zones_mois_pdf
+
+    try:
+        annee = int(request.GET.get("annee"))
+        mois = int(request.GET.get("mois"))
+    except (TypeError, ValueError):
+        auj = aujourdhui()
+        annee, mois = auj.year, auj.month
+    fmt = request.GET.get("format", "excel")
+    if fmt == "pdf":
+        contenu = export_zones_mois_pdf(annee, mois)
+        ctype, ext = "application/pdf", "pdf"
+    else:
+        contenu = export_zones_mois_excel(annee, mois)
+        ctype = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ext = "xlsx"
+    reponse = HttpResponse(contenu, content_type=ctype)
+    reponse["Content-Disposition"] = f'attachment; filename="zones-{annee}-{mois:02d}.{ext}"'
+    return reponse

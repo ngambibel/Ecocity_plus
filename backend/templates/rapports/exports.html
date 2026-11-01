@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Rapports{% endblock %}
+{% block nav_rapports %}on{% endblock %}
+{% block crumb %}<span>Système</span><i class="ic i-chev"></i><b>Rapports</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">Exports</div>
+    <h1>Rapports &amp; exports</h1>
+    <p>Rentabilité par zone, au format Excel ou PDF, pour un mois donné.</p>
+  </div>
+</div>
+
+<div class="card rise" style="max-width:520px">
+  <form method="get" action="{% url 'rapports_web:telecharger' %}"
+        style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Année</span>
+      <input type="number" name="annee" value="{{ annee }}" class="inp" style="width:110px"></label>
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Mois</span>
+      <input type="number" name="mois" value="{{ mois }}" min="1" max="12" class="inp" style="width:90px"></label>
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Format</span>
+      <select name="format" class="inp"><option value="excel">Excel</option><option value="pdf">PDF</option></select></label>
+    <button class="btn" type="submit"><i class="ic i-file"></i> Télécharger</button>
+  </form>
+</div>
+{% endblock %}

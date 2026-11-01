@@ -23,3 +23,11 @@ def test_rentabilite_200_avec_donnees(client):
     r = client.get(reverse("rapports_web:rentabilite"))
     assert r.status_code == 200
     assert b"Rentabilit" in r.content
+
+
+def test_page_exports_et_telechargement_excel(client):
+    assert client.get(reverse("rapports_web:exports")).status_code == 200
+    r = client.get(reverse("rapports_web:telecharger") + "?annee=2026&mois=10&format=excel")
+    assert r.status_code == 200
+    assert r["Content-Disposition"].startswith("attachment")
+    assert r.content[:2] == b"PK"  # xlsx

@@ -44,7 +44,7 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
     <nav class="navg"><span>Système</span>
       <a class="nav" href="#"><i class="ic i-shield"></i>Utilisateurs</a>
       <a class="nav" href="#"><i class="ic i-send"></i>Notifications</a>
-      <a class="nav" href="#"><i class="ic i-file"></i>Rapports</a>
+      <a class="nav {% block nav_rapports %}{% endblock %}" href="{% url 'rapports_web:exports' %}"><i class="ic i-file"></i>Rapports</a>
       <a class="nav" href="#"><i class="ic i-hist"></i>Journal d'audit</a>
       <a class="nav" href="#"><i class="ic i-gear"></i>Paramètres</a></nav>
 
