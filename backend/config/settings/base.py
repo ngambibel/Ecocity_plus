@@ -76,6 +76,8 @@ LOCAL_APPS = [
     "apps.flotte",
     # Réclamations (Étape 8 : contestation 24h / décision 48h / avoir)
     "apps.reclamations",
+    # Rapports & agrégats (Étape 8)
+    "apps.rapports",
 ]
 
 # Modèle utilisateur personnalisé : connexion par téléphone (E.164).
@@ -169,7 +171,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.abonnements.tasks.relances_quotidiennes",
         "schedule": crontab(hour=8, minute=0),  # J-5/J-2/J0 à 8 h 00 (§7.4)
     },
+    "rapports-agregats-nocturnes": {
+        "task": "apps.rapports.tasks.calculer_rapports_quotidiens",
+        "schedule": crontab(hour=2, minute=0),  # agrégats de la veille à 2 h 00 (§8)
+    },
 }
+
+# Charges imputées aux tournées pour la rentabilité (§8). Salaire journalier d'un collecteur.
+SALAIRE_JOUR_COLLECTEUR = env.int("SALAIRE_JOUR_COLLECTEUR", default=0)
 
 CACHES = {
     "default": {
