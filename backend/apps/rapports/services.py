@@ -39,6 +39,27 @@ def _bornes_mois(annee: int, mois: int) -> tuple[dt.date, dt.date]:
     return debut, fin
 
 
+def _mois_precedent(annee: int, mois: int) -> tuple[int, int]:
+    return (annee - 1, 12) if mois == 1 else (annee, mois - 1)
+
+
+def zones_marge_negative_deux_mois(annee: int, mois: int) -> list:
+    """Zones en marge négative sur (annee, mois) **et** le mois précédent (§8, décision à prendre)."""
+    from apps.rapports.models import FaitZoneMois
+
+    a_prec, m_prec = _mois_precedent(annee, mois)
+    neg_courant = set(
+        FaitZoneMois.objects.filter(annee=annee, mois=mois, marge__lt=0).values_list("zone_id", flat=True)
+    )
+    neg_precedent = set(
+        FaitZoneMois.objects.filter(annee=a_prec, mois=m_prec, marge__lt=0).values_list("zone_id", flat=True)
+    )
+    ids = neg_courant & neg_precedent
+    from apps.zones.models import Zone
+
+    return list(Zone.objects.filter(id__in=ids).order_by("code"))
+
+
 @transaction.atomic
 def calculer_faits_jour(jour: dt.date) -> int:
     """(Re)calcule FaitTourneeJour et FaitZoneJour pour une journée. Renvoie le nb de tournées."""

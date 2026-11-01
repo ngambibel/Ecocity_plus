@@ -175,6 +175,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.rapports.tasks.calculer_rapports_quotidiens",
         "schedule": crontab(hour=2, minute=0),  # agrégats de la veille à 2 h 00 (§8)
     },
+    "rapports-decision-marge-mensuelle": {
+        "task": "apps.rapports.tasks.decision_marge_negative_mensuelle",
+        "schedule": crontab(day_of_month=1, hour=4, minute=0),  # zones en perte 2 mois de suite
+    },
 }
 
 # Charges imputées aux tournées pour la rentabilité (§8). Salaire journalier d'un collecteur.
