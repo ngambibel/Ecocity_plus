@@ -19,7 +19,6 @@ from apps.paiements.models import MoyenPaiement, Operateur, Paiement, StatutPaie
 from apps.planification.models import StatutCollecte, StatutTournee, Tournee
 from apps.planification.services import arrets_actifs, capacite_depassee
 from apps.rapports.models import FaitZoneMois
-from apps.reclamations.models import Reclamation, StatutReclamation
 from apps.tarification.models import FicheTarifaire, StatutFiche
 
 #: Couleurs d'accent cycliques pour les tournées (comme la maquette : orange, cyan, menthe).
@@ -155,39 +154,105 @@ def tableau_de_bord(request):
     return render(request, "tableau_de_bord.html", ctx)
 
 
+def _mois_moins(annee: int, mois: int, k: int) -> tuple[int, int]:
+    idx = (annee * 12 + (mois - 1)) - k
+    return idx // 12, idx % 12 + 1
+
+
 def rentabilite(request):
-    """Indicateurs de rentabilité par zone (dernier mois complet) — §9."""
+    """Indicateurs de rentabilité par zone (dernier mois complet) — §9, maquette Rentabilité."""
+    from apps.clients.models import Domicile
+    from apps.rapports.models import FaitTricycleMois
+    from apps.rapports.services import zones_marge_negative_deux_mois
+
     auj = aujourdhui()
     annee, mois = (auj.year - 1, 12) if auj.month == 1 else (auj.year, auj.month - 1)
-    faits = (
-        FaitZoneMois.objects.filter(annee=annee, mois=mois)
-        .select_related("zone")
-        .order_by("zone__code")
-    )
+
+    # Domiciles actifs par zone (pour « clients » du tableau).
+    doms_par_zone: dict = {}
+    for row in Domicile.objects.values("zone").annotate(n=Count("id")):
+        doms_par_zone[row["zone"]] = row["n"]
+
+    faits = FaitZoneMois.objects.filter(annee=annee, mois=mois).select_related("zone").order_by("-marge")
     lignes = []
     for f in faits:
-        collectes = f.n_effectuees + f.n_manquees
+        rev = f.revenu or 1
         lignes.append({
             "f": f,
-            "realisation": round(100 * f.n_effectuees / collectes) if collectes else 0,
+            "clients": doms_par_zone.get(f.zone_id, 0),
             "cout_collecte": round(f.cout_total / f.n_effectuees) if f.n_effectuees else 0,
+            "marge_pct": round(100 * f.marge / rev),
         })
-    totaux = {
-        "revenu": sum(x["f"].revenu for x in lignes),
-        "cout": sum(x["f"].cout_total for x in lignes),
-        "marge": sum(x["f"].marge for x in lignes),
-    }
-    # Impayés : paiements Mobile Money non aboutis ; réclamations ouvertes.
-    impayes = Paiement.objects.filter(
-        moyen=MoyenPaiement.MOBILE_MONEY,
-        statut__in=[StatutPaiement.EN_ATTENTE, StatutPaiement.ECHOUE],
-    ).count()
+
+    total_rev = sum(x["f"].revenu for x in lignes)
+    total_cout = sum(x["f"].cout_total for x in lignes)
+    total_marge = sum(x["f"].marge for x in lignes)
+    total_eff = sum(x["f"].n_effectuees for x in lignes)
+
+    # Série 6 mois : revenu vs coûts (barres), marge % (ligne).
+    serie = []
+    maxv = 1
+    for k in range(5, -1, -1):
+        a, m = _mois_moins(annee, mois, k)
+        agg = FaitZoneMois.objects.filter(annee=a, mois=m).aggregate(r=Sum("revenu"), c=Sum("cout_total"))
+        r, c = agg["r"] or 0, agg["c"] or 0
+        maxv = max(maxv, r, c)
+        serie.append({"label": dt.date(a, m, 1), "rev": r, "cout": c})
+    points = []
+    for idx, s in enumerate(serie):
+        s["h_rev"] = round(100 * s["rev"] / maxv)
+        s["h_cout"] = round(100 * s["cout"] / maxv)
+        s["marge_pct"] = round(100 * (s["rev"] - s["cout"]) / s["rev"]) if s["rev"] else 0
+        x = 50 + idx * 100
+        y = round(200 - s["marge_pct"] * 1.9)
+        points.append(f"{x} {y}")
+    serie_path = "M" + " L".join(points) if points else ""
+
+    # Flotte : coût au km, conso ; anneau = efficience relative (meilleur coût/km = 100 %).
+    faits_tri = list(FaitTricycleMois.objects.filter(annee=annee, mois=mois).select_related("tricycle"))
+    cpks = [f.cout_par_km for f in faits_tri if f.cout_par_km] or [1]
+    meilleur = min(cpks)
+    tricycles = []
+    for i, f in enumerate(faits_tri):
+        eff = round(100 * meilleur / f.cout_par_km) if f.cout_par_km else 0
+        tricycles.append({"f": f, "accent": _ACCENTS[i % len(_ACCENTS)], "ring": eff})
+
+    # Décision à prendre : zone en marge négative 2 mois de suite.
+    a_prec, m_prec = _mois_moins(annee, mois, 1)
+    zones_neg = zones_marge_negative_deux_mois(annee, mois)
+    decision = None
+    if zones_neg:
+        z = zones_neg[0]
+        f_courant = FaitZoneMois.objects.filter(zone=z, annee=annee, mois=mois).first()
+        f_prec = FaitZoneMois.objects.filter(zone=z, annee=a_prec, mois=m_prec).first()
+        decision = {"zone": z, "courant": f_courant, "prec": f_prec,
+                    "clients": doms_par_zone.get(z.id, 0)}
+
+    # KPIs.
+    mobile = Paiement.objects.filter(moyen=MoyenPaiement.MOBILE_MONEY)
+    n_mobile = mobile.count()
+    n_impayes = mobile.filter(statut__in=[StatutPaiement.EN_ATTENTE, StatutPaiement.ECHOUE]).count()
+    doms_abonnes = Domicile.objects.filter(abonnements__isnull=False).distinct().count()
+    doms_renouv = (
+        Domicile.objects.annotate(na=Count("abonnements")).filter(na__gte=2).count()
+    )
+    km_total = sum(f.km for f in faits_tri)
+
     ctx = {
-        "lignes": lignes,
-        "totaux": totaux,
         "periode": dt.date(annee, mois, 1),
-        "impayes": impayes,
-        "reclamations_ouvertes": Reclamation.objects.filter(statut=StatutReclamation.OUVERTE).count(),
+        "lignes": lignes,
+        "serie": serie,
+        "serie_path": serie_path,
+        "tricycles": tricycles,
+        "decision": decision,
+        "total_rev": total_rev, "total_cout": total_cout, "total_marge": total_marge,
+        "marge_m": f"{total_marge / 1_000_000:.2f}".replace(".", ",") if total_marge else "0",
+        "marge_pct": round(100 * total_marge / total_rev) if total_rev else 0,
+        "cout_collecte": round(total_cout / total_eff) if total_eff else 0,
+        "renouvellement": round(100 * doms_renouv / doms_abonnes) if doms_abonnes else 0,
+        "impayes_pct": round(100 * n_impayes / n_mobile, 1) if n_mobile else 0,
+        "densite": round(total_eff / km_total, 1) if km_total else 0,
+        "n_zones": len(lignes),
     }
     return render(request, "rapports/rentabilite.html", ctx)
 
