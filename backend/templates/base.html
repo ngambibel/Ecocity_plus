@@ -20,33 +20,66 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
   <aside class="side">
     <div class="brand"><img src="{% static 'assets/emblem.png' %}" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
 
-    {# Les liens pointent vers "#" tant que la route n'existe pas (ajoutées au fil des étapes). #}
-    <nav class="navg"><span>Pilotage</span>
-      <a class="nav {% block nav_dash %}{% endblock %}" href="{% url 'rapports_web:tableau-de-bord' %}"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
-      <a class="nav {% block nav_pilote %}{% endblock %}" href="{% url 'pilote_web:tableau' %}"><i class="ic i-chart"></i>Pilote</a>
-      <a class="nav {% block nav_rentabilite %}{% endblock %}" href="{% url 'rapports_web:rentabilite' %}"><i class="ic i-chart"></i>Rentabilité</a></nav>
-    <nav class="navg"><span>Opérations</span>
-      <a class="nav {% block nav_tournees %}{% endblock %}" href="{% url 'collectes_web:tournees' %}"><i class="ic i-route"></i>Tournées</a>
-      <a class="nav {% block nav_decisions %}{% endblock %}" href="{% url 'collectes_web:decisions' %}"><i class="ic i-scale"></i>Décisions</a>
-      <a class="nav {% block nav_reclamations %}{% endblock %}" href="{% url 'reclamations_web:liste' %}"><i class="ic i-msg"></i>Réclamations</a></nav>
-    <nav class="navg"><span>Clients</span>
-      <a class="nav {% block nav_clients %}{% endblock %}" href="{% url 'clients:liste' %}"><i class="ic i-users"></i>Clients</a>
-      <a class="nav" href="#"><i class="ic i-calx"></i>Absences</a>
-      <a class="nav {% block nav_relances %}{% endblock %}" href="{% url 'abonnements_web:relances' %}"><i class="ic i-bellr"></i>Relances</a></nav>
-    <nav class="navg"><span>Référentiel</span>
-      <a class="nav {% block nav_zones %}{% endblock %}" href="{% url 'zones:liste' %}"><i class="ic i-map"></i>Zones</a>
-      <a class="nav" href="#"><i class="ic i-cal"></i>Jours fériés</a>
-      <a class="nav {% block nav_tarif %}{% endblock %}" href="{% url 'tarification:liste' %}"><i class="ic i-tag"></i>Tarification</a>
-      <a class="nav {% block nav_qr %}{% endblock %}" href="{% url 'clients:qrcodes' %}"><i class="ic i-qr"></i>QR codes</a></nav>
-    <nav class="navg"><span>Finance &amp; flotte</span>
-      <a class="nav {% block nav_paiements %}{% endblock %}" href="{% url 'paiements_web:liste' %}"><i class="ic i-wallet"></i>Paiements</a>
-      <a class="nav {% block nav_flotte %}{% endblock %}" href="{% url 'flotte_web:liste' %}"><i class="ic i-trike"></i>Flotte</a></nav>
-    <nav class="navg"><span>Système</span>
-      <a class="nav" href="#"><i class="ic i-shield"></i>Utilisateurs</a>
-      <a class="nav" href="#"><i class="ic i-send"></i>Notifications</a>
-      <a class="nav {% block nav_rapports %}{% endblock %}" href="{% url 'rapports_web:exports' %}"><i class="ic i-file"></i>Rapports</a>
-      <a class="nav" href="#"><i class="ic i-hist"></i>Journal d'audit</a>
-      <a class="nav" href="#"><i class="ic i-gear"></i>Paramètres</a></nav>
+    {# Menu en accordéon : une seule rubrique ouverte à la fois. Au chargement, la rubrique
+       de la page courante (celle qui contient le lien actif « .nav.on ») est ouverte ;
+       sans Alpine, tout reste visible (dégradation gracieuse). #}
+    <div class="navacc" x-data="{
+          open: '',
+          init(){ const a = this.$root.querySelector('.nav.on');
+                  this.open = a ? a.closest('.navg').dataset.groupe : 'pilotage'; },
+          bascule(n){ this.open = (this.open === n ? '' : n); }
+        }">
+      <div class="navg" data-groupe="pilotage">
+        <button type="button" class="navg-head" :class="{open: open==='pilotage'}" @click="bascule('pilotage')" :aria-expanded="(open==='pilotage').toString()">Pilotage<i class="ic i-chev navg-chev"></i></button>
+        <div class="navg-body" x-show="open==='pilotage'">
+          <a class="nav {% block nav_dash %}{% endblock %}" href="{% url 'rapports_web:tableau-de-bord' %}"><i class="ic i-dash"></i>Tableau de bord<em>live</em></a>
+          <a class="nav {% block nav_pilote %}{% endblock %}" href="{% url 'pilote_web:tableau' %}"><i class="ic i-chart"></i>Pilote</a>
+          <a class="nav {% block nav_rentabilite %}{% endblock %}" href="{% url 'rapports_web:rentabilite' %}"><i class="ic i-chart"></i>Rentabilité</a>
+        </div>
+      </div>
+      <div class="navg" data-groupe="operations">
+        <button type="button" class="navg-head" :class="{open: open==='operations'}" @click="bascule('operations')" :aria-expanded="(open==='operations').toString()">Opérations<i class="ic i-chev navg-chev"></i></button>
+        <div class="navg-body" x-show="open==='operations'">
+          <a class="nav {% block nav_tournees %}{% endblock %}" href="{% url 'collectes_web:tournees' %}"><i class="ic i-route"></i>Tournées</a>
+          <a class="nav {% block nav_decisions %}{% endblock %}" href="{% url 'collectes_web:decisions' %}"><i class="ic i-scale"></i>Décisions</a>
+          <a class="nav {% block nav_reclamations %}{% endblock %}" href="{% url 'reclamations_web:liste' %}"><i class="ic i-msg"></i>Réclamations</a>
+        </div>
+      </div>
+      <div class="navg" data-groupe="clients">
+        <button type="button" class="navg-head" :class="{open: open==='clients'}" @click="bascule('clients')" :aria-expanded="(open==='clients').toString()">Clients<i class="ic i-chev navg-chev"></i></button>
+        <div class="navg-body" x-show="open==='clients'">
+          <a class="nav {% block nav_clients %}{% endblock %}" href="{% url 'clients:liste' %}"><i class="ic i-users"></i>Clients</a>
+          <a class="nav" href="#"><i class="ic i-calx"></i>Absences</a>
+          <a class="nav {% block nav_relances %}{% endblock %}" href="{% url 'abonnements_web:relances' %}"><i class="ic i-bellr"></i>Relances</a>
+        </div>
+      </div>
+      <div class="navg" data-groupe="referentiel">
+        <button type="button" class="navg-head" :class="{open: open==='referentiel'}" @click="bascule('referentiel')" :aria-expanded="(open==='referentiel').toString()">Référentiel<i class="ic i-chev navg-chev"></i></button>
+        <div class="navg-body" x-show="open==='referentiel'">
+          <a class="nav {% block nav_zones %}{% endblock %}" href="{% url 'zones:liste' %}"><i class="ic i-map"></i>Zones</a>
+          <a class="nav" href="#"><i class="ic i-cal"></i>Jours fériés</a>
+          <a class="nav {% block nav_tarif %}{% endblock %}" href="{% url 'tarification:liste' %}"><i class="ic i-tag"></i>Tarification</a>
+          <a class="nav {% block nav_qr %}{% endblock %}" href="{% url 'clients:qrcodes' %}"><i class="ic i-qr"></i>QR codes</a>
+        </div>
+      </div>
+      <div class="navg" data-groupe="finance">
+        <button type="button" class="navg-head" :class="{open: open==='finance'}" @click="bascule('finance')" :aria-expanded="(open==='finance').toString()">Finance &amp; flotte<i class="ic i-chev navg-chev"></i></button>
+        <div class="navg-body" x-show="open==='finance'">
+          <a class="nav {% block nav_paiements %}{% endblock %}" href="{% url 'paiements_web:liste' %}"><i class="ic i-wallet"></i>Paiements</a>
+          <a class="nav {% block nav_flotte %}{% endblock %}" href="{% url 'flotte_web:liste' %}"><i class="ic i-trike"></i>Flotte</a>
+        </div>
+      </div>
+      <div class="navg" data-groupe="systeme">
+        <button type="button" class="navg-head" :class="{open: open==='systeme'}" @click="bascule('systeme')" :aria-expanded="(open==='systeme').toString()">Système<i class="ic i-chev navg-chev"></i></button>
+        <div class="navg-body" x-show="open==='systeme'">
+          <a class="nav" href="#"><i class="ic i-shield"></i>Utilisateurs</a>
+          <a class="nav" href="#"><i class="ic i-send"></i>Notifications</a>
+          <a class="nav {% block nav_rapports %}{% endblock %}" href="{% url 'rapports_web:exports' %}"><i class="ic i-file"></i>Rapports</a>
+          <a class="nav" href="#"><i class="ic i-hist"></i>Journal d'audit</a>
+          <a class="nav" href="#"><i class="ic i-gear"></i>Paramètres</a>
+        </div>
+      </div>
+    </div>
 
     <div class="me"><span class="av sm">SL</span><div class="grow"><b>{{ request.user.get_username|default:"Invité" }}</b><small>EcoCity</small></div>
       <a class="ibtn" href="#" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>

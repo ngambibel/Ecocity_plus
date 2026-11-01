@@ -38,6 +38,14 @@ p{margin:0}
 .brand small{display:block;font-family:var(--f-m);font-size:9.5px;letter-spacing:.16em;color:var(--tx3);text-transform:uppercase}
 .navg{display:flex;flex-direction:column;gap:2px}
 .navg>span{font-family:var(--f-m);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--tx3);padding:10px 12px 6px}
+/* Accordéon du menu : en-tête cliquable + corps repliable (une rubrique ouverte à la fois) */
+.navacc{display:flex;flex-direction:column;gap:4px}
+.navg-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;cursor:pointer;font-family:var(--f-m);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--tx3);padding:10px 12px 8px;border-radius:9px}
+.navg-head:hover{color:var(--tx2);background:rgba(255,255,255,.03)}
+.navg-head.open{color:var(--or2)}
+.navg-chev{width:13px;height:13px;opacity:.7;transition:transform .2s}
+.navg-head.open .navg-chev{transform:rotate(90deg)}
+.navg-body{display:flex;flex-direction:column;gap:2px;padding-bottom:2px}
 .nav{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:11px;color:var(--tx2);font-weight:500;font-size:13.5px;position:relative;transition:background .25s,color .25s}
 .nav:hover{background:rgba(255,255,255,.04);color:var(--tx)}
 .nav .ic{width:17px;height:17px;opacity:.85}
@@ -267,6 +275,9 @@ img{max-width:100%}
   .brand>div{display:none}
   .navg{gap:4px;border-top:1px solid var(--line);padding-top:8px}
   .navg>span{display:none}
+  .navacc{gap:4px}
+  .navg-head{display:none}
+  .navg-body{display:flex !important;flex-direction:column;gap:4px}
   .nav{font-size:0;justify-content:center;padding:11px 0;gap:0}
   .nav .ic{width:20px;height:20px}
   .nav em{position:absolute;top:3px;right:6px;margin:0;padding:1px 5px;font-size:9px;line-height:1.3}
@@ -288,8 +299,11 @@ img{max-width:100%}
   .brand{padding:0 6px 0 0;flex:none}
   .brand img{width:30px}
   .brand>div{display:none}
+  .navacc{flex-direction:row;flex:1 1 auto;align-items:center;gap:4px}
   .navg{flex-direction:row;flex:none;gap:4px}
   .navg>span{display:none}
+  .navg-head{display:none}
+  .navg-body{display:flex !important;flex-direction:row;gap:4px;padding-bottom:0}
   .nav{flex:none;font-size:0;gap:0;padding:10px;border-radius:12px}
   .nav .ic{width:19px;height:19px}
   .nav em{display:none}
