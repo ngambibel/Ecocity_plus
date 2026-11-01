@@ -22,7 +22,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 4 | Abonnements, programme, jours fériés, absences | ✅ Terminée (back-end) | 2026-10-24 |
 | 5 | App Personnel hors ligne | ✅ Terminée (back-end + API + écrans live + app mobile Ionic/React) | 2026-10-31 |
 | 6 | Pilote sur une zone | ✅ Logiciel du pilote livré (collecte réelle = opérationnel) | 2026-10-31 |
-| 7 | Paiements CamPay, relances, app client | ⏳ Back-end + écrans back-office complets ✅ / app client (mobile-client) + vrais SMS/FCM à venir | — |
+| 7 | Paiements CamPay, relances, app client | ✅ Terminée (code) — vrais SMS/FCM + porte prod à l'exploitation | 2026-11-01 |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ⏳ À venir | — |
 | 9 | Optimisation | ⏳ À venir | — |
 
@@ -649,14 +649,27 @@ arrive en double, en retard ou jamais. Tout passe d'abord sur l'**environnement 
   d'écarts** `/paiements/ecarts/` (statut local ↔ fournisseur par jour ; `ecarts_du_jour` extrait de
   `rapprochement_nocturne`, lecture seule). 3 tests.
 
-## 7.7 — Reste de l'Étape 7 (à venir)
-- **App Client** (Capacitor/Ionic, dossier `mobile-client/`) : connexion, mes domiciles/programme/
-  historique, **Renouveler / Scanner pour renouveler** (→ opérateur → attente → confirmation), push.
-  Elle consomme l'API `/api/v1/moi/` déjà livrée (7.4).
-- **Vrais fournisseurs SMS / FCM** : adaptateurs à brancher dès qu'un compte existe (simulateurs d'ici là).
+## 7.7 — App Client (Ionic + React + Capacitor) (livré le 2026-11-01)
+- **7.7a** — `@ecocity/api-client` étendu : `resoudreQr`, `mesDomiciles`, `programmeDomicile`,
+  `historiquePaiements`, `statutPaiement`, `renouveler` (+ types). 12 tests vitest.
+- **7.7b** — `mobile-client/` (Vite + React 18 + `@ionic/react` + Capacitor 6, consomme la source
+  TS du client API) : **connexion** JWT (jetons persistés) ; **accueil « mes domiciles »** (statut +
+  fin d'abonnement + montants) ; **programme** (modal) ; **renouvellement** (durée 1/3/6 → opérateur
+  MTN/Orange → **attente** par sondage du statut → **confirmation**) ; **scan QR** (résolution →
+  renouvellement) ; **historique** ; **profil**. Navigation par onglets. `domicile_resume` renvoie
+  désormais les montants (+ type). `tsc` + `vite build` OK, 2 tests vitest.
 
-## 7.8 — Vérification (le 2026-11-01)
-- `pytest` : **165 passed** (+40 à l'Étape 7 : paiements mobile 6, webhook 5, intégrations 12, API
-  client 8, relances 4, back-office 5). `ruff` vert ; `makemigrations --check` propre ; `check` 0 souci.
+## 7.8 — Reste (hors code, exploitation)
+- **Vrais fournisseurs SMS / FCM** : adaptateurs à brancher dès qu'un compte existe (simulateurs d'ici là).
+- **Porte de sortie** : 100 % des paiements réconciliés sur 2 semaines en production (opérationnel).
+
+## 7.9 — Vérification (le 2026-11-01)
+- Back-end `pytest` : **165 passed** (+40 à l'Étape 7). `ruff` vert ; `makemigrations --check` propre ;
+  `manage.py check` 0 souci. Front : `@ecocity/api-client` 12 tests + tsc ; `mobile-client` tsc +
+  `vite build` + 2 tests. Les deux apps mobiles (Personnel, Client) consomment le même client API.
+
+## Prochaine étape
+**Étape 8 — Flotte, réclamations, rapports & tableaux de bord** (tricycles/carburant/maintenance,
+contestations sous 48 h, exports, indicateurs & rentabilité).
 
 ---
