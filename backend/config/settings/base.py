@@ -74,6 +74,8 @@ LOCAL_APPS = [
     "apps.pilote",
     # Flotte (Étape 8 : tricycles, carburant, maintenance, pannes)
     "apps.flotte",
+    # Réclamations (Étape 8 : contestation 24h / décision 48h / avoir)
+    "apps.reclamations",
 ]
 
 # Modèle utilisateur personnalisé : connexion par téléphone (E.164).

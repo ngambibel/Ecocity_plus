@@ -119,6 +119,50 @@ class StatutPaiementView(APIView):
         return Response(data)
 
 
+class ReclamationsView(APIView):
+    """GET/POST /api/v1/moi/reclamations/ — lister / ouvrir une réclamation (contestation)."""
+
+    permission_classes = [EstClient]
+
+    def get(self, request):
+        from apps.reclamations.models import Reclamation
+
+        reclamations = (
+            Reclamation.objects.filter(client__telephone=request.user.telephone)
+            .select_related("collecte")
+            .order_by("-cree_le")[:50]
+        )
+        return Response([
+            {
+                "id": str(r.pk),
+                "collecte_date": r.collecte.date_effective.isoformat(),
+                "motif": r.motif,
+                "statut": r.statut,
+                "echeance": r.echeance.isoformat(),
+                "montant_avoir": r.montant_avoir,
+            }
+            for r in reclamations
+        ])
+
+    def post(self, request):
+        from apps.reclamations.services import creer_reclamation
+
+        collecte_id = request.data.get("collecte_id")
+        motif = (request.data.get("motif") or "").strip()
+        if not motif:
+            raise ErreurValidation("Motif requis.")
+        collecte = (
+            CollectePlanifiee.objects.filter(pk=collecte_id)
+            .filter(domicile__in=domiciles_du_compte(request.user))
+            .select_related("domicile__client", "abonnement")
+            .first()
+        )
+        if collecte is None:
+            raise ErreurIntrouvable("Collecte introuvable.")
+        reclamation = creer_reclamation(collecte=collecte, par=request.user, motif=motif)
+        return Response({"id": str(reclamation.pk), "statut": reclamation.statut}, status=201)
+
+
 class RenouvelerView(APIView):
     """POST /api/v1/moi/renouveler/ — initie un paiement Mobile Money pour un domicile.
 

@@ -11,4 +11,5 @@ urlpatterns = [
     path("paiements/", views.HistoriquePaiementsView.as_view(), name="paiements"),
     path("paiements/<str:reference>/", views.StatutPaiementView.as_view(), name="paiement-statut"),
     path("renouveler/", views.RenouvelerView.as_view(), name="renouveler"),
+    path("reclamations/", views.ReclamationsView.as_view(), name="reclamations"),
 ]
