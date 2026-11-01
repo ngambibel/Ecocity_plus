@@ -13,11 +13,17 @@ import type {
   ChoixAbsence,
   CloturerServiceEntree,
   DecisionAbsence,
+  DomicileRenouvellement,
+  DomicileResume,
   IncidentEntree,
   IncidentResultat,
   JetonsAuth,
+  PaiementResume,
   PassageResultat,
   PriseServiceEntree,
+  ProgrammeDomicile,
+  RenouvellementEntree,
+  RenouvellementResultat,
   Tournee,
   ValiderPassageEntree,
 } from "./types";
@@ -217,6 +223,44 @@ export class EcoCityClient {
     return this.requete(`/api/v1/decisions-absence/${id}/decider/`, {
       methode: "POST",
       corps: { choix, commentaire },
+    });
+  }
+
+  // --- Compte client (/api/v1/moi/) ----------------------------------------
+
+  /** Résout un QR scanné vers un domicile du compte (pour renouveler). */
+  resoudreQr(jeton: string): Promise<DomicileRenouvellement> {
+    return this.requete<DomicileRenouvellement>("/api/v1/moi/qr/resoudre/", {
+      methode: "POST",
+      corps: { jeton },
+    });
+  }
+
+  /** Mes domiciles (statut + fin d'abonnement). */
+  mesDomiciles(): Promise<DomicileResume[]> {
+    return this.requete<DomicileResume[]>("/api/v1/moi/domiciles/");
+  }
+
+  /** Programme (collectes à venir) d'un de mes domiciles. */
+  programmeDomicile(domicileId: string): Promise<ProgrammeDomicile> {
+    return this.requete<ProgrammeDomicile>(`/api/v1/moi/domiciles/${domicileId}/programme/`);
+  }
+
+  /** Historique de mes paiements. */
+  historiquePaiements(): Promise<PaiementResume[]> {
+    return this.requete<PaiementResume[]>("/api/v1/moi/paiements/");
+  }
+
+  /** Statut d'un paiement (écran d'attente), par sa référence interne. */
+  statutPaiement(reference: string): Promise<PaiementResume> {
+    return this.requete<PaiementResume>(`/api/v1/moi/paiements/${encodeURIComponent(reference)}/`);
+  }
+
+  /** Initie un renouvellement Mobile Money (montant calculé serveur). */
+  renouveler(e: RenouvellementEntree): Promise<RenouvellementResultat> {
+    return this.requete<RenouvellementResultat>("/api/v1/moi/renouveler/", {
+      methode: "POST",
+      corps: e,
     });
   }
 }

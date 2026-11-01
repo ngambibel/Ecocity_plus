@@ -120,3 +120,71 @@ export interface DecisionAbsence {
 
 /** Choix du superviseur sur une absence. */
 export type ChoixAbsence = "effectuee" | "rattrapage";
+
+
+// --- Compte client (app Client, /api/v1/moi/) --------------------------------
+
+/** Opérateur Mobile Money. */
+export type Operateur = "mtn" | "orange";
+
+/** Résumé d'un domicile du compte (carte « mes domiciles »). */
+export interface DomicileResume {
+  domicile_id: string;
+  repere: string;
+  zone: string;
+  statut: string;
+  /** Fin de l'abonnement courant/à venir (ISO date) ou null. */
+  abonnement_fin: string | null;
+}
+
+/** Montants de renouvellement par durée (clés « 1 » / « 3 » / « 6 »). */
+export type MontantsRenouvellement = Record<string, number>;
+
+/** Domicile résolu par un scan QR, prêt pour le renouvellement. */
+export interface DomicileRenouvellement {
+  domicile_id: string;
+  repere: string;
+  zone: string;
+  statut: string;
+  montants: MontantsRenouvellement;
+}
+
+/** Une collecte du programme d'un domicile. */
+export interface CollecteResume {
+  date: string;
+  statut: StatutArret;
+  type: string;
+}
+
+export interface ProgrammeDomicile {
+  domicile: DomicileResume;
+  collectes: CollecteResume[];
+}
+
+/** Un paiement du compte (montant visible : c'est son argent). */
+export interface PaiementResume {
+  reference: string;
+  montant: number;
+  moyen: string;
+  operateur: string;
+  statut: string;
+  duree_mois: number;
+  date: string;
+  abonnement_fin?: string | null;
+}
+
+/** Entrée de renouvellement (bouton ou scan QR). */
+export interface RenouvellementEntree {
+  domicile_id: string;
+  duree_mois: number;
+  operateur: Operateur;
+  origine?: "bouton" | "scan_qr";
+}
+
+/** Réponse d'une initiation de renouvellement. */
+export interface RenouvellementResultat {
+  reference: string;
+  statut: string;
+  montant: number;
+  lien: string;
+}

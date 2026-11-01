@@ -155,6 +155,38 @@ describe("EcoCityClient — passage idempotent", () => {
   });
 });
 
+describe("EcoCityClient — compte client", () => {
+  it("renouvelle via /moi/renouveler/ avec le bon corps", async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({ reference: "PAY-X", statut: "en_attente", montant: 9000, lien: "" }, 201),
+    );
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+
+    const r = await c.renouveler({ domicile_id: "d1", duree_mois: 3, operateur: "mtn" });
+
+    expect(r.reference).toBe("PAY-X");
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/moi/renouveler/");
+    expect(JSON.parse(init!.body as string)).toEqual({
+      domicile_id: "d1",
+      duree_mois: 3,
+      operateur: "mtn",
+    });
+  });
+
+  it("résout un QR scanné", async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({ domicile_id: "d1", repere: "R", zone: "Z1", statut: "actif", montants: { "1": 3000 } }),
+    );
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+    const d = await c.resoudreQr("jeton-abc");
+    expect(d.domicile_id).toBe("d1");
+    expect(d.montants["1"]).toBe(3000);
+    const [url] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/moi/qr/resoudre/");
+  });
+});
+
 describe("nouvelIdentifiant", () => {
   it("génère des identifiants uniques au format UUID", () => {
     const a = nouvelIdentifiant();
