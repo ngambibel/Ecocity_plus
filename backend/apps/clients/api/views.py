@@ -20,7 +20,7 @@ from apps.clients.api.serializers import (
     paiement_resume,
 )
 from apps.clients.services import domiciles_du_compte, resoudre_qr_pour_compte
-from apps.comptes.permissions import EstClient
+from apps.comptes.permissions import EstAgent, EstClient
 from apps.core.dates import aujourdhui
 from apps.core.exceptions import ErreurIntrouvable, ErreurValidation
 from apps.integrations import registry
@@ -117,6 +117,54 @@ class StatutPaiementView(APIView):
         data = paiement_resume(paiement)
         data["abonnement_fin"] = paiement.abonnement.fin.isoformat() if paiement.abonnement else None
         return Response(data)
+
+
+class AgentEnrolerView(APIView):
+    """POST /api/v1/agent/enroler/ — l'agent enrôle un domicile sur place (GPS < 15 m + QR)."""
+
+    permission_classes = [EstAgent]
+
+    def post(self, request):
+        from django.contrib.gis.geos import Point
+
+        from apps.clients.services import attribuer_qr, enroler_domicile
+        from apps.tarification.services import proposer_tarif
+
+        d = request.data
+        nom = (d.get("nom") or "").strip()
+        telephone = (d.get("telephone") or "").strip()
+        if not nom or not telephone:
+            raise ErreurValidation("Nom et téléphone requis.")
+        try:
+            lat, lng = float(d["lat"]), float(d["lng"])
+            precision = float(d.get("precision"))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ErreurValidation("Position GPS (lat, lng, precision) requise.") from exc
+
+        domicile = enroler_domicile(
+            nom=nom, telephone=telephone, email=(d.get("email") or ""),
+            position=Point(lng, lat), precision_gps=precision,
+            repere=(d.get("repere") or ""), nb_personnes=int(d.get("nb_personnes") or 1),
+            volume=(d.get("volume") or "moyen"),
+        )
+        qr = attribuer_qr(domicile)
+        montant = d.get("montant_mensuel")
+        if montant:
+            proposer_tarif(
+                domicile=domicile, montant_mensuel=int(montant), auteur=request.user,
+                applicable_a_partir_du=aujourdhui(),
+            )
+        return Response(
+            {
+                "domicile_id": str(domicile.pk),
+                "client": domicile.client.nom,
+                "zone": domicile.zone.code if domicile.zone_id else None,
+                "hors_zone": domicile.zone_id is None,
+                "qr_jeton": qr.jeton,
+                "statut": domicile.statut,
+            },
+            status=201,
+        )
 
 
 class ReclamationsView(APIView):

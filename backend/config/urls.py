@@ -11,6 +11,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from apps.clients.api.views import AgentEnrolerView
 from apps.comptes.api import ObtenirJetonView
 from apps.paiements.api import WebhookCamPayView as PaiementsWebhookCamPayView
 
@@ -42,6 +43,8 @@ urlpatterns = [
     path("api/v1/", include("apps.collectes.api.urls")),
     # API compte client (Étape 7) : /api/v1/moi/…
     path("api/v1/moi/", include("apps.clients.api.urls")),
+    # API agent (Étape 9) : enrôlement d'un domicile sur le terrain
+    path("api/v1/agent/enroler/", AgentEnrolerView.as_view(), name="agent-enroler"),
     # Webhook paiement CamPay (Étape 7).
     path("api/v1/paiements/webhook/campay/", PaiementsWebhookCamPayView.as_view(), name="webhook-campay"),
 ]

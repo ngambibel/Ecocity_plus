@@ -146,3 +146,41 @@ def qr_desactiver(request, pk):
     """Désactive un QR (abîmé/perdu) : il sera refusé au scan."""
     desactiver_qr(get_object_or_404(QrCode, pk=pk))
     return redirect("clients:qrcodes")
+
+
+def inscription(request):
+    """Page publique « Je veux m'abonner » : crée un prospect (client + domicile Prospect).
+
+    Position approximative (épingle/‎géoloc du navigateur) ; un agent confirmera sur place.
+    """
+    from django.contrib.gis.geos import Point
+    from django.core.exceptions import ValidationError
+
+    from apps.clients.models import Volume
+    from apps.clients.services import inscrire_prospect
+    from apps.core.exceptions import ErreurMetier
+
+    contexte = {"volumes": Volume.choices, "donnees": {}}
+    if request.method == "POST":
+        d = request.POST
+        contexte["donnees"] = d
+        try:
+            lat = float(d.get("lat") or 4.05)
+            lng = float(d.get("lng") or 9.70)
+            dom = inscrire_prospect(
+                nom=(d.get("nom") or "").strip(),
+                telephone=(d.get("telephone") or "").strip(),
+                email=(d.get("email") or "").strip(),
+                position=Point(lng, lat),
+                repere=(d.get("repere") or "").strip(),
+                nb_personnes=int(d.get("nb_personnes") or 1),
+                volume=(d.get("volume") or Volume.MOYEN),
+            )
+            contexte["succes"] = {
+                "client": dom.client.nom,
+                "zone": dom.zone.code if dom.zone_id else None,
+                "hors_zone": dom.zone_id is None,
+            }
+        except (ErreurMetier, ValidationError, ValueError) as exc:
+            contexte["erreur"] = getattr(exc, "message", None) or "Vérifiez vos informations (nom, téléphone au format +237…)."
+    return render(request, "public/rejoindre.html", contexte)

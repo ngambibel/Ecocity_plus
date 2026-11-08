@@ -141,3 +141,44 @@ def resoudre_qr_pour_compte(jeton: str, utilisateur) -> Domicile:
     ):
         raise ErreurIntrouvable("QR inconnu.")
     return qr.domicile
+
+
+# --- Inscription publique d'un prospect (site public, Étape 9) ----------------
+def inscrire_prospect(
+    *,
+    nom: str,
+    telephone: str,
+    position: Point,
+    email: str = "",
+    repere: str = "",
+    nb_personnes: int = 1,
+    volume: str = Volume.MOYEN,
+) -> Domicile:
+    """Auto-inscription d'un futur client depuis le site public.
+
+    Crée le client (réutilisé s'il existe déjà par téléphone) et un domicile en statut
+    **Prospect**, à partir d'une **position approximative** (épingle sur carte) : la précision
+    GPS n'est pas garantie (`precision_gps=None`). Un **agent** passera confirmer la position
+    exacte (< 15 m) et coller le QR — la pose du QR n'est donc pas faite ici.
+    """
+    if volume not in Volume.values:
+        raise ErreurValidation(f"Volume inconnu : {volume!r}")
+
+    client = Client.objects.filter(telephone=telephone).first()
+    if client is None:
+        client = Client(nom=nom, telephone=telephone, email=email)
+        client.full_clean()
+        client.save()
+
+    domicile = Domicile(
+        client=client,
+        position=position,
+        precision_gps=None,  # approximative : à confirmer par l'agent sur place
+        zone=zone_pour_point(position),
+        repere=repere,
+        nb_personnes=nb_personnes,
+        volume=volume,
+        statut=StatutCycleVie.PROSPECT,
+    )
+    domicile.save()
+    return domicile

@@ -1,0 +1,96 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoCity · Rejoindre le service de collecte</title>
+<link rel="stylesheet" href="{% static 'assets/eco.css' %}">
+<style>
+@font-face{font-family:'Sora';src:url({% static 'assets/sora-latin-wght-normal.woff2' %}) format('woff2');font-weight:100 900}
+@font-face{font-family:'Inter';src:url({% static 'assets/inter-latin-wght-normal.woff2' %}) format('woff2');font-weight:100 900}
+@font-face{font-family:'JetBrains Mono';src:url({% static 'assets/jetbrains-mono-latin-400-normal.woff2' %}) format('woff2');font-weight:400}
+body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
+.pub{max-width:980px;margin:0 auto;padding:40px 20px 64px}
+.pub .lab{display:flex;flex-direction:column;gap:6px}
+.pub .lab>span{font-size:12.5px;color:var(--tx3)}
+.pub .inp2{height:44px}
+@media(max-width:760px){.pub .g.c2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="pub">
+  <div class="row" style="gap:12px;align-items:center;margin-bottom:28px">
+    <img src="{% static 'assets/emblem.png' %}" alt="EcoCity" style="width:40px">
+    <div><b style="font-size:18px">EcoCity</b><div class="t3" style="font-size:12px">Collecte &amp; recyclage · Douala</div></div>
+  </div>
+
+  {% if succes %}
+  <div class="card hero sheen rise" style="padding:30px;text-align:center">
+    <span class="tile mint" style="width:56px;height:56px;margin:0 auto 14px"><i class="ic i-check" style="width:26px;height:26px"></i></span>
+    <h1 style="font-size:28px">Merci {{ succes.client }} !</h1>
+    <p class="t2" style="font-size:14px;max-width:560px;margin:10px auto 0">Votre demande est enregistrée{% if succes.zone %} dans la zone <b>{{ succes.zone }}</b>{% else %} (hors de nos zones actuelles — nous vous recontacterons dès l'ouverture){% endif %}. Un agent EcoCity passera <b>confirmer l'emplacement</b> de votre poubelle et <b>coller votre QR code</b>. Vous activerez ensuite votre abonnement par Mobile Money.</p>
+    <a class="btn pri" href="{% url 'clients:inscription' %}" style="margin-top:18px">Inscrire un autre domicile</a>
+  </div>
+  {% else %}
+  <div class="phead rise" style="display:block">
+    <div class="eyebrow"><span class="pd"></span>Collecte à domicile, 2 fois par semaine</div>
+    <h1 style="font-size:34px">Faites enlever vos déchets, sans y penser.</h1>
+    <p style="max-width:620px">Un passage régulier à votre porte, un paiement simple par MTN MoMo ou Orange Money, et un suivi en temps réel depuis votre téléphone. Inscrivez votre domicile : un agent vient confirmer et vous êtes lancé.</p>
+  </div>
+
+  <div class="g c3 stg" style="margin-bottom:22px">
+    <div class="card"><span class="tile"><i class="ic i-route"></i></span><h3 style="margin-top:10px">2 collectes / semaine</h3><p class="t3" style="font-size:12.5px">Selon les jours de votre zone, à heure régulière.</p></div>
+    <div class="card"><span class="tile cy"><i class="ic i-wallet"></i></span><h3 style="margin-top:10px">Paiement mobile</h3><p class="t3" style="font-size:12.5px">Renouvelez en un geste depuis l'app, 1 / 3 / 6 mois.</p></div>
+    <div class="card"><span class="tile mint"><i class="ic i-qr"></i></span><h3 style="margin-top:10px">Suivi par QR</h3><p class="t3" style="font-size:12.5px">Chaque passage est validé et horodaté chez vous.</p></div>
+  </div>
+
+  <div class="card rise" style="padding:26px">
+    <h2 style="font-size:20px;margin:0 0 4px">Inscrire mon domicile</h2>
+    <p class="t3" style="font-size:12.5px;margin-top:0">C'est gratuit et sans engagement : l'abonnement ne démarre qu'après la visite de l'agent et votre premier paiement.</p>
+
+    {% if erreur %}<div class="card" style="padding:10px 14px;margin:12px 0;border-color:rgba(255,92,122,.4)"><span class="chip bad">{{ erreur }}</span></div>{% endif %}
+
+    <form method="post" action="{% url 'clients:inscription' %}" style="margin-top:14px">
+      {% csrf_token %}
+      <div class="g c2" style="gap:14px">
+        <label class="lab"><span>Nom complet *</span><input class="inp inp2" name="nom" required value="{{ donnees.nom|default:'' }}" placeholder="Ex. Aïcha Moussa"></label>
+        <label class="lab"><span>Téléphone (Mobile Money) *</span><input class="inp inp2" name="telephone" required value="{{ donnees.telephone|default:'' }}" placeholder="+2376XXXXXXXX" inputmode="tel"></label>
+        <label class="lab"><span>E-mail (facultatif)</span><input class="inp inp2" type="email" name="email" value="{{ donnees.email|default:'' }}" placeholder="vous@exemple.cm"></label>
+        <label class="lab"><span>Repère / adresse</span><input class="inp inp2" name="repere" value="{{ donnees.repere|default:'' }}" placeholder="Quartier, rue, portail…"></label>
+        <label class="lab"><span>Volume de déchets</span><select class="inp inp2" name="volume">{% for v, lib in volumes %}<option value="{{ v }}" {% if donnees.volume == v %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></label>
+        <label class="lab"><span>Personnes au foyer</span><input class="inp inp2" type="number" name="nb_personnes" min="1" max="50" value="{{ donnees.nb_personnes|default:'4' }}"></label>
+      </div>
+
+      <input type="hidden" name="lat" id="lat" value="{{ donnees.lat|default:'' }}">
+      <input type="hidden" name="lng" id="lng" value="{{ donnees.lng|default:'' }}">
+      <div class="row sp" style="margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)">
+        <div><b style="font-size:13px">Me localiser</b><div class="t3" style="font-size:12px" id="geo-msg">Donne une position approximative pour trouver ta zone (l'agent la confirmera).</div></div>
+        <button class="btn" type="button" id="geo-btn"><i class="ic i-gps"></i>Utiliser ma position</button>
+      </div>
+
+      <button class="btn pri" type="submit" style="width:100%;justify-content:center;margin-top:18px;height:46px"><i class="ic i-check"></i>Envoyer ma demande</button>
+      <p class="t3" style="font-size:11.5px;text-align:center;margin-top:10px">Déjà client ? Téléchargez l'app EcoCity pour renouveler et suivre vos passages.</p>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  var btn=document.getElementById('geo-btn');
+  if(!btn) return;
+  btn.addEventListener('click',function(){
+    var msg=document.getElementById('geo-msg');
+    if(!navigator.geolocation){msg.textContent='Géolocalisation indisponible — saisis ton quartier dans « Repère ».';return;}
+    msg.textContent='Localisation…';
+    navigator.geolocation.getCurrentPosition(function(p){
+      document.getElementById('lat').value=p.coords.latitude.toFixed(6);
+      document.getElementById('lng').value=p.coords.longitude.toFixed(6);
+      msg.textContent='Position captee (precision +/- '+Math.round(p.coords.accuracy)+' m). Un agent confirmera sur place.';
+    },function(){msg.textContent='Position refusée — pas grave, indique ton quartier dans « Repère ».';},{enableHighAccuracy:true,timeout:10000});
+  });
+})();
+</script>
+</body>
+</html>
