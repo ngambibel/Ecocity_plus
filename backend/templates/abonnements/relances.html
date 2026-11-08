@@ -6,48 +6,52 @@
 {% block content %}
 <div class="phead rise">
   <div>
-    <div class="eyebrow">{{ n_relancer }} à relancer · {{ n_reconquerir }} à reconquérir</div>
-    <h1>Relances &amp; reconquête</h1>
-    <p>À relancer : abonnement qui expire bientôt ou vient d'expirer. À reconquérir : parti
-       depuis plus longtemps. Le jour (±) indique les jours avant expiration ou depuis l'expiration.</p>
+    <div class="eyebrow">Relances automatiques chaque jour à 08:00</div>
+    <h1>Ne laisser filer aucun renouvellement</h1>
+    <p>Push + e-mail (et SMS à la suspension) à J-5, J-2 et J0 ; 3 jours de grâce, suspension à J+3. Taux de renouvellement : <b class="tmint">{{ renouvellement }} %</b>.</p>
   </div>
 </div>
 
-<div class="card tight rise" style="margin-bottom:16px">
-  <h3 style="margin:0;padding:12px 16px">À relancer</h3>
-  <div class="tw"><table class="tb">
-    <thead><tr><th>Client</th><th>Domicile</th><th>Zone</th><th>Téléphone</th><th class="r">Échéance</th><th class="r">Jours</th></tr></thead>
-    <tbody class="stg">
-      {% for l in a_relancer %}
-      <tr>
-        <td>{{ l.client }}</td><td>{{ l.domicile }}</td><td>{{ l.zone }}</td>
-        <td class="num">{{ l.telephone }}</td>
-        <td class="r t3">{{ l.fin|date:"d/m/Y" }}</td>
-        <td class="r num"><span class="chip {% if l.jours < 0 %}bad{% else %}warn{% endif %}">{{ l.jours }}</span></td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="6" class="t3" style="padding:20px;text-align:center">Personne à relancer.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
+<div class="card rise" style="padding:22px">
+  <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end" class="stg">
+    {% for f in funnel %}
+    <div class="col" style="gap:8px">
+      <small class="mono {% if f.cls == 'rose' %}trose{% elif f.cls == 'amb' %}tamb{% else %}t3{% endif %}">{{ f.cle }}</small>
+      <b class="num {% if f.cls == 'rose' %}trose{% elif f.cls == 'amb' %}tamb{% endif %}" style="font:600 24px var(--f-d)">{{ f.n }}</b>
+      <div style="height:8px;border-radius:99px;background:{% if f.cls == 'rose' %}var(--rose){% elif f.cls == 'amb' %}var(--amber){% elif f.cls == 'or' %}linear-gradient(90deg,#F26A1B,#C2410C){% elif f.cls == 'mute' %}#5A5058{% else %}linear-gradient(90deg,#FFB547,#FF8A3D){% endif %}"></div>
+      <small class="t3">{{ f.sous }}</small>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="row sp" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)"><span class="t2" style="font-size:13px">{{ n_relancer }} à relancer · {{ n_reconquerir }} à reconquérir · {{ prospects }} prospect{{ prospects|pluralize }}</span><a class="btn sm" href="#"><i class="ic i-send"></i>Modèles des rappels</a></div>
 </div>
 
-<div class="card tight rise">
-  <h3 style="margin:0;padding:12px 16px">À reconquérir</h3>
-  <div class="tw"><table class="tb">
-    <thead><tr><th>Client</th><th>Domicile</th><th>Zone</th><th>Téléphone</th><th class="r">Expiré le</th><th class="r">Jours</th></tr></thead>
-    <tbody class="stg">
-      {% for l in a_reconquerir %}
-      <tr>
-        <td>{{ l.client }}</td><td>{{ l.domicile }}</td><td>{{ l.zone }}</td>
-        <td class="num">{{ l.telephone }}</td>
-        <td class="r t3">{{ l.fin|date:"d/m/Y" }}</td>
-        <td class="r num"><span class="chip bad">{{ l.jours }}</span></td>
-      </tr>
+<div class="g c3 stg">
+  <div class="card"><div class="hd"><div class="row"><span class="pd amb"></span><h3>À relancer</h3></div><span class="chip warn nd">{{ n_relancer }}</span></div>
+    <div class="list">
+      {% for l in a_relancer|slice:":8" %}
+      <div class="li"><span class="av sm {% cycle 'mint' '' 'cy' 'vio' %}">{{ l.client|slice:":2"|upper }}</span><div class="grow"><b style="font-size:13px">{{ l.client }}</b><div class="t3" style="font-size:11.5px">{{ l.zone }} · {% if l.jours < 0 %}expiré J+{{ l.jours|stringformat:"d"|cut:"-" }}{% else %}J-{{ l.jours }}{% endif %}</div></div><a class="ibtn" href="tel:{{ l.telephone }}" aria-label="Appeler" style="width:32px;height:32px"><i class="ic i-phone" style="width:14px;height:14px"></i></a></div>
       {% empty %}
-      <tr><td colspan="6" class="t3" style="padding:20px;text-align:center">Personne à reconquérir.</td></tr>
+      <div class="li"><div class="grow t3" style="font-size:12.5px">Personne à relancer.</div></div>
       {% endfor %}
-    </tbody>
-  </table></div>
+    </div></div>
+
+  <div class="card" style="border-color:rgba(255,92,122,.25)"><div class="hd"><div class="row"><span class="pd rose"></span><h3>À reconquérir</h3></div><span class="chip bad nd">{{ n_reconquerir }}</span></div>
+    <div class="list">
+      {% for l in a_reconquerir|slice:":8" %}
+      <div class="li"><span class="av sm gr">{{ l.client|slice:":2"|upper }}</span><div class="grow"><b style="font-size:13px">{{ l.client }}</b><div class="t3" style="font-size:11.5px">{{ l.zone }} · expiré J+{{ l.jours|stringformat:"d"|cut:"-" }}</div></div><a class="btn sm" href="tel:{{ l.telephone }}">Appeler</a></div>
+      {% empty %}
+      <div class="li"><div class="grow t3" style="font-size:12.5px">Personne à reconquérir.</div></div>
+      {% endfor %}
+    </div></div>
+
+  <div class="card"><div class="hd"><div class="row"><span class="tile vio" style="width:30px;height:30px"><i class="ic i-pin" style="width:15px;height:15px"></i></span><h3>Prospects</h3></div><span class="chip vio nd">{{ prospects }}</span></div>
+    <div class="map" style="min-height:150px">
+      <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="200" cy="100" r="70" fill="#A98BFF" fill-opacity=".08" stroke="#A98BFF" stroke-opacity=".5" stroke-dasharray="4 4"></circle><circle cx="180" cy="90" r="4" fill="#A98BFF"></circle><circle cx="210" cy="80" r="4" fill="#A98BFF"></circle><circle cx="230" cy="110" r="4" fill="#A98BFF"></circle><circle cx="190" cy="120" r="4" fill="#A98BFF"></circle><circle cx="160" cy="105" r="4" fill="#A98BFF"></circle><circle cx="200" cy="100" r="10" fill="#A98BFF" class="ping-c"></circle></svg>
+      <div class="ov glass" style="left:10px;bottom:10px;padding:6px 10px;font-size:12px">Domiciles en prospection</div>
+    </div>
+    <div style="margin-top:14px"><div class="row sp" style="margin-bottom:8px"><small class="t2">Seuil d'ouverture d'une zone</small><small class="num">{{ prospects }} / 30</small></div><div class="bar" style="height:9px"><i style="width:{% widthratio prospects 30 100 %}%;background:linear-gradient(90deg,#7E5CFF,#A98BFF)"></i></div></div>
+    <a class="btn" href="{% url 'zones:liste' %}" style="width:100%;justify-content:center;margin-top:14px"><i class="ic i-pen"></i>Préparer une nouvelle zone</a>
+  </div>
 </div>
 {% endblock %}

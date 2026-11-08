@@ -1,33 +1,81 @@
-"""Écran back-office : file des réclamations + décision (§8)."""
+"""Écran back-office : file des réclamations + décision (§8, maquette Réclamations)."""
 
 from __future__ import annotations
 
 from django.contrib import messages
+from django.db.models import Avg, Count, F, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.core.backoffice import acteur_courant
+from apps.core.dates import aujourdhui
 from apps.core.exceptions import ErreurMetier
 from apps.reclamations.models import Reclamation, StatutReclamation
-from apps.reclamations.services import decider_reclamation
+from apps.reclamations.services import decider_reclamation, valeur_collecte
+
+_DELAI_SECONDES = 48 * 3600
+
+
+def _ligne_ouverte(r, maintenant):
+    restant = (r.echeance - maintenant).total_seconds()
+    pct = min(100, max(0, round(100 * (1 - restant / _DELAI_SECONDES))))
+    heures = max(0, round(restant / 3600))
+    return {"r": r, "heures": heures, "pct": pct, "urgent": restant < 6 * 3600}
 
 
 def reclamations_liste(request):
-    ouvertes = (
+    maintenant = timezone.now()
+    ouvertes = list(
         Reclamation.objects.filter(statut=StatutReclamation.OUVERTE)
-        .select_related("client", "collecte__domicile")
+        .select_related("client", "collecte__domicile__zone", "passage")
         .order_by("echeance")
     )
-    recentes = (
+    lignes = [_ligne_ouverte(r, maintenant) for r in ouvertes]
+    recentes = list(
         Reclamation.objects.exclude(statut=StatutReclamation.OUVERTE)
-        .select_related("client")
-        .order_by("-decide_le")[:50]
+        .select_related("client", "collecte__domicile__zone")
+        .order_by("-decide_le")[:30]
     )
-    return render(
-        request,
-        "reclamations/liste.html",
-        {"ouvertes": ouvertes, "n_ouvertes": ouvertes.count(), "recentes": recentes},
+
+    # KPIs.
+    decidees = Reclamation.objects.exclude(statut=StatutReclamation.OUVERTE)
+    n_dec = decidees.count()
+    n_fondees = decidees.filter(statut=StatutReclamation.ACCEPTEE).count()
+    delai = (
+        decidees.filter(decide_le__isnull=False)
+        .aggregate(m=Avg(F("decide_le") - F("cree_le")))["m"]
     )
+    delai_h = round(delai.total_seconds() / 3600) if delai else 0
+    auj = aujourdhui()
+    avoirs_mois = (
+        Reclamation.objects.filter(
+            statut=StatutReclamation.ACCEPTEE, decide_le__year=auj.year, decide_le__month=auj.month
+        ).aggregate(s=Sum("montant_avoir"), n=Count("id"))
+    )
+
+    # Détail de la première réclamation ouverte (preuves).
+    selection = None
+    if ouvertes:
+        r = ouvertes[0]
+        selection = {
+            "r": r,
+            "passage": r.passage,
+            "avoir_estime": valeur_collecte(r.collecte),
+            "ligne": lignes[0],
+        }
+
+    return render(request, "reclamations/liste.html", {
+        "lignes": lignes,
+        "n_ouvertes": len(lignes),
+        "urgentes": sum(1 for x in lignes if x["urgent"]),
+        "recentes": recentes,
+        "delai_h": delai_h,
+        "fondees_pct": round(100 * n_fondees / n_dec, 1) if n_dec else 0,
+        "avoirs_mois": avoirs_mois["s"] or 0,
+        "avoirs_n": avoirs_mois["n"] or 0,
+        "selection": selection,
+    })
 
 
 @require_POST

@@ -6,10 +6,9 @@
 {% block content %}
 <div class="phead rise">
   <div>
-    <div class="eyebrow">{% if n_ouvertes %}<span class="chip warn">{{ n_ouvertes }} à trancher</span>{% else %}aucune ouverte{% endif %}</div>
+    <div class="eyebrow">Contestations sous 24 h · décision sous 48 h</div>
     <h1>Réclamations</h1>
-    <p>Contestations des clients (sous 24 h). Décision attendue sous 48 h ; une acceptation
-       crédite un avoir au prorata.</p>
+    <p>Tranchées avec les preuves du passage (heure, GPS, photo). Une réclamation fondée se rembourse en avoir, au prorata des collectes manquées.</p>
   </div>
 </div>
 
@@ -17,48 +16,68 @@
   <div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>
 {% endfor %}{% endif %}
 
-<div class="card tight rise" style="margin-bottom:16px">
-  <h3 style="margin:0;padding:12px 16px">À trancher</h3>
-  <div class="tw"><table class="tb">
-    <thead><tr><th>Client</th><th>Collecte</th><th>Motif</th><th>Échéance</th><th class="r">Décision</th></tr></thead>
-    <tbody class="stg">
-      {% for r in ouvertes %}
-      <tr>
-        <td>{{ r.client.nom }}</td>
-        <td>{{ r.collecte.date_effective|date:"d/m/Y" }}</td>
-        <td>{{ r.motif }}</td>
-        <td class="{% if r.en_retard %}num{% endif %}"><span class="chip {% if r.en_retard %}bad{% else %}warn{% endif %}">{{ r.echeance|date:"d/m H:i" }}</span></td>
-        <td class="r">
-          <form method="post" action="{% url 'reclamations_web:trancher' r.id %}" style="display:inline">
-            {% csrf_token %}
-            <button class="btn sm" name="choix" value="accepter">Accepter</button>
-            <button class="btn sm ghost" name="choix" value="rejeter">Rejeter</button>
-          </form>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="5" class="t3" style="padding:24px;text-align:center">Aucune réclamation ouverte.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
+<div class="g c4 stg">
+  <div class="card kpi flat"><div class="lb"><i class="ic i-msg"></i>Ouvertes</div><div class="v num">{{ n_ouvertes }}</div><small class="t3">{% if urgentes %}dont {{ urgentes }} échéance &lt; 6 h{% else %}aucune urgente{% endif %}</small></div>
+  <div class="card kpi flat"><div class="lb"><i class="ic i-clock"></i>Délai moyen de décision</div><div class="v num">{{ delai_h }}<small>h</small></div><small class="t3">engagement 48 h</small></div>
+  <div class="card kpi flat"><div class="lb"><i class="ic i-check"></i>Taux de réclamations fondées</div><div class="v num">{{ fondees_pct }}<small>%</small></div><small class="t3">des décisions</small></div>
+  <div class="card kpi flat"><div class="lb"><i class="ic i-cash"></i>Avoirs émis · ce mois</div><div class="v num">{{ avoirs_mois }}<small>FCFA</small></div><small class="t3">{{ avoirs_n }} remboursée{{ avoirs_n|pluralize }}</small></div>
 </div>
 
-<div class="card tight rise">
-  <h3 style="margin:0;padding:12px 16px">Historique récent</h3>
-  <div class="tw"><table class="tb">
-    <thead><tr><th>Client</th><th>Statut</th><th class="r">Avoir</th><th>Décidée le</th></tr></thead>
-    <tbody class="stg">
-      {% for r in recentes %}
-      <tr>
-        <td>{{ r.client.nom }}</td>
-        <td><span class="chip {% if r.statut == 'acceptee' %}ok{% else %}bad{% endif %}">{{ r.get_statut_display }}</span></td>
-        <td class="r num">{{ r.montant_avoir }} FCFA</td>
-        <td class="t3">{{ r.decide_le|date:"d/m/Y H:i" }}</td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="4" class="t3" style="padding:16px;text-align:center">—</td></tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
+<div class="g c12">
+  <div class="card tight s8 rise">
+    <div class="hd" style="padding:18px 20px 0"><h3>À trancher</h3><span class="chip or nd">{{ n_ouvertes }}</span></div>
+    <div class="tw"><table class="tb" style="min-width:640px">
+      <thead><tr><th>Client</th><th>Collecte</th><th>Motif</th><th>Échéance</th><th class="r">Décision</th></tr></thead>
+      <tbody class="stg">
+        {% for l in lignes %}
+        <tr{% if selection and selection.r.id == l.r.id %} class="sel"{% endif %}>
+          <td><div class="who"><span class="av sm">{{ l.r.client.nom|slice:":2"|upper }}</span><div><b>{{ l.r.client.nom }}</b><small>{% if l.r.collecte.domicile.zone %}{{ l.r.collecte.domicile.zone.code }} · {% endif %}{{ l.r.collecte.domicile.repere|default:"" }}</small></div></div></td>
+          <td class="num t2">{{ l.r.collecte.date_effective|date:"d/m" }}</td>
+          <td>{{ l.r.motif }}</td>
+          <td><div class="col" style="gap:5px"><small class="num {% if l.urgent %}trose{% endif %}">{{ l.heures }} h</small><div class="bar {% if l.urgent %}rose {% endif %}thin" style="width:90px"><i style="width:{{ l.pct }}%"></i></div></div></td>
+          <td class="r">
+            <form method="post" action="{% url 'reclamations_web:trancher' l.r.id %}" style="display:inline">
+              {% csrf_token %}
+              <button class="btn sm ok" name="choix" value="accepter">Fondée</button>
+              <button class="btn sm ghost" name="choix" value="rejeter">Rejeter</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="t3" style="padding:24px;text-align:center">Aucune réclamation ouverte.</td></tr>
+        {% endfor %}
+        {% for r in recentes %}
+        <tr class="t3">
+          <td><div class="who"><span class="av sm gr">{{ r.client.nom|slice:":2"|upper }}</span><div><b style="color:var(--tx2)">{{ r.client.nom }}</b><small>{% if r.collecte.domicile.zone %}{{ r.collecte.domicile.zone.code }}{% endif %}</small></div></div></td>
+          <td class="num t2">{{ r.collecte.date_effective|date:"d/m" }}</td>
+          <td>{{ r.motif|truncatechars:28 }}</td>
+          <td class="t3">{{ r.decide_le|date:"d/m" }}</td>
+          <td class="r"><span class="chip {% if r.statut == 'acceptee' %}ok{% else %}bad{% endif %}">{% if r.statut == 'acceptee' %}Fondée{% if r.montant_avoir %} · {{ r.montant_avoir }} F{% endif %}{% else %}Rejetée{% endif %}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  {% if selection %}
+  <div class="s4 card glow rise col" style="gap:16px">
+    <div class="row sp"><div><small class="mono t3">ouverte {{ selection.r.cree_le|date:"d/m · H:i" }}</small><h3 style="font-size:18px;margin-top:4px">{{ selection.r.motif }}</h3></div><span class="chip {% if selection.ligne.urgent %}bad{% else %}or{% endif %} nd mono">{{ selection.ligne.heures }} h</span></div>
+    <div style="padding:14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px" class="t2">{{ selection.r.client.nom }} · {{ selection.r.collecte.domicile.repere|default:"domicile" }} — collecte du {{ selection.r.collecte.date_effective|date:"d/m/Y" }}, via l'app client.</div>
+    <div class="col" style="gap:0">
+      <small class="mono t3" style="letter-spacing:.12em;margin-bottom:8px">PREUVES DU PASSAGE</small>
+      {% if selection.passage %}
+      <div class="row" style="gap:12px;padding:8px 0"><span class="tile mint" style="width:30px;height:30px"><i class="ic i-qr" style="width:14px;height:14px"></i></span><div class="grow"><b style="font-size:13px">Validation {{ selection.passage.get_methode_display }}</b><div class="t3 mono" style="font-size:11.5px">{{ selection.passage.horodatage_appareil|date:"d/m · H:i:s" }}</div></div></div>
+      <div class="row" style="gap:12px;padding:8px 0"><span class="tile mint" style="width:30px;height:30px"><i class="ic i-gps" style="width:14px;height:14px"></i></span><div class="grow"><b style="font-size:13px">Position à {{ selection.passage.distance_domicile|floatformat:0 }} m du domicile</b><div class="t3 mono" style="font-size:11.5px">précision ±{{ selection.passage.precision_gps|floatformat:0|default:"?" }} m</div></div></div>
+      {% else %}
+      <div class="t3" style="font-size:12.5px;padding:8px 0">Aucun passage enregistré pour cette collecte (collecte manquée).</div>
+      {% endif %}
+    </div>
+    <div class="g c2" style="gap:10px">
+      <form method="post" action="{% url 'reclamations_web:trancher' selection.r.id %}">{% csrf_token %}<button class="btn danger" name="choix" value="rejeter" style="justify-content:center;width:100%"><i class="ic i-x"></i>Non fondée</button></form>
+      <form method="post" action="{% url 'reclamations_web:trancher' selection.r.id %}">{% csrf_token %}<button class="btn ok" name="choix" value="accepter" style="justify-content:center;width:100%"><i class="ic i-check"></i>Fondée · avoir {{ selection.avoir_estime }} F</button></form>
+    </div>
+    <small class="t3">Réponse envoyée au client par push + e-mail · décision inscrite au journal d'audit.</small>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}
