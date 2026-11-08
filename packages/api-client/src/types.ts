@@ -190,3 +190,30 @@ export interface RenouvellementResultat {
   montant: number;
   lien: string;
 }
+
+
+// --- Agent commercial (/api/v1/agent/) ---------------------------------------
+
+/** Entrée d'enrôlement d'un domicile par l'agent (GPS < 15 m exigé côté serveur). */
+export interface EnrolementEntree {
+  nom: string;
+  telephone: string;
+  lat: number;
+  lng: number;
+  precision: number;
+  email?: string;
+  repere?: string;
+  nb_personnes?: number;
+  volume?: "petit" | "moyen" | "gros";
+  montant_mensuel?: number;
+}
+
+/** Résultat d'un enrôlement : domicile créé + QR attribué. */
+export interface EnrolementResultat {
+  domicile_id: string;
+  client: string;
+  zone: string | null;
+  hors_zone: boolean;
+  qr_jeton: string;
+  statut: string;
+}

@@ -3,41 +3,39 @@ import { IonReactRouter } from "@ionic/react-router";
 import { Redirect, Route } from "react-router-dom";
 
 import { ConnexionPage } from "./pages/ConnexionPage";
+import { EnrolementPage } from "./pages/EnrolementPage";
 import { MaTourneePage } from "./pages/MaTourneePage";
 import { AuthProvider, useAuth } from "./state/AuthContext";
 import { SyncProvider } from "./state/SyncContext";
 
 function Routes() {
-  const { pret, connecte } = useAuth();
+  const { pret, connecte, claims } = useAuth();
 
-  // Tant que les jetons ne sont pas restaurés, on n'affiche pas de route (évite un
-  // aller-retour Connexion → Tournée au démarrage).
   if (!pret) {
     return (
-      <div
-        style={{
-          display: "flex",
-          height: "100%",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
+      <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center" }}>
         <IonSpinner name="crescent" />
       </div>
     );
   }
 
+  // L'agent commercial enrôle les domiciles ; les autres rôles suivent leur tournée.
+  const accueil = claims?.role === "agent" ? "/enroler" : "/tournee";
+
   return (
     <IonReactRouter>
       <IonRouterOutlet>
         <Route exact path="/connexion">
-          {connecte ? <Redirect to="/tournee" /> : <ConnexionPage />}
+          {connecte ? <Redirect to={accueil} /> : <ConnexionPage />}
         </Route>
         <Route exact path="/tournee">
           {connecte ? <MaTourneePage /> : <Redirect to="/connexion" />}
         </Route>
+        <Route exact path="/enroler">
+          {connecte ? <EnrolementPage /> : <Redirect to="/connexion" />}
+        </Route>
         <Route exact path="/">
-          <Redirect to={connecte ? "/tournee" : "/connexion"} />
+          <Redirect to={connecte ? accueil : "/connexion"} />
         </Route>
       </IonRouterOutlet>
     </IonReactRouter>

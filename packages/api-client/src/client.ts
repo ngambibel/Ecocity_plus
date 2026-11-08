@@ -15,6 +15,8 @@ import type {
   DecisionAbsence,
   DomicileRenouvellement,
   DomicileResume,
+  EnrolementEntree,
+  EnrolementResultat,
   IncidentEntree,
   IncidentResultat,
   JetonsAuth,
@@ -259,6 +261,16 @@ export class EcoCityClient {
   /** Initie un renouvellement Mobile Money (montant calculé serveur). */
   renouveler(e: RenouvellementEntree): Promise<RenouvellementResultat> {
     return this.requete<RenouvellementResultat>("/api/v1/moi/renouveler/", {
+      methode: "POST",
+      corps: e,
+    });
+  }
+
+  // --- Agent commercial (/api/v1/agent/) -----------------------------------
+
+  /** Enrôle un domicile sur le terrain (GPS < 15 m) et lui attribue un QR. */
+  enrolerDomicile(e: EnrolementEntree): Promise<EnrolementResultat> {
+    return this.requete<EnrolementResultat>("/api/v1/agent/enroler/", {
       methode: "POST",
       corps: e,
     });

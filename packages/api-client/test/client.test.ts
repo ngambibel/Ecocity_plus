@@ -174,6 +174,17 @@ describe("EcoCityClient — compte client", () => {
     });
   });
 
+  it("enrôle un domicile via /agent/enroler/", async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({ domicile_id: "d1", client: "Awa", zone: "Z1", hors_zone: false, qr_jeton: "abc", statut: "prospect" }, 201),
+    );
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+    const r = await c.enrolerDomicile({ nom: "Awa", telephone: "+237655000111", lat: 4.05, lng: 9.7, precision: 5 });
+    expect(r.qr_jeton).toBe("abc");
+    const [url] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/agent/enroler/");
+  });
+
   it("résout un QR scanné", async () => {
     const fetchImpl = mockFetch(async () =>
       json({ domicile_id: "d1", repere: "R", zone: "Z1", statut: "actif", montants: { "1": 3000 } }),
