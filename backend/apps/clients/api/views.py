@@ -211,6 +211,49 @@ class ReclamationsView(APIView):
         return Response({"id": str(reclamation.pk), "statut": reclamation.statut}, status=201)
 
 
+class AbsencesView(APIView):
+    """GET/POST /api/v1/moi/absences/ — signaler une absence (traitée ensuite par l'admin)."""
+
+    permission_classes = [EstClient]
+
+    def get(self, request):
+        from apps.clients.models import Absence
+
+        absences = (
+            Absence.objects.filter(
+                domicile__in=domiciles_du_compte(request.user), annulee=False
+            )
+            .select_related("domicile")
+            .order_by("-debut")[:50]
+        )
+        return Response([
+            {
+                "id": str(a.pk),
+                "domicile": a.domicile.repere,
+                "debut": a.debut.isoformat(),
+                "fin": a.fin.isoformat(),
+                "motif": a.motif,
+                "confirmee": a.confirmee,
+            }
+            for a in absences
+        ])
+
+    def post(self, request):
+        from apps.clients.services import signaler_absence
+
+        domicile = _domicile_du_compte(request.user, request.data.get("domicile_id"))
+        try:
+            debut = dt.date.fromisoformat(request.data.get("debut"))
+            fin = dt.date.fromisoformat(request.data.get("fin"))
+        except (TypeError, ValueError) as exc:
+            raise ErreurValidation("Dates début/fin requises (AAAA-MM-JJ).") from exc
+        absence = signaler_absence(
+            domicile=domicile, debut=debut, fin=fin,
+            motif=(request.data.get("motif") or "").strip(), par=request.user,
+        )
+        return Response({"id": str(absence.pk), "statut": "signalee"}, status=201)
+
+
 class RenouvelerView(APIView):
     """POST /api/v1/moi/renouveler/ — initie un paiement Mobile Money pour un domicile.
 

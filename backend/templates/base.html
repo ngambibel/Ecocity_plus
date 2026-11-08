@@ -20,9 +20,7 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
   <aside class="side">
     <div class="brand"><img src="{% static 'assets/emblem.png' %}" alt="EcoCity"><div><b>EcoCity</b><small>Collecte &amp; recyclage</small></div></div>
 
-    {# Menu en accordéon : une seule rubrique ouverte à la fois. Au chargement, la rubrique
-       de la page courante (celle qui contient le lien actif « .nav.on ») est ouverte ;
-       sans Alpine, tout reste visible (dégradation gracieuse). #}
+
     <div class="navacc" x-data="{
           open: '',
           init(){ const a = this.$root.querySelector('.nav.on');
@@ -49,7 +47,7 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
         <button type="button" class="navg-head" :class="{open: open==='clients'}" @click="bascule('clients')" :aria-expanded="(open==='clients').toString()">Clients<i class="ic i-chev navg-chev"></i></button>
         <div class="navg-body" x-show="open==='clients'">
           <a class="nav {% block nav_clients %}{% endblock %}" href="{% url 'clients:liste' %}"><i class="ic i-users"></i>Clients</a>
-          <a class="nav" href="#"><i class="ic i-calx"></i>Absences</a>
+          <a class="nav {% block nav_absences %}{% endblock %}" href="{% url 'clients:absences' %}"><i class="ic i-calx"></i>Absences</a>
           <a class="nav {% block nav_relances %}{% endblock %}" href="{% url 'abonnements_web:relances' %}"><i class="ic i-bellr"></i>Relances</a>
         </div>
       </div>

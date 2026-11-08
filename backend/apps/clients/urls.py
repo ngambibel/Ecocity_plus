@@ -12,4 +12,8 @@ urlpatterns = [
     path("qr-codes/<uuid:pk>/desactiver/", views.qr_desactiver, name="qr-desactiver"),
     # Page publique d'inscription (prospect) — Étape 9
     path("rejoindre/", views.inscription, name="inscription"),
+    # Absences (signalements client traités par l'admin) — Étape 9
+    path("absences/", views.absences_liste, name="absences"),
+    path("absences/<uuid:pk>/appliquer/", views.absence_appliquer, name="absence-appliquer"),
+    path("absences/<uuid:pk>/annuler/", views.absence_annuler, name="absence-annuler"),
 ]

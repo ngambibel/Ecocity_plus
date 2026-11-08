@@ -184,3 +184,58 @@ def inscription(request):
         except (ErreurMetier, ValidationError, ValueError) as exc:
             contexte["erreur"] = getattr(exc, "message", None) or "Vérifiez vos informations (nom, téléphone au format +237…)."
     return render(request, "public/rejoindre.html", contexte)
+
+
+def absences_liste(request):
+    """Back-office : signalements d'absence à traiter + absences appliquées (§9)."""
+    from apps.clients.models import Absence
+
+    a_traiter = (
+        Absence.objects.filter(confirmee=False, annulee=False)
+        .select_related("domicile__client", "saisie_par")
+        .order_by("debut")
+    )
+    appliquees = (
+        Absence.objects.filter(confirmee=True, annulee=False)
+        .select_related("domicile__client")
+        .order_by("-debut")[:50]
+    )
+    return render(request, "clients/absences.html", {
+        "a_traiter": a_traiter, "n_traiter": a_traiter.count(), "appliquees": appliquees,
+    })
+
+
+@require_POST
+def absence_appliquer(request, pk):
+    """Confirme et applique un signalement d'absence (retire les collectes de la période)."""
+    from apps.clients.models import Absence
+    from apps.core.backoffice import acteur_courant, adresse_ip
+    from apps.core.exceptions import ErreurMetier
+    from apps.planification.services import appliquer_absence
+
+    absence = get_object_or_404(Absence, pk=pk)
+    try:
+        appliquer_absence(absence, acteur=acteur_courant(request), adresse_ip=adresse_ip(request))
+        absence.confirmee = True
+        absence.save(update_fields=["confirmee", "modifie_le"])
+        messages.success(request, "Absence appliquée.")
+    except ErreurMetier as exc:
+        messages.error(request, exc.message)
+    return redirect("clients:absences")
+
+
+@require_POST
+def absence_annuler(request, pk):
+    """Annule une absence : restaure les collectes et le statut."""
+    from apps.clients.models import Absence
+    from apps.core.backoffice import acteur_courant, adresse_ip
+    from apps.core.exceptions import ErreurMetier
+    from apps.planification.services import annuler_absence
+
+    absence = get_object_or_404(Absence, pk=pk)
+    try:
+        annuler_absence(absence, acteur=acteur_courant(request), adresse_ip=adresse_ip(request))
+        messages.success(request, "Absence annulée.")
+    except ErreurMetier as exc:
+        messages.error(request, exc.message)
+    return redirect("clients:absences")

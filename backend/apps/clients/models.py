@@ -147,6 +147,8 @@ class Absence(ModeleBase):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="absences_saisies",
     )
+    #: Signalée par le client (False) vs confirmée/appliquée par l'admin/superviseur (True).
+    confirmee = models.BooleanField("confirmée (appliquée)", default=False)
     annulee = models.BooleanField("annulée", default=False)
 
     history = HistoricalRecords()

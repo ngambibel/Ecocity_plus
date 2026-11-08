@@ -722,8 +722,38 @@ mensuelle `decision_marge_negative_mensuelle` (zones en perte 2 mois de suite �
 - **Porte de sortie** : marges validées sur **un mois réel**, cohérentes avec la comptabilité.
 - `seed_demo` n'alimente pas encore la flotte/les faits (possibilité : étendre pour une démo complète).
 
+# Étape 9 — Optimisation & ouverture aux clients
+
+## 9.1 — Enrôlement d'un domicile & inscription prospect (livré le 2026-11-05)
+- **Agent** : endpoint `POST /api/v1/agent/enroler/` (`EstAgent`) → `enroler_domicile` (GPS < 15 m)
+  + attribution QR + proposition de tarif. Écran d'enrôlement dans l'app Personnel (capture GPS,
+  routage selon le rôle → `/enroler`).
+- **Public** : page `/rejoindre/` (« Je veux m'abonner ») → `inscrire_prospect` crée un
+  client + domicile **Prospect** (position approximative, `precision_gps=None`) ; un agent confirme
+  sur place. L'invariant « le collecteur ne voit jamais les montants » est préservé.
+
+## 9.2 — Signalement d'absence par le client (livré le 2026-11-08)
+- **Client** : `GET/POST /api/v1/moi/absences/` (`EstClient`) → `signaler_absence` crée une
+  `Absence` **non confirmée** (`confirmee=False`) sur un domicile du compte. Un compte ne peut
+  signaler que pour **ses** domiciles (404 sinon).
+- **Back-office** : écran **Absences** (rubrique Clients) — file des signalements à traiter +
+  absences déjà appliquées. *Appliquer* → `appliquer_absence` (retire les collectes de la période
+  des tournées, compense si prolongation) puis passe `confirmee=True` ; *Annuler/Rejeter* →
+  `annuler_absence` (restaure les collectes et le statut). Chaque décision est journalisée.
+- Champ `Absence.confirmee` + migration `0003`. 5 tests (signalement, isolation par compte,
+  appliquer, annuler, rendu écran).
+
+## 9.3 — Remises multi-mois & parrainage (livré le 2026-11-05)
+- **Remises durée** `REMISES_DUREE = {1:0, 3:5, 6:10}` : cumulées à la remise de la fiche dans
+  `montant_theorique(fiche, duree_mois)` ; `creer_abonnement` et `montant_du` s'appuient dessus.
+- **Parrainage** : à la **première** souscription d'un filleul, un avoir d'un mois est crédité au
+  parrain (`_recompenser_parrain`).
+
+## 9.4 — Vérification (le 2026-11-08)
+- `pytest` : **206 passed** (+5 à la 9.2). `ruff` vert ; `makemigrations --check` propre.
+
 ## Prochaine étape
-**Étape 9 — Optimisation** : ordre de passage v2 (OSRM + OR-Tools), app client complète
-(contestation/signalements), parrainage & remises multi-mois, mises à jour OTA, 2ᵉ agrégateur, purge photos.
+Reste de l'Étape 9 : ordre de passage v2 (OSRM + OR-Tools), signalement d'absence depuis
+l'app Client (UI mobile), mises à jour OTA & version-gating, 2ᵉ agrégateur de paiement, purge photos.
 
 ---

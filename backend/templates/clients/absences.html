@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Absences{% endblock %}
+{% block nav_absences %}on{% endblock %}
+{% block crumb %}<span>Clients</span><i class="ic i-chev"></i><b>Absences</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{% if n_traiter %}<span class="chip warn">{{ n_traiter }} à traiter</span>{% else %}Aucun signalement en attente{% endif %}</div>
+    <h1>Absences</h1>
+    <p>Les clients signalent leurs absences depuis l'app ; vous les appliquez (les collectes de la période sont retirées des tournées) ou les annulez. Chaque décision est journalisée.</p>
+  </div>
+</div>
+
+{% if messages %}{% for m in messages %}
+  <div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>
+{% endfor %}{% endif %}
+
+<div class="card tight rise" style="margin-bottom:16px">
+  <div class="hd" style="padding:18px 20px 0"><h3>Signalements à traiter</h3><span class="chip warn nd">{{ n_traiter }}</span></div>
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Client · domicile</th><th>Période</th><th>Motif</th><th>Signalée par</th><th class="r">Action</th></tr></thead>
+    <tbody class="stg">
+      {% for a in a_traiter %}
+      <tr>
+        <td><b>{{ a.domicile.client.nom }}</b><br><span class="t3">{{ a.domicile.repere|default:"(sans repère)" }}</span></td>
+        <td class="num">{{ a.debut|date:"d/m/Y" }} → {{ a.fin|date:"d/m/Y" }}</td>
+        <td>{{ a.motif|default:"—" }}</td>
+        <td class="t3">{{ a.saisie_par.nom|default:"client" }}</td>
+        <td class="r">
+          <form method="post" action="{% url 'clients:absence-appliquer' a.id %}" style="display:inline">{% csrf_token %}<button class="btn sm pri" name="ok" value="1">Appliquer</button></form>
+          <form method="post" action="{% url 'clients:absence-annuler' a.id %}" style="display:inline">{% csrf_token %}<button class="btn sm ghost" name="no" value="1">Rejeter</button></form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="t3" style="padding:24px;text-align:center">Aucun signalement en attente.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card tight rise">
+  <div class="hd" style="padding:18px 20px 0"><h3>Absences appliquées</h3></div>
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Client · domicile</th><th>Période</th><th>Motif</th><th class="r">Action</th></tr></thead>
+    <tbody class="stg">
+      {% for a in appliquees %}
+      <tr>
+        <td><b>{{ a.domicile.client.nom }}</b><br><span class="t3">{{ a.domicile.repere|default:"(sans repère)" }}</span></td>
+        <td class="num">{{ a.debut|date:"d/m/Y" }} → {{ a.fin|date:"d/m/Y" }}</td>
+        <td>{{ a.motif|default:"—" }}</td>
+        <td class="r"><form method="post" action="{% url 'clients:absence-annuler' a.id %}" style="display:inline">{% csrf_token %}<button class="btn sm" name="no" value="1">Annuler</button></form></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="t3" style="padding:20px;text-align:center">Aucune absence appliquée.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

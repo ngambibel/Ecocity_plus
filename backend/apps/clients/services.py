@@ -7,7 +7,7 @@ import secrets
 from django.contrib.gis.geos import Point
 from django.db import transaction
 
-from apps.clients.models import Client, Domicile, QrCode, StatutCycleVie, StatutQr, Volume
+from apps.clients.models import Absence, Client, Domicile, QrCode, StatutCycleVie, StatutQr, Volume
 from apps.core.dates import aujourdhui, maintenant
 from apps.core.exceptions import ErreurConflit, ErreurIntrouvable, ErreurValidation
 from apps.zones.services import zone_pour_point
@@ -182,3 +182,16 @@ def inscrire_prospect(
     )
     domicile.save()
     return domicile
+
+
+def signaler_absence(*, domicile: Domicile, debut, fin, motif: str = "", par=None) -> Absence:
+    """Signalement d'absence par le client (app Client, §9) — **non appliqué** tout de suite.
+
+    Crée une absence `confirmee=False` : l'administrateur/superviseur la traite ensuite
+    (l'applique ou la refuse). Les dates doivent être cohérentes (`fin >= debut`).
+    """
+    if fin < debut:
+        raise ErreurValidation("La fin de l'absence doit être après son début.")
+    return Absence.objects.create(
+        domicile=domicile, debut=debut, fin=fin, motif=motif, saisie_par=par, confirmee=False
+    )
