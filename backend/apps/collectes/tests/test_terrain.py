@@ -17,6 +17,7 @@ from apps.collectes.services import (
     decider_absence,
     declarer_incident,
     ordonner_tournee,
+    ordonner_tournees_du_jour,
     prendre_service,
     valider_par_qr,
     valider_passage,
@@ -174,3 +175,29 @@ def test_ordonner_tournee_affecte_un_ordre(contexte):
     c = contexte["collecte"]
     ordres = ordonner_tournee(c.tournee, depot=Point(9.700, 4.050))
     assert ordres and ordres[0].ordre == 1
+
+
+def test_ordonner_tournees_du_jour(contexte):
+    agent = Utilisateur.objects.get(telephone="+237600000009")
+    # Plusieurs domiciles dans la même zone/jour -> une tournée à plusieurs arrêts.
+    positions = [(9.708, 4.058), (9.702, 4.052), (9.709, 4.051), (9.703, 4.059)]
+    for i, (lng, lat) in enumerate(positions):
+        dom = enroler_domicile(nom=f"Foyer {i}", telephone=f"+23765500{i:04d}", position=Point(lng, lat), precision_gps=5.0)
+        proposer_tarif(domicile=dom, montant_mensuel=3000, auteur=agent, applicable_a_partir_du=dt.date(2026, 1, 1))
+        souscrire(domicile=dom, duree_mois=1, date_paiement=dt.date(2026, 1, 5))
+
+    jour = contexte["collecte"].date_effective
+    rapport = ordonner_tournees_du_jour(jour)
+
+    assert rapport, "au moins une tournée ordonnée"
+    ligne = next(r for r in rapport if r["arrets"] >= 5)  # 1 (fixture) + 4
+    rangs = sorted(c.ordre for c in ligne["tournee"].collectes.all())
+    assert rangs == list(range(1, ligne["arrets"] + 1))  # ordres 1..n contigus
+    assert ligne["gain_m"] >= 0  # v2 (2-opt) jamais pire que plus proche voisin
+
+
+def test_tache_ordonner_lendemain_retourne_un_resume():
+    from apps.collectes.tasks import ordonner_tournees_du_lendemain
+
+    resume = ordonner_tournees_du_lendemain()
+    assert set(resume) == {"tournees", "gain_m"}

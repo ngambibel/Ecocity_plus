@@ -112,6 +112,47 @@ def ordonner_tournee(tournee: Tournee, *, depot) -> list[CollectePlanifiee]:
     return sorted(collectes, key=lambda c: c.ordre)
 
 
+def _depot_de_zone(zone):
+    """Point de départ d'une tournée, faute de dépôt modélisé : le centroïde de la zone."""
+    return zone.polygone.centroid
+
+
+def ordonner_tournees_du_jour(jour: dt.date | None = None) -> list[dict]:
+    """Ordonne (v2) toutes les tournées non clôturées d'un jour. À lancer la veille (20 h).
+
+    Dépôt = centroïde de la zone (aucun garage n'est modélisé). Retourne, par tournée, le
+    nombre d'arrêts et la longueur du trajet retenu vs « plus proche voisin » (gain v2).
+    Rejouable : relancer recalcule l'ordre sans effet de bord.
+    """
+    from apps.integrations.itineraire import haversine, longueur_itineraire, plus_proche_voisin
+
+    jour = jour or (timezone.localdate() + _UN_JOUR)
+    tournees = (
+        Tournee.objects.filter(date=jour)
+        .exclude(statut=StatutTournee.CLOTUREE)
+        .select_related("zone")
+        .order_by("zone__code", "numero_voyage")
+    )
+    rapport: list[dict] = []
+    for tournee in tournees:
+        depot = _depot_de_zone(tournee.zone)
+        ordonnees = ordonner_tournee(tournee, depot=depot)
+        if not ordonnees:
+            continue
+        depart = (depot.x, depot.y)
+        arrets = [(c.domicile.position.x, c.domicile.position.y) for c in ordonnees]
+        longueur_v2 = longueur_itineraire(depart, arrets, list(range(len(arrets))), haversine)
+        nn = plus_proche_voisin(depart, arrets, haversine)
+        longueur_nn = longueur_itineraire(depart, arrets, nn, haversine)
+        rapport.append({
+            "tournee": tournee,
+            "arrets": len(arrets),
+            "longueur_m": round(longueur_v2),
+            "gain_m": round(longueur_nn - longueur_v2),
+        })
+    return rapport
+
+
 # --- Validation d'un passage -------------------------------------------------
 def _controles_communs(collecte: CollectePlanifiee, *, identifiant: str, horodatage_appareil: dt.datetime, position):
     """Idempotence + horodatage le bon jour. Retourne un Passage existant ou None."""

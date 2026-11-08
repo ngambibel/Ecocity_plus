@@ -755,8 +755,23 @@ mensuelle `decision_marge_negative_mensuelle` (zones en perte 2 mois de suite �
 ## 9.4 — Vérification (le 2026-11-08)
 - `pytest` : **206 passed** (+5 à la 9.2). `ruff` vert ; `makemigrations --check` propre.
 
+## 9.5 — Ordre de passage v2 (livré le 2026-11-08)
+- **Algorithme** (`apps/integrations/itineraire.py`) : amorce **plus proche voisin** puis
+  amélioration **2-opt** (défait les croisements tant que le trajet raccourcit), sur distances
+  **haversine** (mètres) au lieu d'euclidiennes en degrés. Python pur, aucun service externe.
+  2-opt est **jamais pire** que le plus proche voisin (propriété testée) et quasi optimal sur
+  une zone. Adaptateur `ItineraireDeuxOpt` branché derrière le port `itineraire`
+  (`settings.INTEGRATIONS`) ; la fonction de distance est **injectable** — un futur adaptateur
+  **OSRM** fournira les distances routières réelles sans toucher aux algorithmes.
+- **Déclenchement** : service `ordonner_tournees_du_jour` (dépôt = centroïde de la zone, faute de
+  garage modélisé) → commande `manage.py ordonner_tournees [--jour]` + tâche Celery
+  `ordonner_tournees_du_lendemain` planifiée **la veille à 20 h**. Le rapport donne le gain (m)
+  v2 vs plus proche voisin par tournée.
+- 8 tests (haversine, 2-opt défait un croisement, jamais pire que NN, déterminisme, cas limites,
+  câblage, service du jour, tâche). Suite : **213 passed**.
+
 ## Prochaine étape
-Reste de l'Étape 9 : ordre de passage v2 (OSRM + OR-Tools), mises à jour OTA & version-gating,
-2ᵉ agrégateur de paiement, purge des photos après rétention.
+Reste de l'Étape 9 : adaptateur **OSRM** (distances routières) derrière le port itinéraire,
+mises à jour OTA & version-gating, 2ᵉ agrégateur de paiement, purge des photos après rétention.
 
 ---

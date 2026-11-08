@@ -179,6 +179,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.rapports.tasks.decision_marge_negative_mensuelle",
         "schedule": crontab(day_of_month=1, hour=4, minute=0),  # zones en perte 2 mois de suite
     },
+    "ordonner-tournees-lendemain": {
+        "task": "apps.collectes.tasks.ordonner_tournees_du_lendemain",
+        "schedule": crontab(hour=20, minute=0),  # ordre de passage v2, la veille à 20 h (§4)
+    },
 }
 
 # Charges imputées aux tournées pour la rentabilité (§8). Salaire journalier d'un collecteur.
@@ -227,7 +231,7 @@ INTEGRATIONS = {
     "sms": "apps.integrations.simulateurs.SimulateurSMS",
     "email": "apps.integrations.simulateurs.SimulateurEmail",
     "push": "apps.integrations.simulateurs.SimulateurPush",
-    "itineraire": "apps.integrations.simulateurs.ItinerairePlusProcheVoisin",
+    "itineraire": "apps.integrations.itineraire.ItineraireDeuxOpt",
 }
 
 # --- CamPay (Mobile Money, Étape 7) ----------------------------------------
