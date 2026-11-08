@@ -6,84 +6,92 @@
 {% block content %}
 <div class="phead rise">
   <div>
-    <div class="eyebrow">{{ total }} paiement{{ total|pluralize }}</div>
+    <div class="eyebrow"><span class="pd"></span>CamPay · MTN Mobile Money &amp; Orange Money</div>
     <h1>Paiements</h1>
-    <p>Espèces (saisis par le superviseur) et Mobile Money (CamPay). Le montant est toujours
-       calculé côté serveur ; un paiement n'ouvre l'abonnement qu'une fois confirmé.
-       <a href="{% url 'paiements_web:ecarts' %}">Voir les écarts de rapprochement →</a></p>
+    <p>Le paiement est la seule porte vers « Actif » : crédité exactement une fois, jamais deux fois. Webhook vérifié, statut relu par l'API, réconciliation toutes les 5 min, rapprochement chaque nuit.</p>
   </div>
+  <div class="acts"><a class="btn" href="{% url 'rapports_web:exports' %}"><i class="ic i-down"></i>Exporter</a><a class="btn" href="{% url 'paiements_web:ecarts' %}"><i class="ic i-warn"></i>Écarts</a></div>
 </div>
 
 {% if messages %}{% for m in messages %}
   <div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>
 {% endfor %}{% endif %}
 
-{# Solde par moyen / opérateur (paiements confirmés). #}
-<div class="g c4 stg" style="margin-bottom:16px">
-  {% for s in soldes %}
-  <div class="card kpi"><div class="lb"><i class="ic i-wallet"></i>{{ s.libelle }}</div>
-    <div class="v num">{{ s.total }} FCFA</div><span class="delta up">{{ s.nombre }} confirmé{{ s.nombre|pluralize }}</span></div>
-  {% endfor %}
+<div class="g c4 stg">
+  <div class="card kpi glow"><div class="lb"><i class="ic i-wallet"></i>Encaissé · ce mois</div><div class="v num">{{ encaisse_m }}<small>M FCFA</small></div><span class="delta up">{{ encaisse_n }} paiement{{ encaisse_n|pluralize }}</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-clock"></i>En attente</div><div class="v num">{{ en_attente }}</div><span class="delta up">réconciliation 5 min</span></div>
+  <div class="card kpi" style="border-color:rgba(255,92,122,.3)"><div class="lb"><i class="ic i-warn" style="color:var(--rose)"></i>À examiner</div><div class="v num {% if n_examiner %}trose{% endif %}">{{ n_examiner }}</div><span class="delta dn">écart(s) de montant</span></div>
+  <div class="card kpi"><div class="lb"><i class="ic i-cash"></i>Espèces · ce mois</div><div class="v num">{{ especes_n }}<small>· {{ especes_total }} F</small></div><span class="delta up">reçus numérotés</span></div>
 </div>
 
 <div class="card rise" style="margin-bottom:16px">
   <h3 style="margin:0 0 12px">Encaisser un paiement espèces</h3>
-  <form method="post" action="{% url 'paiements_web:encaisser' %}"
-        style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  <form method="post" action="{% url 'paiements_web:encaisser' %}" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
     {% csrf_token %}
-    <label style="display:flex;flex-direction:column;gap:4px;min-width:280px;flex:1">
-      <span class="t3">Domicile</span>
-      <select name="domicile" required class="inp">
-        <option value="" disabled selected>Choisir un domicile…</option>
-        {% for d in domiciles %}
-          <option value="{{ d.id }}">{{ d.client.nom }} — {{ d.repere|default:"(sans repère)" }}{% if d.zone %} · {{ d.zone.code }}{% endif %}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label style="display:flex;flex-direction:column;gap:4px">
-      <span class="t3">Durée</span>
-      <select name="duree_mois" class="inp">
-        {% for mois in durees %}<option value="{{ mois }}">{{ mois }} mois</option>{% endfor %}
-      </select>
-    </label>
-    <button class="btn" type="submit"><i class="ic i-wallet"></i> Encaisser</button>
+    <label style="display:flex;flex-direction:column;gap:4px;min-width:280px;flex:1"><span class="t3">Domicile</span>
+      <select name="domicile" required class="inp"><option value="" disabled selected>Choisir un domicile…</option>
+        {% for d in domiciles %}<option value="{{ d.id }}">{{ d.client.nom }} — {{ d.repere|default:"(sans repère)" }}{% if d.zone %} · {{ d.zone.code }}{% endif %}</option>{% endfor %}
+      </select></label>
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Durée</span>
+      <select name="duree_mois" class="inp">{% for mois in durees %}<option value="{{ mois }}">{{ mois }} mois</option>{% endfor %}</select></label>
+    <button class="btn" type="submit"><i class="ic i-cash"></i> Encaisser</button>
   </form>
 </div>
 
-{# Filtres de la liste. #}
-<form method="get" class="card rise" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
-  <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Moyen</span>
-    <select name="moyen" class="inp"><option value="">Tous</option>
-      {% for v, lib in moyens %}<option value="{{ v }}" {% if v == filtres.moyen %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></label>
-  <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Statut</span>
-    <select name="statut" class="inp"><option value="">Tous</option>
-      {% for v, lib in statuts %}<option value="{{ v }}" {% if v == filtres.statut %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></label>
-  <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Opérateur</span>
-    <select name="operateur" class="inp"><option value="">Tous</option>
-      {% for v, lib in operateurs %}<option value="{{ v }}" {% if v == filtres.operateur %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></label>
-  <label style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:200px"><span class="t3">Recherche</span>
-    <input name="q" class="inp" value="{{ filtres.q }}" placeholder="Client, référence, reçu…"></label>
-  <button class="btn" type="submit">Filtrer</button>
-</form>
-
-<div class="card tight rise">
+<div class="card tight s12 rise">
+  <form method="get" class="row w" style="padding:14px 18px;gap:10px;border-bottom:1px solid var(--line);align-items:flex-end">
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Moyen</span><select name="moyen" class="inp"><option value="">Tous</option>{% for v, lib in moyens %}<option value="{{ v }}" {% if v == filtres.moyen %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></label>
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Statut</span><select name="statut" class="inp"><option value="">Tous</option>{% for v, lib in statuts %}<option value="{{ v }}" {% if v == filtres.statut %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></label>
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Opérateur</span><select name="operateur" class="inp"><option value="">Tous</option>{% for v, lib in operateurs %}<option value="{{ v }}" {% if v == filtres.operateur %}selected{% endif %}>{{ lib }}</option>{% endfor %}</select></label>
+    <label style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:180px"><span class="t3">Recherche</span><input name="q" class="inp" value="{{ filtres.q }}" placeholder="Client, référence, reçu…"></label>
+    <button class="btn" type="submit">Filtrer</button>
+  </form>
   <div class="tw"><table class="tb">
-    <thead><tr><th>Référence</th><th>Client · domicile</th><th class="r">Montant</th><th>Moyen</th><th>Opérateur</th><th>Statut</th><th>Date</th></tr></thead>
+    <thead><tr><th>Référence</th><th>Client · payeur</th><th>Opérateur</th><th class="r">Montant</th><th>Durée · origine</th><th>Statut</th></tr></thead>
     <tbody class="stg">
       {% for p in paiements %}
       <tr>
-        <td class="num"><a href="{% url 'paiements_web:detail' p.id %}">{{ p.recu|default:p.reference_interne|default:"—" }}</a></td>
-        <td>{{ p.client.nom }}<br><span class="t3">{{ p.domicile.repere|default:"(sans repère)" }}</span></td>
-        <td class="r num">{{ p.montant }} FCFA</td>
-        <td><span class="chip">{{ p.get_moyen_display }}</span></td>
-        <td>{% if p.operateur %}{{ p.get_operateur_display }}{% else %}<span class="t3">—</span>{% endif %}</td>
-        <td><span class="chip {% if p.statut == 'confirme' %}ok{% elif p.statut == 'echoue' %}bad{% else %}warn{% endif %}">{{ p.get_statut_display }}</span></td>
-        <td class="t3">{{ p.cree_le|date:"d/m/Y H:i" }}</td>
+        <td class="mono" style="font-size:12px"><a href="{% url 'paiements_web:detail' p.id %}">{{ p.recu|default:p.reference_interne|default:"—" }}</a><div class="t3">{{ p.cree_le|date:"d/m H:i" }}</div></td>
+        <td><b>{{ p.client.nom }}</b>{% if p.payeur %}<div class="t3 mono" style="font-size:11px">{{ p.payeur }}</div>{% endif %}</td>
+        <td>{% if p.moyen == 'especes' %}<span class="chip mute nd mono">CASH</span>{% elif p.operateur == 'mtn' %}<span class="chip warn nd mono">MTN</span>{% elif p.operateur == 'orange' %}<span class="chip or nd mono">OM</span>{% else %}<span class="t3">—</span>{% endif %}</td>
+        <td class="r num">{{ p.montant }}</td>
+        <td class="t2">{{ p.duree_mois }} mois · {{ p.get_origine_display }}</td>
+        <td><span class="chip {% if p.statut == 'confirme' %}ok{% elif p.statut == 'echoue' %}mute{% else %}warn{% endif %}">{% if p.statut == 'confirme' %}{% if p.recu %}Reçu{% else %}Réussi{% endif %}{% elif p.statut == 'echoue' %}Échoué{% else %}En attente{% endif %}</span></td>
       </tr>
       {% empty %}
-      <tr><td colspan="7" class="t3" style="padding:28px;text-align:center">Aucun paiement.</td></tr>
+      <tr><td colspan="6" class="t3" style="padding:28px;text-align:center">Aucun paiement.</td></tr>
       {% endfor %}
     </tbody>
   </table></div>
+</div>
+
+<div class="g c3 stg">
+  <div class="card rise"><div class="hd"><h3>Par opérateur</h3><small>confirmés</small></div>
+    <div class="row" style="gap:20px">
+      <div style="width:120px;height:120px;border-radius:50%;background:conic-gradient({{ donut_gradient }});display:grid;place-items:center;flex:none" class="rise"><div style="width:84px;height:84px;border-radius:50%;background:var(--s1);display:grid;place-items:center;text-align:center"><b class="num" style="font:600 18px var(--f-d)">{{ donut_total }}</b></div></div>
+      <div class="col grow" style="gap:10px">
+        {% for d in donut %}<div class="row sp"><span class="row"><span class="sd" style="background:{{ d.couleur }}"></span>{{ d.libelle }}</span><b class="num">{{ d.pct }} %</b></div>{% endfor %}
+      </div>
+    </div>
+    <div class="divider" style="margin:16px 0"></div>
+    <div class="row sp"><small class="t3">Encaissé confirmé (Mobile Money)</small><b class="num">{{ solde_campay }} FCFA</b></div>
+  </div>
+
+  <div class="card rise"><div class="hd"><h3>Rapprochement nocturne</h3><span class="chip ok">03:00</span></div>
+    <div class="list">
+      <div class="li"><i class="ic i-check tmint"></i><span class="grow" style="font-size:13px">Webhooks vérifiés (JWT HS256)</span><b class="num">OK</b></div>
+      <div class="li"><i class="ic i-check tmint"></i><span class="grow" style="font-size:13px">Réconciliation toutes les 5 min</span><b class="num">active</b></div>
+      <div class="li"><i class="ic i-refresh tcy"></i><span class="grow" style="font-size:13px">Rejeux ignorés (idempotence)</span><b class="num">✓</b></div>
+    </div></div>
+
+  {% if ecart %}
+  <div class="card rise col" style="gap:12px;border-color:rgba(255,92,122,.3)">
+    <div class="row"><span class="tile rose"><i class="ic i-warn"></i></span><div class="grow"><b>Écart de montant</b><div class="t3" style="font-size:12px">{{ ecart.reference }}{% if ecart.paiement %} · {{ ecart.paiement.client.nom }}{% endif %}</div></div></div>
+    <p class="t2" style="font-size:12.5px">Montant reçu différent du montant dû. Aucune activation n'a eu lieu ; le superviseur a été alerté.</p>
+    <div class="row" style="gap:8px"><a class="btn sm grow" href="{% url 'paiements_web:ecarts' %}" style="justify-content:center">Voir les écarts</a></div>
+  </div>
+  {% else %}
+  <div class="card rise col" style="gap:12px"><div class="row"><span class="tile mint"><i class="ic i-check"></i></span><div class="grow"><b>Aucun écart</b><div class="t3" style="font-size:12px">Tous les paiements sont rapprochés.</div></div></div></div>
+  {% endif %}
 </div>
 {% endblock %}

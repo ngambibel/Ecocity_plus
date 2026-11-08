@@ -82,18 +82,63 @@ def _soldes_par_moyen():
 
 
 def paiements_liste(request):
+    from apps.core.dates import aujourdhui
+    from apps.paiements.models import EvenementWebhook
+
     qs, filtres = _filtrer(request)
     paiements = list(qs[:200])
+    soldes = _soldes_par_moyen()
+
+    auj = aujourdhui()
+    confirmes_mois = Paiement.objects.filter(
+        statut=StatutPaiement.CONFIRME, cree_le__year=auj.year, cree_le__month=auj.month
+    )
+    encaisse = confirmes_mois.aggregate(t=Sum("montant"), n=Count("id"))
+    especes_mois = confirmes_mois.filter(moyen=MoyenPaiement.ESPECES).aggregate(t=Sum("montant"), n=Count("id"))
+    en_attente = Paiement.objects.filter(
+        moyen=MoyenPaiement.MOBILE_MONEY, statut=StatutPaiement.EN_ATTENTE
+    ).count()
+    ecarts_qs = EvenementWebhook.objects.filter(resultat="ecart_montant").select_related("paiement__client")
+    n_examiner = ecarts_qs.count()
+
+    # Donut : répartition des paiements confirmés par moyen/opérateur.
+    total_n = sum(s["nombre"] for s in soldes) or 1
+    donut = []
+    cumul = 0.0
+    couleurs = {"MTN Mobile Money": "#FFB547", "Orange Money": "#F26A1B", "Espèces": "#5A5058"}
+    for s in soldes:
+        part = 100 * s["nombre"] / total_n
+        donut.append({
+            "libelle": s["libelle"], "pct": round(part, 1),
+            "couleur": couleurs.get(s["libelle"], "#38D6FF"),
+            "debut": round(cumul, 2), "fin": round(cumul + part, 2),
+        })
+        cumul += part
+    donut_gradient = ", ".join(f"{d['couleur']} {d['debut']}% {d['fin']}%" for d in donut) or "#5A5058 0 100%"
+    solde_campay = sum(s["total"] for s in soldes if s["libelle"] != "Espèces")
+
     ctx = {
         "paiements": paiements,
         "total": len(paiements),
         "domiciles": _domiciles_encaissables(),
         "durees": _DUREES,
         "filtres": filtres,
-        "soldes": _soldes_par_moyen(),
+        "soldes": soldes,
         "moyens": MoyenPaiement.choices,
         "statuts": StatutPaiement.choices,
         "operateurs": Operateur.choices,
+        "encaisse_total": encaisse["t"] or 0,
+        "encaisse_n": encaisse["n"] or 0,
+        "encaisse_m": f"{(encaisse['t'] or 0) / 1_000_000:.2f}".replace(".", ","),
+        "en_attente": en_attente,
+        "n_examiner": n_examiner,
+        "especes_total": especes_mois["t"] or 0,
+        "especes_n": especes_mois["n"] or 0,
+        "donut": donut,
+        "donut_gradient": donut_gradient,
+        "donut_total": total_n if soldes else 0,
+        "solde_campay": solde_campay,
+        "ecart": ecarts_qs.first(),
     }
     return render(request, "paiements/liste.html", ctx)
 
