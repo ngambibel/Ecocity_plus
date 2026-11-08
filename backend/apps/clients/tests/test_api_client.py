@@ -50,7 +50,8 @@ def test_resolution_qr_de_mon_domicile():
     r = api.post(URL, {"jeton": qr.jeton}, format="json")
     assert r.status_code == 200
     assert r.data["domicile_id"] == str(dom.pk)
-    assert r.data["montants"] == {"1": 3000, "3": 9000, "6": 18000}
+    # Remises multi-mois appliquées (3 mois : −5 %, 6 mois : −10 %).
+    assert r.data["montants"] == {"1": 3000, "3": round(3000 * 3 * 0.95), "6": round(3000 * 6 * 0.90)}
 
 
 def test_qr_dun_autre_client_meme_refus_que_qr_inconnu():

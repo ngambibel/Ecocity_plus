@@ -140,7 +140,22 @@ def souscrire(*, domicile, duree_mois: int = 1, date_paiement: dt.date | None = 
     domicile.save(update_fields=["statut", "actif_depuis", "modifie_le"])
 
     collectes = generer_programme(abonnement)
+    _recompenser_parrain(abonnement)
     return abonnement, collectes
+
+
+def _recompenser_parrain(abonnement) -> None:
+    """Parrainage (§9) : un mois offert au parrain à la **première** souscription du filleul."""
+    from apps.abonnements.models import Abonnement, Avoir
+
+    client = abonnement.client
+    premiere = Abonnement.objects.filter(client=client).count() == 1
+    if client.parrain_id and premiere:
+        Avoir.objects.create(
+            client=client.parrain,
+            montant=abonnement.tarif_mensuel,
+            motif=f"Parrainage — {client.nom}",
+        )
 
 
 def _abonnements_couvrant(domicile, debut: dt.date, fin: dt.date):

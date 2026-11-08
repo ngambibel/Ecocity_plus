@@ -62,7 +62,7 @@ def test_renouveler_initie_un_paiement_en_attente(zone):
     assert r.status_code == 201
     assert r.data["reference"].startswith("PAY-")
     assert r.data["statut"] == StatutPaiement.EN_ATTENTE
-    assert r.data["montant"] == 9000  # 3000 × 3
+    assert r.data["montant"] == round(3000 * 3 * 0.95)  # 3 mois avec remise −5 %
 
     # Statut consultable + présent dans l'historique.
     ref = r.data["reference"]

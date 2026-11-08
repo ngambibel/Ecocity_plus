@@ -57,7 +57,7 @@ def test_remise_appliquee_au_montant():
     )
     abo = creer_abonnement(domicile=dom, duree_mois=3, date_paiement=dt.date(2026, 1, 5))
     assert abo.tarif_mensuel == 4000
-    assert abo.montant == round(4000 * 3 * 0.9)  # 10 800
+    assert abo.montant == round(4000 * 3 * 0.9 * 0.95)  # remise fiche 10 % × remise 3 mois 5 %
 
 
 def test_sans_tarif_valide_refuse():

@@ -15,6 +15,18 @@ from apps.tarification.services import fiche_en_vigueur
 #: Longueur conventionnelle d'un mois d'abonnement (scénario §5 : ~30 jours).
 JOURS_PAR_MOIS = 30
 
+#: Remises commerciales multi-mois (Étape 9) : % de réduction selon la durée payée d'avance.
+REMISES_DUREE = {1: 0, 3: 5, 6: 10}
+
+
+def montant_theorique(fiche, duree_mois: int) -> int:
+    """Montant dû pour `duree_mois` au tarif de la fiche : remise de la fiche **puis** remise
+    multi-mois (cumulées). Entier FCFA. (Les avoirs sont déduits au moment du paiement.)"""
+    brut = fiche.montant_mensuel * duree_mois
+    apres_fiche = brut * (100 - fiche.remise_pct) / 100
+    remise_duree = REMISES_DUREE.get(duree_mois, 0)
+    return round(apres_fiche * (100 - remise_duree) / 100)
+
 
 def _abonnement_courant(domicile, le: dt.date) -> Abonnement | None:
     """Abonnement actif du domicile couvrant encore `le` (fin exclusive > le)."""
@@ -52,8 +64,7 @@ def creer_abonnement(*, domicile, duree_mois: int = DureeMois.UN, date_paiement:
         raise ErreurValidation("Aucun tarif validé en vigueur pour ce domicile.")
 
     tarif_mensuel = fiche.montant_mensuel
-    brut = tarif_mensuel * duree_mois
-    montant = round(brut * (100 - fiche.remise_pct) / 100)
+    montant = montant_theorique(fiche, duree_mois)
 
     return Abonnement.objects.create(
         domicile=domicile,

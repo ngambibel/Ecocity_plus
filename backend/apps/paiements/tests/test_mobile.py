@@ -42,7 +42,7 @@ def creer_zone_existe():
 
 def test_montant_du_calcule_cote_serveur():
     dom = _domicile(tarif=3000, remise=10)
-    assert montant_du(dom, 3) == round(3000 * 3 * 0.9)  # 8100
+    assert montant_du(dom, 3) == round(3000 * 3 * 0.9 * 0.95)  # remise fiche 10 % × remise 3 mois 5 %
 
 
 def test_montant_du_deduit_les_avoirs():

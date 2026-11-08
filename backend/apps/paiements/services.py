@@ -119,13 +119,14 @@ def montant_du(domicile, duree_mois: int = 1, *, le: dt.date | None = None) -> i
 
     Jamais négatif. Lève `ErreurValidation` sans tarif validé en vigueur.
     """
+    from apps.abonnements.services import montant_theorique
+
     le = le or aujourdhui()
     fiche = fiche_en_vigueur(domicile, le=le)
     if fiche is None:
         raise ErreurValidation("Aucun tarif validé en vigueur pour ce domicile.")
-    brut = fiche.montant_mensuel * duree_mois
-    apres_remise = round(brut * (100 - fiche.remise_pct) / 100)
-    return max(0, apres_remise - avoirs_disponibles(domicile.client))
+    # Tarif fiche + remise multi-mois, puis déduction des avoirs du client.
+    return max(0, montant_theorique(fiche, duree_mois) - avoirs_disponibles(domicile.client))
 
 
 @transaction.atomic
