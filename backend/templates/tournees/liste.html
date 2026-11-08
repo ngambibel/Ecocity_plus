@@ -5,20 +5,25 @@
 
 {% block content %}
 <div class="phead rise">
-  <div><div class="eyebrow">{{ total }} tournée{{ total|pluralize }}{% if n_depassees %} · <span class="chip bad">{{ n_depassees }} au-dessus de la capacité</span>{% endif %}</div><h1>Tournées</h1>
-  <p>Chaque tournée = une zone, un jour, un tricycle et un collecteur. Affecte un collecteur dans la liste ; clique pour suivre une tournée en direct.</p></div>
+  <div>
+    <div class="eyebrow">{{ total }} tournée{{ total|pluralize }}{% if n_depassees %} · <span class="chip bad">{{ n_depassees }} au-dessus de la capacité</span>{% endif %}</div>
+    <h1>Planning des tournées</h1>
+    <p>Chaque tournée = une zone, un jour, un tricycle et un collecteur. Ordre de passage recalculé chaque soir à 20:00. Affecte un collecteur dans la liste ; clique pour suivre en direct.</p>
+  </div>
+  <div class="acts"><a class="btn pri" href="{% url 'collectes_web:decisions' %}"><i class="ic i-scale"></i>Décisions</a></div>
 </div>
 
 {% if n_depassees %}
-<div class="card rise" style="border-color:var(--rose);margin-bottom:12px">
+<div class="card rise" style="border-color:rgba(255,92,122,.4);margin-bottom:12px">
   <div class="row" style="gap:10px;align-items:center">
-    <i class="ic i-warn" style="color:var(--rose)"></i>
+    <span class="tile rose"><i class="ic i-warn"></i></span>
     <span><b>{{ n_depassees }} tournée{{ n_depassees|pluralize }}</b> dépasse{{ n_depassees|pluralize:"nt" }} la capacité cible de sa zone. Envisage de déplacer des arrêts ou d'ajouter un voyage.</span>
   </div>
 </div>
 {% endif %}
 
 <div class="card tight rise">
+  <div class="hd" style="padding:18px 20px 0"><div><h3>Tournées</h3><small>ordre calculé hier à 20:00 · plus proche voisin depuis le dépôt</small></div><span class="chip mute nd">{{ total }} tournée{{ total|pluralize }}</span></div>
   <div class="tw"><table class="tb">
     <thead><tr><th>Zone</th><th>Date</th><th>Collecteur</th><th class="r">Arrêts · charge</th><th>Avancement</th><th>Statut</th><th></th></tr></thead>
     <tbody class="stg">
@@ -29,5 +34,6 @@
       {% endfor %}
     </tbody>
   </table></div>
+  <div class="legend" style="padding:14px 20px;border-top:1px solid var(--line)"><span><span class="sd" style="background:var(--mint)"></span>Clôturée ≥ 98 %</span><span><span class="sd" style="background:var(--amber)"></span>Clôturée &lt; 98 %</span><span><span class="sd" style="background:var(--cy)"></span>En cours</span><span><span class="sd" style="background:var(--or)"></span>Alerte capacité</span><span><span class="sd" style="background:var(--rose)"></span>Panne</span></div>
 </div>
 {% endblock %}
