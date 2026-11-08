@@ -70,23 +70,49 @@ def client_fiche(request, pk):
         Client.objects.prefetch_related("domiciles__zone", "domiciles__qr_codes", "domiciles__fiches_tarifaires"),
         pk=pk,
     )
+    from apps.abonnements.models import Abonnement, StatutAbonnement
+    from apps.core.dates import aujourdhui
+    from apps.paiements.models import Paiement
+    from apps.planification.models import CollectePlanifiee, StatutCollecte
+
+    auj = aujourdhui()
     domiciles = []
     for dom in client.domiciles.all():
-        domiciles.append(
-            {
-                "dom": dom,
-                "statut_label": StatutCycleVie(dom.statut).label,
-                "chip": CHIP_STATUT.get(dom.statut, "mute"),
-                "tarif": fiche_en_vigueur(dom),
-                "qr": dom.qr_codes.exclude(statut=StatutQr.DESACTIVE).first(),
-            }
+        abo = next(
+            (a for a in Abonnement.objects.filter(domicile=dom, statut=StatutAbonnement.ACTIF)
+             .order_by("periode") if a.fin > auj),
+            None,
         )
+        abo_pct, abo_faites, abo_total = 0, 0, 0
+        if abo:
+            cs = list(CollectePlanifiee.objects.filter(abonnement=abo))
+            abo_total = len(cs)
+            abo_faites = sum(1 for c in cs if c.statut == StatutCollecte.EFFECTUEE)
+            abo_pct = round(100 * abo_faites / abo_total) if abo_total else 0
+        collectes = list(
+            CollectePlanifiee.objects.filter(domicile=dom, date_effective__gte=auj)
+            .order_by("date_effective")[:6]
+        )
+        domiciles.append({
+            "dom": dom,
+            "statut_label": StatutCycleVie(dom.statut).label,
+            "chip": CHIP_STATUT.get(dom.statut, "mute"),
+            "tarif": fiche_en_vigueur(dom),
+            "fiches": dom.fiches_tarifaires.order_by("-cree_le")[:4],
+            "qr": dom.qr_codes.exclude(statut=StatutQr.DESACTIVE).first(),
+            "abo": abo, "abo_pct": abo_pct, "abo_faites": abo_faites, "abo_total": abo_total,
+            "collectes": collectes,
+        })
+    paiements = list(
+        Paiement.objects.filter(client=client).order_by("-cree_le")[:5]
+    )
     ctx = {
         "client": client,
         "statut_global": client.statut_global,
         "statut_global_label": StatutCycleVie(client.statut_global).label,
         "chip_global": CHIP_STATUT.get(client.statut_global, "mute"),
         "domiciles": domiciles,
+        "paiements": paiements,
     }
     return render(request, "clients/fiche.html", ctx)
 
