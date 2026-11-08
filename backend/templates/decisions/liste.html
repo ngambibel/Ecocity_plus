@@ -5,22 +5,56 @@
 
 {% block content %}
 <div class="phead rise">
-  <div><div class="eyebrow">{% if total %}<span class="chip warn">{{ total }} à trancher</span>{% else %}File vide{% endif %}</div>
-  <h1>Décisions</h1>
-  <p>Passages « client absent / poubelle non sortie » signalés par les collecteurs (photo + GPS).
-     Le superviseur tranche : collecte comptée effectuée (le collecteur s'est déplacé) ou rattrapage.</p></div>
+  <div>
+    <div class="eyebrow">Client absent · poubelle non sortie · accès impossible</div>
+    <h1>{{ total }} passage{{ total|pluralize }} attend{{ total|pluralize:"ent" }} votre décision</h1>
+    <p>Comptée comme effectuée (le collecteur s'est déplacé), ou rattrapage sur la tournée du dimanche ou la suivante. Au-delà de 24 h, le passage remonte en alerte.</p>
+  </div>
 </div>
 
-<div class="card tight rise">
-  <div class="tw"><table class="tb">
-    <thead><tr><th>Client · repère</th><th>Date collecte</th><th>Preuve</th><th class="r">Décision</th></tr></thead>
-    <tbody class="stg">
-      {% for l in lignes %}
-      {% include "decisions/_ligne.html" with l=l %}
-      {% empty %}
-      <tr><td colspan="4" class="t3" style="padding:28px;text-align:center">Aucune décision en attente.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
+<div class="g c12">
+  <div class="card tight s5 rise">
+    <div class="hd" style="padding:16px 18px"><h3>À décider</h3><span class="chip or nd">{{ total }}</span></div>
+    <div class="tw"><table class="tb">
+      <thead><tr><th>Client · repère</th><th>Collecte</th><th>Preuve</th><th class="r">Décision</th></tr></thead>
+      <tbody class="stg">
+        {% for l in lignes %}
+        {% include "decisions/_ligne.html" with l=l %}
+        {% empty %}
+        <tr><td colspan="4" class="t3" style="padding:28px;text-align:center">Aucune décision en attente.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  {% if lignes %}{% with sel=lignes.0 %}
+  <div class="s7 col" style="gap:18px">
+    <div class="card rise">
+      <div class="hd"><div class="row" style="gap:14px"><span class="av mint">{{ sel.domicile.client.nom|slice:":2"|upper }}</span><div><h3 style="font-size:19px">{{ sel.domicile.client.nom }} · {{ sel.domicile.repere|default:"domicile" }}</h3><small class="mono">arrêt n° {{ sel.collecte.ordre|default:"—" }} · {% if sel.collecte.tournee.zone %}{{ sel.collecte.tournee.zone.code }}{% endif %}{% if sel.collecte.tournee.collecteur %} · {{ sel.collecte.tournee.collecteur.nom }}{% endif %}</small></div></div><a class="btn sm" href="{% url 'clients:fiche' sel.domicile.client.id %}">Fiche client<i class="ic i-arrow"></i></a></div>
+      <div class="g c3">
+        <div class="ph" style="height:210px;flex-direction:column;gap:8px"><i class="ic i-camera" style="width:28px;height:28px"></i>Photo du passage{% if sel.d.passage.photo %}<br>{{ sel.d.passage.photo|truncatechars:18 }}{% endif %}</div>
+        <div class="map" style="min-height:210px">
+          <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="200" cy="130" r="90" fill="#38D6FF" fill-opacity=".07" stroke="#38D6FF" stroke-opacity=".6" stroke-dasharray="5 5"></circle><rect x="190" y="120" width="20" height="20" rx="5" fill="#FFB547"></rect><circle cx="222" cy="112" r="14" fill="#FF8A3D" class="ping-c"></circle><circle cx="222" cy="112" r="8" fill="#FF8A3D" stroke="#1A0A03" stroke-width="3"></circle><path d="M200 130 L222 112" stroke="#fff" stroke-opacity=".6" stroke-dasharray="3 3"></path></svg>
+          <div class="ov glass mono" style="left:10px;bottom:10px;font-size:11.5px;padding:6px 10px"><span class="tmint">{{ sel.d.passage.distance_domicile|floatformat:0|default:"?" }} m</span> du domicile · ±{{ sel.d.passage.precision_gps|floatformat:0|default:"?" }} m</div>
+        </div>
+        <dl class="kv" style="align-content:start"><dt>Statut saisi</dt><dd><span class="chip or">{{ sel.d.passage.get_statut_display }}</span></dd><dt>Horodatage appareil</dt><dd class="num">{{ sel.d.passage.horodatage_appareil|date:"d/m · H:i:s" }}</dd><dt>Reçu serveur</dt><dd class="num">{{ sel.d.passage.recu_le|date:"H:i:s" }}</dd><dt>Méthode</dt><dd>{{ sel.d.passage.get_methode_display }}</dd><dt>Suspect</dt><dd class="{% if sel.d.passage.suspect %}tamb{% else %}tmint{% endif %}">{{ sel.d.passage.suspect|yesno:"Oui,Non" }}</dd></dl>
+      </div>
+    </div>
+
+    <div class="card glow col" style="gap:12px">
+      <h3>Votre décision</h3>
+      <p class="t2" style="font-size:12.5px">Collecte du {{ sel.collecte.date_effective|date:"d/m/Y" }} — {{ sel.d.passage.get_statut_display }}.</p>
+      <div class="row" style="gap:10px">
+        <button class="btn pri grow" style="justify-content:center"
+                hx-post="{% url 'collectes_web:decision-trancher' sel.d.pk %}" hx-vals='{"choix": "effectuee"}'
+                hx-target="#decision-{{ sel.d.pk }}" hx-swap="outerHTML"><i class="ic i-check"></i>Comptée effectuée</button>
+        <button class="btn grow" style="justify-content:center"
+                hx-post="{% url 'collectes_web:decision-trancher' sel.d.pk %}" hx-vals='{"choix": "rattrapage"}'
+                hx-target="#decision-{{ sel.d.pk }}" hx-swap="outerHTML"><i class="ic i-route"></i>Rattrapage</button>
+      </div>
+      <small class="t3">La décision est journalisée (audit) ; le client est prévenu par push + e-mail.</small>
+    </div>
+  </div>
+  {% endwith %}{% endif %}
 </div>
 {% endblock %}

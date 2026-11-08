@@ -112,6 +112,28 @@ def tournee_live(request, pk):
     faites = sum(1 for c in collectes if c.statut == StatutCollecte.EFFECTUEE)
     statuts_actifs = {StatutCollecte.PLANIFIEE, StatutCollecte.EFFECTUEE, StatutCollecte.MANQUEE}
     n_actifs = sum(1 for c in collectes if c.statut in statuts_actifs)
+
+    from apps.collectes.models import MethodePassage, Passage, StatutPassage, VidageDecharge
+    from apps.flotte.models import PleinCarburant
+
+    prise = getattr(tournee, "prise_service", None)
+    km = (prise.km_arrivee - prise.km_depart) if prise and prise.km_arrivee is not None else None
+    passages_qs = (
+        Passage.objects.filter(collecte__tournee=tournee)
+        .select_related("collecte__domicile__client")
+        .order_by("-recu_le")
+    )
+    passages = list(passages_qs[:8])
+    n_passages = passages_qs.count()
+    n_collecte = passages_qs.filter(statut=StatutPassage.COLLECTE).count()
+    n_photo = passages_qs.filter(statut=StatutPassage.COLLECTE, methode=MethodePassage.PHOTO).count()
+    pleins = []
+    if tournee.tricycle_id:
+        pleins = list(PleinCarburant.objects.filter(tricycle=tournee.tricycle, date=tournee.date))
+    incidents_absent = DecisionAbsence.objects.filter(
+        passage__collecte__tournee=tournee, decide_le__isnull=True
+    ).count()
+
     ctx = {
         "tournee": tournee,
         "lignes": lignes,
@@ -122,6 +144,16 @@ def tournee_live(request, pk):
         "capacite": tournee.zone.capacite_cible,
         "depassee": capacite_depassee(n_actifs, tournee.zone.capacite_cible),
         "collecteurs": _collecteurs_actifs(),
+        "prise": prise,
+        "km": km,
+        "passages": passages,
+        "n_passages": n_passages,
+        "n_collecte": n_collecte,
+        "n_photo": n_photo,
+        "part_photo": round(100 * n_photo / n_collecte, 1) if n_collecte else 0,
+        "vidages": VidageDecharge.objects.filter(tournee=tournee).count(),
+        "pleins": pleins,
+        "incidents_absent": incidents_absent,
     }
     return render(request, "tournees/live.html", ctx)
 
