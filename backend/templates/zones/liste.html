@@ -8,15 +8,15 @@
   <div>
     <div class="eyebrow">{{ actives }} active{{ actives|pluralize }} sur {{ total }}</div>
     <h1>Zones de collecte</h1>
-    <p>Une zone = une journée de travail d'un tricycle : un polygone, un binôme de jours,
-       un prix plancher et une capacité cible. Deux zones actives ne se chevauchent pas.</p>
+    <p>Une zone = une journée de travail d'un tricycle : un polygone, un binôme de jours, un tricycle principal et un prix plancher. Aucun chevauchement entre zones actives.</p>
   </div>
-  <div class="acts"><a class="btn" href="{% url 'zones:nouvelle' %}"><i class="ic i-map"></i>Nouvelle zone</a></div>
+  <div class="acts"><a class="btn pri" href="{% url 'zones:nouvelle' %}"><i class="ic i-pen"></i>Dessiner une zone</a></div>
 </div>
 
 {% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
 
 <div class="card tight rise">
+  <div class="hd" style="padding:18px 20px 0"><h3>Zones actives</h3><span class="chip mute nd">{{ actives }} / {{ total }}</span></div>
   <div class="tw"><table class="tb">
     <thead><tr><th>Code</th><th>Nom</th><th>Jours</th><th class="r">Prix plancher</th><th class="r">Domiciles</th><th>Remplissage</th><th>Centre</th><th>Statut</th></tr></thead>
     <tbody class="stg">

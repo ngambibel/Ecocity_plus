@@ -8,12 +8,13 @@
   <div>
     <div class="eyebrow">{% if en_attente %}<span class="chip warn">{{ en_attente }} à valider</span>{% else %}{{ total }} fiche{{ total|pluralize }}{% endif %}</div>
     <h1>Tarification</h1>
-    <p>Chaque domicile a son tarif mensuel négocié. Sous le prix plancher de la zone, la fiche
-       part en validation chez l'administrateur ; seul lui peut passer sous le plancher.</p>
+    <p>Chaque domicile a sa fiche tarifaire. Sous le plancher de la zone, la fiche reste « en attente » : seul l'administrateur peut la valider. Un nouveau tarif ne s'applique qu'au prochain renouvellement.</p>
   </div>
+  <div class="acts"><nav class="tabs"><a class="on" href="#">À valider{% if en_attente %} <em>{{ en_attente }}</em>{% endif %}</a><a href="#">Historique</a></nav></div>
 </div>
 
 <div class="card tight rise">
+  <div class="hd" style="padding:18px 20px 0"><h3>Fiches tarifaires</h3>{% if en_attente %}<span class="chip warn nd">{{ en_attente }} à valider</span>{% else %}<span class="chip mute nd">{{ total }}</span>{% endif %}</div>
   <div class="tw"><table class="tb">
     <thead><tr><th>Client · domicile</th><th>Zone</th><th class="r">Montant / mois</th><th class="r">Plancher</th><th>Remise</th><th>Auteur</th><th>Statut</th><th class="r">Action / applicable</th></tr></thead>
     <tbody class="stg">

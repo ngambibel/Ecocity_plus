@@ -1,47 +1,46 @@
 {% extends "base.html" %}
 {% block title %}EcoCity · Clients{% endblock %}
 {% block nav_clients %}on{% endblock %}
-{% block crumb %}<span>Clients</span><i class="ic i-chev"></i><b>Tous les clients</b>{% endblock %}
+{% block crumb %}<span>Clients</span><i class="ic i-chev"></i><b>Clients</b>{% endblock %}
 
 {% block content %}
 <div class="phead rise">
   <div>
     <div class="eyebrow">{{ total }} client{{ total|pluralize }} · {{ nb_domiciles }} domicile{{ nb_domiciles|pluralize }}</div>
     <h1>Clients</h1>
-    <p>Le statut est porté par chaque domicile ; celui du client est « Actif » dès qu'un de ses domiciles l'est.
-       L'enrôlement se fait sur le terrain, depuis l'app de l'agent.</p>
+    <p>Le statut est porté par chaque domicile ; celui du client est « Actif » dès qu'un de ses domiciles l'est. L'enrôlement se fait sur le terrain, depuis l'app de l'agent.</p>
   </div>
+  <div class="acts"><a class="btn" href="{% url 'rapports_web:exports' %}"><i class="ic i-down"></i>Exporter</a><a class="btn" href="{% url 'abonnements_web:relances' %}"><i class="ic i-bellr"></i>À relancer</a></div>
 </div>
 
 <div class="g c5 stg" style="grid-template-columns:repeat(6,minmax(0,1fr))">
   {% for r in repartition %}
-  <div class="card flat" style="padding:16px;color:var(--tx)">
+  <div class="card flat" style="padding:16px;color:var(--tx){% if r.chip == 'ok' %};border-color:rgba(52,224,161,.35);background:rgba(52,224,161,.06){% endif %}">
     <span class="chip {{ r.chip }}">{{ r.label }}</span>
     <div class="num" style="font:600 26px var(--f-d);margin-top:10px">{{ r.n }}</div>
+    <div class="bar {% if r.chip == 'ok' %}mint {% elif r.chip == 'bad' %}rose {% endif %}thin" style="margin-top:8px"><i style="width:{% widthratio r.n total 100 %}%{% if r.chip == 'warn' %};background:var(--amber){% elif r.chip == 'vio' %};background:var(--vio){% elif r.chip == 'mute' %};background:var(--tx3){% endif %}"></i></div>
   </div>
   {% endfor %}
 </div>
 
 <div class="card tight rise">
+  <div class="hd" style="padding:18px 20px 0"><h3>Tous les clients</h3><span class="chip mute nd">{{ total }}</span></div>
   <div class="tw"><table class="tb">
     <thead><tr><th>Client</th><th>Domiciles</th><th>Zone · jours</th><th class="r">Tarif / mois</th><th>Statut</th><th></th></tr></thead>
     <tbody class="stg">
       {% for l in lignes %}
       <tr>
-        <td><a class="who" href="{% url 'clients:fiche' l.client.pk %}" style="color:var(--tx)">
-          <span class="av sm">{{ l.client.nom|slice:":2"|upper }}</span>
-          <div><b>{{ l.client.nom }}</b><small class="mono">{{ l.client.telephone }}</small></div></a></td>
+        <td><a class="who" href="{% url 'clients:fiche' l.client.id %}" style="color:var(--tx)"><span class="av sm">{{ l.client.nom|slice:":2"|upper }}</span><div><b>{{ l.client.nom }}</b><small class="mono">{{ l.client.telephone }}</small></div></a></td>
         <td>{% if l.nb_domiciles > 1 %}<span class="chip or nd">{{ l.nb_domiciles }} domiciles</span>{% else %}<span class="t2">{{ l.nb_domiciles }}</span>{% endif %}</td>
-        <td>{% if l.zone %}{{ l.zone.code }} · {{ l.zone_jours }}{% else %}<span class="chip mute nd">hors zone</span>{% endif %}</td>
+        <td>{% if l.zone %}{{ l.zone.code }} · {{ l.zone_jours }}{% else %}<span class="t3">hors zone</span>{% endif %}</td>
         <td class="r num">{% if l.tarif %}{{ l.tarif.montant_mensuel }}{% else %}<span class="t3">—</span>{% endif %}</td>
         <td><span class="chip {{ l.chip }}">{{ l.statut_label }}</span></td>
-        <td><a class="ibtn" href="{% url 'clients:fiche' l.client.pk %}" aria-label="Ouvrir" style="width:32px;height:32px"><i class="ic i-chev" style="width:14px;height:14px"></i></a></td>
+        <td><a class="ibtn" href="{% url 'clients:fiche' l.client.id %}" aria-label="Ouvrir" style="width:32px;height:32px"><i class="ic i-chev" style="width:14px;height:14px"></i></a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="t3" style="padding:28px;text-align:center">Aucun client. Lance <code>seed_demo</code> pour des données de démonstration.</td></tr>
+      <tr><td colspan="6" class="t3" style="padding:28px;text-align:center">Aucun client. Lance seed_demo.</td></tr>
       {% endfor %}
     </tbody>
   </table></div>
-  <div class="row sp" style="padding:14px 18px;border-top:1px solid var(--line)"><small class="t3">Affichage {{ total }} client{{ total|pluralize }} · trié par nom</small></div>
 </div>
 {% endblock %}
