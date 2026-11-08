@@ -217,3 +217,21 @@ export interface EnrolementResultat {
   qr_jeton: string;
   statut: string;
 }
+
+/** Une absence signalée par le client (en attente ou appliquée par l'admin). */
+export interface AbsenceResume {
+  id: string;
+  domicile: string;
+  debut: string;
+  fin: string;
+  motif: string;
+  confirmee: boolean;
+}
+
+/** Signalement d'absence par le client (dates AAAA-MM-JJ). */
+export interface SignalementAbsenceEntree {
+  domicile_id: string;
+  debut: string;
+  fin: string;
+  motif?: string;
+}

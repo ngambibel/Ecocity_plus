@@ -185,6 +185,34 @@ describe("EcoCityClient — compte client", () => {
     expect(url).toBe("https://api.test/api/v1/agent/enroler/");
   });
 
+  it("signale une absence via /moi/absences/ avec le bon corps", async () => {
+    const fetchImpl = mockFetch(async () => json({ id: "ab1", statut: "signalee" }, 201));
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+
+    const r = await c.signalerAbsence({ domicile_id: "d1", debut: "2026-02-02", fin: "2026-02-09", motif: "Voyage" });
+
+    expect(r.statut).toBe("signalee");
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/moi/absences/");
+    expect(JSON.parse(init!.body as string)).toEqual({
+      domicile_id: "d1",
+      debut: "2026-02-02",
+      fin: "2026-02-09",
+      motif: "Voyage",
+    });
+  });
+
+  it("liste mes absences via /moi/absences/", async () => {
+    const fetchImpl = mockFetch(async () =>
+      json([{ id: "ab1", domicile: "R", debut: "2026-02-02", fin: "2026-02-09", motif: "", confirmee: false }]),
+    );
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+    const l = await c.mesAbsences();
+    expect(l[0]!.confirmee).toBe(false);
+    const [url] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/moi/absences/");
+  });
+
   it("résout un QR scanné", async () => {
     const fetchImpl = mockFetch(async () =>
       json({ domicile_id: "d1", repere: "R", zone: "Z1", statut: "actif", montants: { "1": 3000 } }),

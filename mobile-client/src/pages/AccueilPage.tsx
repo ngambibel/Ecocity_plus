@@ -24,6 +24,7 @@ import {
 import { qrCodeOutline } from "ionicons/icons";
 import { useCallback, useEffect, useState } from "react";
 
+import { type CibleAbsence, AbsenceModal } from "../components/AbsenceModal";
 import { ProgrammeModal } from "../components/ProgrammeModal";
 import { type CibleRenouvellement, RenouvelerModal } from "../components/RenouvelerModal";
 import { ScanIndisponible, scannerQr } from "../native/qr";
@@ -36,6 +37,7 @@ export function AccueilPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [programme, setProgramme] = useState<{ id: string; repere: string } | null>(null);
   const [cible, setCible] = useState<CibleRenouvellement | null>(null);
+  const [absence, setAbsence] = useState<CibleAbsence | null>(null);
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -126,6 +128,10 @@ export function AccueilPage() {
                     onClick={() => setCible({ domicile_id: d.domicile_id, repere: d.repere, montants: d.montants, origine: "bouton" })}>
                     Renouveler
                   </IonButton>
+                  <IonButton size="small" fill="clear"
+                    onClick={() => setAbsence({ domicile_id: d.domicile_id, repere: d.repere })}>
+                    Absence
+                  </IonButton>
                 </div>
               </IonCardContent>
             </IonCard>
@@ -143,6 +149,10 @@ export function AccueilPage() {
             setCible(null);
             if (renouvele) void charger();
           }}
+        />
+        <AbsenceModal
+          cible={absence}
+          onFermer={() => setAbsence(null)}
         />
       </IonContent>
     </IonPage>

@@ -742,6 +742,9 @@ mensuelle `decision_marge_negative_mensuelle` (zones en perte 2 mois de suite �
   `annuler_absence` (restaure les collectes et le statut). Chaque décision est journalisée.
 - Champ `Absence.confirmee` + migration `0003`. 5 tests (signalement, isolation par compte,
   appliquer, annuler, rendu écran).
+- **App Client (Ionic)** : méthodes `signalerAbsence`/`mesAbsences` du client partagé (+2 tests),
+  `AbsenceModal` (dates + motif) sur chaque domicile de l'accueil, et suivi « Mes absences
+  signalées » (en attente / appliquée) dans le Profil.
 
 ## 9.3 — Remises multi-mois & parrainage (livré le 2026-11-05)
 - **Remises durée** `REMISES_DUREE = {1:0, 3:5, 6:10}` : cumulées à la remise de la fiche dans
@@ -753,7 +756,7 @@ mensuelle `decision_marge_negative_mensuelle` (zones en perte 2 mois de suite �
 - `pytest` : **206 passed** (+5 à la 9.2). `ruff` vert ; `makemigrations --check` propre.
 
 ## Prochaine étape
-Reste de l'Étape 9 : ordre de passage v2 (OSRM + OR-Tools), signalement d'absence depuis
-l'app Client (UI mobile), mises à jour OTA & version-gating, 2ᵉ agrégateur de paiement, purge photos.
+Reste de l'Étape 9 : ordre de passage v2 (OSRM + OR-Tools), mises à jour OTA & version-gating,
+2ᵉ agrégateur de paiement, purge des photos après rétention.
 
 ---

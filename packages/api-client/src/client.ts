@@ -10,6 +10,7 @@
  */
 import { ApiError, ErreurReseau } from "./errors";
 import type {
+  AbsenceResume,
   ChoixAbsence,
   CloturerServiceEntree,
   DecisionAbsence,
@@ -26,6 +27,7 @@ import type {
   ProgrammeDomicile,
   RenouvellementEntree,
   RenouvellementResultat,
+  SignalementAbsenceEntree,
   Tournee,
   ValiderPassageEntree,
 } from "./types";
@@ -256,6 +258,19 @@ export class EcoCityClient {
   /** Statut d'un paiement (écran d'attente), par sa référence interne. */
   statutPaiement(reference: string): Promise<PaiementResume> {
     return this.requete<PaiementResume>(`/api/v1/moi/paiements/${encodeURIComponent(reference)}/`);
+  }
+
+  /** Mes absences signalées (en attente ou déjà appliquées par l'admin). */
+  mesAbsences(): Promise<AbsenceResume[]> {
+    return this.requete<AbsenceResume[]>("/api/v1/moi/absences/");
+  }
+
+  /** Signale une absence sur un de mes domiciles (traitée ensuite par l'admin). */
+  signalerAbsence(e: SignalementAbsenceEntree): Promise<{ id: string; statut: string }> {
+    return this.requete<{ id: string; statut: string }>("/api/v1/moi/absences/", {
+      methode: "POST",
+      corps: e,
+    });
   }
 
   /** Initie un renouvellement Mobile Money (montant calculé serveur). */
