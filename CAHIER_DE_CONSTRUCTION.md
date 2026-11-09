@@ -787,8 +787,21 @@ mensuelle `decision_marge_negative_mensuelle` (zones en perte 2 mois de suite �
   (ajouter un descripteur `bundle` : version + URL + obligatoire) ; la pose du bundle nécessite un
   plugin de *live update* Capacitor + un hébergement — à brancher avec l'infra de distribution.
 
+## 9.7 — Purge des photos après rétention (livré le 2026-11-09)
+- **Principe** : les photos de terrain sont des **clés d'objets** (bucket MinIO/S3). Passé
+  `settings.RETENTION_PHOTOS_MOIS` (défaut **12**, env `RETENTION_PHOTOS_MOIS`), on **supprime le
+  fichier** du stockage (`default_storage.delete`, compatible FS/S3) et on **vide la clé** en base :
+  les chiffres et l'audit du passage restent, l'image (donnée personnelle) disparaît.
+  `Domicile.photo_entree` n'est **pas** purgée (donnée de référence, aide à localiser la maison).
+- **Service** `apps/collectes/retention.py::purger_photos(avant=None, dry_run=False)` : rejouable et
+  idempotent (clé vidée → ligne non resélectionnée) ; couvre `Passage.photo` et
+  `PriseService.photo_jauge`. Retourne un récap chiffré.
+- **Déclenchement** : commande `manage.py purger_photos [--mois|--avant|--dry-run]` + tâche Celery
+  `purger_photos_expirees` planifiée **chaque dimanche à 3 h 30**.
+- 4 tests (purge l'ancienne/garde la récente, dry-run, idempotence, seuil explicite). Suite : **226 passed**.
+
 ## Prochaine étape
 Reste de l'Étape 9 : adaptateur **OSRM** (distances routières) derrière le port itinéraire,
-livraison **OTA** du bundle web, 2ᵉ agrégateur de paiement, purge des photos après rétention.
+livraison **OTA** du bundle web, 2ᵉ agrégateur de paiement.
 
 ---

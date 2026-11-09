@@ -183,6 +183,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.collectes.tasks.ordonner_tournees_du_lendemain",
         "schedule": crontab(hour=20, minute=0),  # ordre de passage v2, la veille à 20 h (§4)
     },
+    "purger-photos-expirees": {
+        "task": "apps.collectes.tasks.purger_photos_expirees",
+        "schedule": crontab(day_of_week=0, hour=3, minute=30),  # purge photos, dimanche 3 h 30 (§9)
+    },
 }
 
 # Charges imputées aux tournées pour la rentabilité (§8). Salaire journalier d'un collecteur.
@@ -245,6 +249,10 @@ CAMPAY_WEBHOOK_KEY = env("CAMPAY_WEBHOOK_KEY", default="")
 
 # Expéditeur des e-mails (relances, confirmations). django-anymail route en prod.
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="EcoCity <no-reply@ecocity.cm>")
+
+# --- Rétention des photos de preuve (§9) ------------------------------------
+# Passé ce délai, la purge supprime le fichier du bucket et vide la clé en base.
+RETENTION_PHOTOS_MOIS = env.int("RETENTION_PHOTOS_MOIS", default=12)
 
 # --- Version-gating des apps mobiles (§9) -----------------------------------
 # Le serveur est l'autorité : relever `version_minimale` coupe une version boguée sans

@@ -10,3 +10,11 @@ def ordonner_tournees_du_lendemain():
 
     rapport = ordonner_tournees_du_jour()
     return {"tournees": len(rapport), "gain_m": sum(r["gain_m"] for r in rapport)}
+
+
+@shared_task(queue="lourd", ignore_result=True)
+def purger_photos_expirees():
+    """Supprime les photos de preuve au-delà de la rétention (tâche hebdomadaire, §9)."""
+    from apps.collectes.retention import purger_photos
+
+    return purger_photos()
