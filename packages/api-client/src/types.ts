@@ -218,6 +218,27 @@ export interface EnrolementResultat {
   statut: string;
 }
 
+/** Paramètres d'interrogation du version-gating au démarrage de l'app. */
+export interface VerifierVersionEntree {
+  app: "ecocity-personnel" | "ecocity-client";
+  plateforme: "android" | "ios" | "web";
+  version: string;
+}
+
+/** Verdict du serveur : l'app doit-elle (obligatoire) ou peut-elle (recommandee) se mettre à jour. */
+export interface VersionGate {
+  app: string;
+  plateforme: string;
+  version_installee: string | null;
+  version_minimale: string;
+  version_recommandee: string;
+  obligatoire: boolean;
+  recommandee: boolean;
+  a_jour: boolean;
+  message: string;
+  url_maj: string;
+}
+
 /** Une absence signalée par le client (en attente ou appliquée par l'admin). */
 export interface AbsenceResume {
   id: string;

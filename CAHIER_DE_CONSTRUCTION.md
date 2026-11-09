@@ -770,8 +770,25 @@ mensuelle `decision_marge_negative_mensuelle` (zones en perte 2 mois de suite �
 - 8 tests (haversine, 2-opt défait un croisement, jamais pire que NN, déterminisme, cas limites,
   câblage, service du jour, tâche). Suite : **213 passed**.
 
+## 9.6 — Version-gating des apps mobiles (livré le 2026-11-09)
+- **Serveur autorité** : endpoint public `GET /api/v1/app/version/` (params `app`, `plateforme`,
+  `version` — ou en-têtes `X-App-Id/-Plateforme/-Version`). Logique pure
+  (`apps/core/versions.py`) : `obligatoire` si version installée illisible ou < **minimale**
+  (blocage dur), `recommandee` si < **recommandée** (bandeau souple), `a_jour` sinon. Réponse
+  avec `message` + `url_maj` (store par plateforme). Config `settings.APPS_MOBILES` surchargée
+  par variables d'env : **relever le plancher coupe une version boguée sans republier l'app**.
+- **Apps (Ionic)** : client partagé `verifierVersion` (public, +1 test). Composant `VersionGate`
+  (dans les deux apps) interrogé au démarrage — écran bloquant si `obligatoire`, bandeau fermable
+  si `recommandee`, **fail-open** si le serveur est injoignable (ne jamais bloquer sur panne
+  réseau). Plateforme via `Capacitor.getPlatform()`, version via `App.getInfo()`.
+- 8 tests back-end (parsing semver, seuils, endpoint, en-têtes, app/plateforme invalides).
+  Suite : **222 passed** · typecheck des deux apps vert.
+- **OTA (mise à jour du bundle web à chaud)** : le même endpoint est le point d'extension naturel
+  (ajouter un descripteur `bundle` : version + URL + obligatoire) ; la pose du bundle nécessite un
+  plugin de *live update* Capacitor + un hébergement — à brancher avec l'infra de distribution.
+
 ## Prochaine étape
 Reste de l'Étape 9 : adaptateur **OSRM** (distances routières) derrière le port itinéraire,
-mises à jour OTA & version-gating, 2ᵉ agrégateur de paiement, purge des photos après rétention.
+livraison **OTA** du bundle web, 2ᵉ agrégateur de paiement, purge des photos après rétention.
 
 ---

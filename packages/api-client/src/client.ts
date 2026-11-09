@@ -29,6 +29,8 @@ import type {
   RenouvellementResultat,
   SignalementAbsenceEntree,
   Tournee,
+  VerifierVersionEntree,
+  VersionGate,
   ValiderPassageEntree,
 } from "./types";
 
@@ -173,6 +175,14 @@ export class EcoCityClient {
 
   deconnecter(): void {
     this.majJetons(null);
+  }
+
+  // --- Version-gating (public, au démarrage) -------------------------------
+
+  /** Demande au serveur si l'app doit (obligatoire) ou peut (recommandee) se mettre à jour. */
+  verifierVersion(e: VerifierVersionEntree): Promise<VersionGate> {
+    const q = new URLSearchParams({ app: e.app, plateforme: e.plateforme, version: e.version });
+    return this.requete<VersionGate>(`/api/v1/app/version/?${q.toString()}`, { auth: false });
   }
 
   // --- Collecteur ----------------------------------------------------------

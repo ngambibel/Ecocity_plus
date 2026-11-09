@@ -213,6 +213,20 @@ describe("EcoCityClient — compte client", () => {
     expect(url).toBe("https://api.test/api/v1/moi/absences/");
   });
 
+  it("interroge le version-gating sans jeton", async () => {
+    const fetchImpl = mockFetch(async () =>
+      json({ obligatoire: true, recommandee: false, a_jour: false, url_maj: "https://play", message: "maj" }),
+    );
+    const c = client(fetchImpl, { access: "a1", refresh: "r1" });
+
+    const g = await c.verifierVersion({ app: "ecocity-client", plateforme: "android", version: "1.0.0" });
+
+    expect(g.obligatoire).toBe(true);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/app/version/?app=ecocity-client&plateforme=android&version=1.0.0");
+    expect((init!.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
+
   it("résout un QR scanné", async () => {
     const fetchImpl = mockFetch(async () =>
       json({ domicile_id: "d1", repere: "R", zone: "Z1", statut: "actif", montants: { "1": 3000 } }),

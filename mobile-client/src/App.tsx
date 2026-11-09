@@ -12,6 +12,7 @@ import { IonReactRouter } from "@ionic/react-router";
 import { homeOutline, personOutline, walletOutline } from "ionicons/icons";
 import { Redirect, Route } from "react-router-dom";
 
+import { VersionGate } from "./components/VersionGate";
 import { AccueilPage } from "./pages/AccueilPage";
 import { ConnexionPage } from "./pages/ConnexionPage";
 import { HistoriquePage } from "./pages/HistoriquePage";
@@ -68,7 +69,9 @@ export function App() {
   return (
     <IonApp>
       <AuthProvider>
-        <Routes />
+        <VersionGate>
+          <Routes />
+        </VersionGate>
       </AuthProvider>
     </IonApp>
   );

@@ -13,6 +13,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.clients.api.views import AgentEnrolerView
 from apps.comptes.api import ObtenirJetonView
+from apps.core.version_api import VersionAppView
 from apps.paiements.api import WebhookCamPayView as PaiementsWebhookCamPayView
 
 urlpatterns = [
@@ -47,4 +48,6 @@ urlpatterns = [
     path("api/v1/agent/enroler/", AgentEnrolerView.as_view(), name="agent-enroler"),
     # Webhook paiement CamPay (Étape 7).
     path("api/v1/paiements/webhook/campay/", PaiementsWebhookCamPayView.as_view(), name="webhook-campay"),
+    # Version-gating des apps mobiles (Étape 9) : public, interrogé au démarrage.
+    path("api/v1/app/version/", VersionAppView.as_view(), name="app-version"),
 ]

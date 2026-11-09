@@ -246,6 +246,29 @@ CAMPAY_WEBHOOK_KEY = env("CAMPAY_WEBHOOK_KEY", default="")
 # Expéditeur des e-mails (relances, confirmations). django-anymail route en prod.
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="EcoCity <no-reply@ecocity.cm>")
 
+# --- Version-gating des apps mobiles (§9) -----------------------------------
+# Le serveur est l'autorité : relever `version_minimale` coupe une version boguée sans
+# republier l'app. `version_recommandee` déclenche un bandeau souple. URLs des stores par
+# plateforme. Tout est surchargé par variables d'env en prod.
+APPS_MOBILES = {
+    "ecocity-personnel": {
+        "version_minimale": env("APP_PERSONNEL_VERSION_MIN", default="1.0.0"),
+        "version_recommandee": env("APP_PERSONNEL_VERSION_RECO", default="1.0.0"),
+        "stores": {
+            "android": env("APP_PERSONNEL_URL_ANDROID", default=""),
+            "ios": env("APP_PERSONNEL_URL_IOS", default=""),
+        },
+    },
+    "ecocity-client": {
+        "version_minimale": env("APP_CLIENT_VERSION_MIN", default="1.0.0"),
+        "version_recommandee": env("APP_CLIENT_VERSION_RECO", default="1.0.0"),
+        "stores": {
+            "android": env("APP_CLIENT_URL_ANDROID", default=""),
+            "ios": env("APP_CLIENT_URL_IOS", default=""),
+        },
+    },
+}
+
 # --- CORS (apps Capacitor) --------------------------------------------------
 # Origines autorisées à appeler l'API depuis un navigateur / une WebView Capacitor.
 # En natif, Capacitor sert l'app depuis http(s)://localhost ou capacitor://localhost.

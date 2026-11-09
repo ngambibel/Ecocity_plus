@@ -2,6 +2,7 @@ import { IonApp, IonRouterOutlet, IonSpinner } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
 import { Redirect, Route } from "react-router-dom";
 
+import { VersionGate } from "./components/VersionGate";
 import { ConnexionPage } from "./pages/ConnexionPage";
 import { EnrolementPage } from "./pages/EnrolementPage";
 import { MaTourneePage } from "./pages/MaTourneePage";
@@ -46,9 +47,11 @@ export function App() {
   return (
     <IonApp>
       <AuthProvider>
-        <SyncProvider>
-          <Routes />
-        </SyncProvider>
+        <VersionGate>
+          <SyncProvider>
+            <Routes />
+          </SyncProvider>
+        </VersionGate>
       </AuthProvider>
     </IonApp>
   );
