@@ -13,7 +13,7 @@ Dernière mise à jour : **2026-11-24**
 
 ## 1. Règles impératives
 
-1. **Ne jamais déployer `main` tant que les patchs du §7 n'y sont pas** : cela réintroduirait des failles graves.
+1. **Ne jamais déployer un code qui ne contient pas les correctifs du §4.2** : cela réintroduirait des failles graves.
 2. **Ne pas désactiver la connexion SSH par mot de passe.** Choix explicite du propriétaire. On protège autrement (fail2ban, pare-feu).
 3. **Ne pas suivre `infra/DEPLOIEMENT.md` ni `infra/docker-compose.prod.yml`** sur ce VPS : la production utilise `/opt/ecocity/deploy`.
 4. **Sauvegarder avant toute migration** ; ne déployer que si tous les tests passent.
@@ -32,7 +32,7 @@ Dernière mise à jour : **2026-11-24**
 | https://ecocity.city | ✅ En ligne, **pas ouvert au public** |
 | Base de données | Vide : 0 compte, **aucun administrateur** |
 | Tests | ✅ 287 réussis (backend) ; compilation de l'app Client vérifiée |
-| Code déployé | Branche **locale** `correctifs-securite`, pas encore sur GitHub |
+| Code déployé | `main` **locale au VPS** ; à pousser sur GitHub par le propriétaire (§7) |
 | Mobile Money (CamPay) | ⛔ Non configuré : refus propre, rien n'est encaissé |
 | Code WhatsApp | ⛔ Codé et déployé, identifiants Meta manquants, aucun envoi réel |
 | E-mail / push (FCM) / Sentry | ⛔ Non configurés |
@@ -57,7 +57,7 @@ Celery : worker-critique, worker-lourd, beat
 
 | Emplacement | Contenu |
 |---|---|
-| `/opt/ecocity/app` | Clone du dépôt (clé de déploiement **lecture seule**, alias SSH `github-ecocity`) |
+| `/opt/ecocity/app` | Clone du dépôt. **Sans accès à GitHub** (clé retirée par le propriétaire) : échanges par bundle (§7) |
 | `/opt/ecocity/deploy` | Docker Compose, Dockerfile, surcouche, scripts. Copie de référence **sans secret** dans `infra/vps` ; secrets non sauvegardés (§8) |
 | `deploy/overlay/vps.py` | Réglages Django de production (complète `config.settings.prod`) |
 | `deploy/overlay/verrou.py` | Anti-force brute : 8 échecs par téléphone+IP, 50 par téléphone, sur 15 min |
@@ -128,9 +128,9 @@ docker build -t ecocity-test --build-context src=../app/backend .
 MM="--check --dry-run" bin/test.sh     # attendu : « N passed », « All checks passed! », « No changes detected »
 ```
 
-**Déployer** — **seulement après l'étape du §7**
+**Déployer** — le bundle `/root/ecocity.bundle` vient de l'ordinateur du développeur (§7)
 ```bash
-cd /opt/ecocity/app && git status && git checkout main && git pull --ff-only
+cd /opt/ecocity/app && git status && git checkout main && git fetch /root/ecocity.bundle main && git merge --ff-only FETCH_HEAD
 cd /opt/ecocity/deploy          # puis lancer les tests ci-dessus
 systemctl start ecocity-backup && journalctl -u ecocity-backup -n 5
 docker tag ecocity-app:latest ecocity-app:precedente
@@ -161,21 +161,31 @@ docker compose exec -T postgres psql -U postgres -c 'drop database restore_test'
 - **CORS** : les apps Capacitor appellent l'API depuis `https://localhost` ; l'origine doit rester dans `CORS_ALLOWED_ORIGINS`.
 - **Commandes `seed_*`** : données de démonstration. Ne pas les lancer en production.
 
-## 7. ⚠️ Synchroniser GitHub (bloquant)
+## 7. Échanges avec GitHub (sans clé sur le VPS)
 
-Clé du VPS en lecture seule : un développeur ayant le droit d'écriture doit appliquer les patchs, **dans l'ordre**, depuis son ordinateur :
+Choix du propriétaire : dépôt **privé**, **aucune clé de déploiement** sur le VPS.
+Commandes à lancer sur l'ordinateur du développeur, dans son dépôt.
+
+**VPS → GitHub**
+```bash
+scp root@161.97.182.101:/root/ecocity-vps.bundle .
+git checkout main && git pull
+git fetch ./ecocity-vps.bundle main && git merge --ff-only FETCH_HEAD
+git push origin main
+```
+Si `--ff-only` refuse, ne pas forcer : `main` a divergé, il faut fusionner et relancer les tests.
+
+**GitHub → VPS** (avant un déploiement)
 ```bash
 git checkout main && git pull
-scp root@161.97.182.101:/root/ecocity-correctifs.patch root@161.97.182.101:/root/ecocity-whatsapp.patch root@161.97.182.101:/root/ecocity-cahier.patch .
-git am ecocity-correctifs.patch ecocity-whatsapp.patch ecocity-cahier.patch
-git push
+git bundle create ecocity.bundle main && scp ecocity.bundle root@161.97.182.101:/root/
 ```
-Si un patch est déjà sur `main`, ne pas le rejouer.
+Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne pas les appliquer.
 
 ## 8. Reste à faire
 
 ### 🔴 Avant l'ouverture au public
-- [ ] Appliquer les patchs sur GitHub (§7) — *propriétaire / développeur*
+- [ ] Pousser le bundle du VPS sur GitHub (§7) — *propriétaire / développeur*
 - [ ] Créer l'administrateur (`docker compose exec web python manage.py createsuperuser`), puis **se connecter aussitôt** pour activer la 2FA — *propriétaire*
 - [ ] Redémarrer le VPS et vérifier que tout remonte — *propriétaire / développeur*
 - [ ] **Sauvegardes chiffrées hors du VPS** : choisir la destination — *propriétaire*
@@ -214,6 +224,7 @@ Si un patch est déjà sur `main`, ne pas le rejouer.
 | 2026-11-23 | Corriger les six points de l'audit |
 | 2026-11-24 | Vérification du téléphone par WhatsApp |
 | 2026-11-24 | Ce cahier est la mémoire obligatoire du projet |
+| 2026-11-24 | Dépôt GitHub privé, sans clé de déploiement sur le VPS |
 
 ## 10. Journal des interventions
 
@@ -226,3 +237,4 @@ Si un patch est déjà sur `main`, ne pas le rejouer.
 | 2026-11-24 | Claude Code | Vérification WhatsApp | 287 tests, patchs rejoués sur `main` ; aucun envoi réel |
 | 2026-11-24 | Claude Code | Création de ce cahier | Document seulement, aucun changement en production |
 | 2026-11-24 | Claude Code | Configuration serveur versionnée sans secret dans `infra/vps` | Recherche des valeurs secrètes réelles dans les fichiers et l'historique |
+| 2026-11-24 | Claude Code | Échanges GitHub par bundle ; dépôt constaté public puis rendu privé par le propriétaire | Bundle vérifié et appliqué sur une copie de `main` |
