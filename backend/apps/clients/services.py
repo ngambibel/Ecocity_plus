@@ -10,7 +10,7 @@ from django.db import transaction
 from apps.clients.models import Absence, Client, Domicile, QrCode, StatutCycleVie, StatutQr, Volume
 from apps.core.dates import aujourdhui, maintenant
 from apps.core.exceptions import ErreurConflit, ErreurIntrouvable, ErreurValidation
-from apps.zones.services import zone_pour_point
+from apps.zones.services import ville_par_defaut, zone_pour_point
 
 #: Précision GPS exigée à l'enrôlement (scénario §3) : sinon nouvelle tentative.
 PRECISION_MAX_M = 15.0
@@ -40,6 +40,17 @@ def desactiver_qr(qr: QrCode) -> QrCode:
     return qr
 
 
+def assurer_qr(domicile: Domicile) -> QrCode:
+    """Garantit que le domicile a un QR attribué actif (idempotent).
+
+    Renvoie le QR attribué existant, sinon en attribue un. C'est par ce QR que le **client**
+    réabonne son domicile (scan) et que le **collecteur** confirme la collecte : tout domicile
+    doit donc en avoir un. Appelé à l'enrôlement, à l'auto-inscription et à la souscription.
+    """
+    qr = domicile.qr_codes.filter(statut=StatutQr.ATTRIBUE).order_by("-attribue_le").first()
+    return qr or attribuer_qr(domicile)
+
+
 @transaction.atomic
 def enroler_domicile(
     *,
@@ -52,11 +63,13 @@ def enroler_domicile(
     nb_personnes: int = 1,
     volume: str = Volume.MOYEN,
     client: Client | None = None,
+    agent=None,
 ) -> Domicile:
     """Enrôle un domicile sur place (agent commercial). Statut initial : Prospect.
 
     - Refuse si la précision GPS dépasse 15 m (nouvelle tentative exigée).
-    - Détermine la zone par point-dans-polygone (None si hors zone : à traiter plus tard).
+    - La **ville** du client est celle de l'`agent` enrôleur (Étape 10) ; à défaut, la ville
+      par défaut. La zone est résolue **dans cette ville** (point-dans-polygone, None si hors zone).
     - Réutilise `client` si fourni, sinon en crée un.
     """
     if precision_gps is None or precision_gps > PRECISION_MAX_M:
@@ -66,12 +79,13 @@ def enroler_domicile(
     if volume not in Volume.values:
         raise ErreurValidation(f"Volume inconnu : {volume!r}")
 
+    ville = getattr(agent, "ville", None) or ville_par_defaut()
     if client is None:
-        client = Client(nom=nom, telephone=telephone, email=email)
+        client = Client(nom=nom, telephone=telephone, email=email, ville=ville)
         client.full_clean()
         client.save()
 
-    zone = zone_pour_point(position)
+    zone = zone_pour_point(position, ville=client.ville)
     domicile = Domicile(
         client=client, position=position, precision_gps=precision_gps, zone=zone,
         repere=repere, nb_personnes=nb_personnes, volume=volume,
@@ -79,6 +93,8 @@ def enroler_domicile(
     )
     domicile.full_clean(exclude=["zone"] if zone is None else None)
     domicile.save()
+    # Chaque domicile reçoit son QR dès l'enrôlement (collecte + réabonnement par scan).
+    assurer_qr(domicile)
     return domicile
 
 
@@ -101,7 +117,7 @@ def demenager(
         client=domicile.client,
         position=nouvelle_position,
         precision_gps=precision_gps,
-        zone=zone_pour_point(nouvelle_position),
+        zone=zone_pour_point(nouvelle_position, ville=domicile.client.ville),
         repere=repere or domicile.repere,
         nb_personnes=domicile.nb_personnes,
         volume=domicile.volume,
@@ -164,9 +180,14 @@ def inscrire_prospect(
     if volume not in Volume.values:
         raise ErreurValidation(f"Volume inconnu : {volume!r}")
 
+    # Auto-inscription sans agent : ville déduite de la zone contenant le point (toutes villes
+    # confondues) ; hors zone → ville par défaut. L'agent corrigera à la confirmation sur place.
+    zone = zone_pour_point(position)
+    ville = zone.ville if zone is not None else ville_par_defaut()
+
     client = Client.objects.filter(telephone=telephone).first()
     if client is None:
-        client = Client(nom=nom, telephone=telephone, email=email)
+        client = Client(nom=nom, telephone=telephone, email=email, ville=ville)
         client.full_clean()
         client.save()
 
@@ -174,14 +195,74 @@ def inscrire_prospect(
         client=client,
         position=position,
         precision_gps=None,  # approximative : à confirmer par l'agent sur place
-        zone=zone_pour_point(position),
+        zone=zone,
         repere=repere,
         nb_personnes=nb_personnes,
         volume=volume,
         statut=StatutCycleVie.PROSPECT,
     )
     domicile.save()
+    # QR attribué dès l'auto-inscription : le client pourra (ré)abonner par scan ; l'agent
+    # collera le sticker correspondant lors de sa visite de confirmation.
+    assurer_qr(domicile)
     return domicile
+
+
+@transaction.atomic
+def inscrire_compte_client(
+    *,
+    nom: str,
+    telephone: str,
+    mot_de_passe: str,
+    position: Point,
+    email: str = "",
+    repere: str = "",
+    nb_personnes: int = 1,
+    volume: str = Volume.MOYEN,
+):
+    """Auto-inscription d'un client **depuis l'app mobile** : compte + domicile prospect.
+
+    Crée le compte de connexion (`Utilisateur` rôle *client*) ET un domicile en statut
+    **Prospect** (via `inscrire_prospect`), puis **notifie les administrateurs** (cloche
+    back-office + push/e-mail). Un agent confirmera la position (< 15 m) et posera le QR.
+
+    Renvoie `(utilisateur, domicile)`. Lève `ErreurValidation` si un compte existe déjà
+    pour ce téléphone ou si le mot de passe est trop faible.
+    """
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError as ErreurDjango
+
+    from apps.comptes.models import Role, Utilisateur
+    from apps.notifications.models import Evenement
+    from apps.notifications.services import notifier_administrateurs
+
+    if Utilisateur.objects.filter(telephone=telephone).exists():
+        raise ErreurValidation("Un compte existe déjà pour ce numéro.")
+    # Garde-fou minimal, indépendant des validators de settings (désactivés en dev).
+    if len(mot_de_passe) < 6:
+        raise ErreurValidation("Le mot de passe doit faire au moins 6 caractères.")
+    try:
+        validate_password(mot_de_passe)
+    except ErreurDjango as exc:
+        raise ErreurValidation(" ".join(exc.messages)) from exc
+
+    utilisateur = Utilisateur.objects.create_user(
+        telephone=telephone, password=mot_de_passe, role=Role.CLIENT, nom=nom, email=email
+    )
+    domicile = inscrire_prospect(
+        nom=nom, telephone=telephone, position=position, email=email,
+        repere=repere, nb_personnes=nb_personnes, volume=volume,
+    )
+
+    zone = domicile.zone.nom if domicile.zone else "hors zone"
+    notifier_administrateurs(
+        Evenement.PROSPECT_INSCRIT,
+        {"nom": nom, "telephone": telephone, "zone": zone, "repere": repere or "—"},
+        titre=f"Nouveau prospect : {nom}",
+        corps=f"{nom} ({telephone}) s'est inscrit — zone {zone}. À confirmer sur place.",
+        lien=f"/clients/{domicile.client_id}/",
+    )
+    return utilisateur, domicile
 
 
 def signaler_absence(*, domicile: Domicile, debut, fin, motif: str = "", par=None) -> Absence:

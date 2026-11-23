@@ -20,14 +20,16 @@ import {
   IonToolbar,
   type RefresherCustomEvent,
 } from "@ionic/react";
-import { chevronForward, cloudOfflineOutline, logOutOutline } from "ionicons/icons";
-import { useCallback, useEffect, useState } from "react";
+import { chevronForward, cloudOfflineOutline, logOutOutline, navigateOutline } from "ionicons/icons";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ArretModal } from "../components/ArretModal";
+import { type ArretCarto, CarteTournee } from "../components/CarteTournee";
 import { ClotureModal } from "../components/ClotureModal";
 import { PriseServiceModal } from "../components/PriseServiceModal";
 import { SyncBanner } from "../components/SyncBanner";
 import { chargerTournee, type SourceTournee } from "../data/tournee";
+import { type PositionAppareil, suivrePosition } from "../native/geo";
 import { useAuth } from "../state/AuthContext";
 import { useSync } from "../state/SyncContext";
 
@@ -96,6 +98,26 @@ function ArretLigne({
   );
 }
 
+/** Pastille colorée + libellé pour la légende de la carte. */
+function LegendePoint({ couleur, libelle }: { couleur: string; libelle: string }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <span
+        style={{
+          width: 12,
+          height: 12,
+          borderRadius: "50%",
+          background: couleur,
+          border: "2px solid #fff",
+          boxShadow: "0 0 0 1px rgba(0,0,0,0.15)",
+          flex: "0 0 auto",
+        }}
+      />
+      {libelle}
+    </span>
+  );
+}
+
 export function MaTourneePage() {
   const { claims, client, seDeconnecter } = useAuth();
   const { operations } = useSync();
@@ -107,6 +129,16 @@ export function MaTourneePage() {
   const [arretActif, setArretActif] = useState<Arret | null>(null);
   const [priseTournee, setPriseTournee] = useState<Tournee | null>(null);
   const [clotureTournee, setClotureTournee] = useState<Tournee | null>(null);
+
+  const [position, setPosition] = useState<PositionAppareil | null>(null);
+  const [messageCarte, setMessageCarte] = useState<string | null>(null);
+
+  // Suivi GPS continu du collecteur tant que l'écran est affiché.
+  // On garde le dernier point connu même si un relevé échoue (erreur transitoire).
+  useEffect(() => {
+    const arreter = suivrePosition((p) => setPosition(p));
+    return arreter;
+  }, []);
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -139,6 +171,37 @@ export function MaTourneePage() {
 
   const totalArrets = tournees.reduce((n, t) => n + t.arrets.length, 0);
 
+  // Arrêts de toutes les tournées, enrichis du statut local, pour la carte.
+  const arretsCarto = useMemo<ArretCarto[]>(
+    () =>
+      tournees.flatMap((t) =>
+        t.arrets.map((a) => {
+          const op = operations.find((o) => o.collecte_id === a.collecte_id);
+          const sl = op ? (op.statut === "echec" ? "echec" : "en_file") : null;
+          return { arret: a, statutLocal: sl };
+        }),
+      ),
+    [tournees, operations],
+  );
+
+  // Tournée d'appartenance de chaque arrêt (pour exiger la prise de service).
+  const tourneeParArret = useMemo(() => {
+    const m = new Map<string, Tournee>();
+    tournees.forEach((t) => t.arrets.forEach((a) => m.set(a.collecte_id, t)));
+    return m;
+  }, [tournees]);
+
+  // Tap sur un marqueur : ouvre l'action seulement si le service est pris.
+  function selectionnerArret(a: Arret) {
+    const t = tourneeParArret.get(a.collecte_id);
+    if (t && t.statut === "planifiee") {
+      setMessageCarte(`Prends d'abord le service (Zone ${t.zone}) pour collecter.`);
+      return;
+    }
+    setMessageCarte(null);
+    setArretActif(a);
+  }
+
   return (
     <IonPage>
       <IonHeader>
@@ -160,7 +223,8 @@ export function MaTourneePage() {
         <div className="ion-padding">
           <IonText>
             <p style={{ margin: "0 0 8px", opacity: 0.7 }}>
-              Bonjour {claims?.nom || "collecteur"} · {aujourdhuiIso()}
+              Bonjour {claims?.nom || "collecteur"}
+              {claims?.ville_nom ? ` · ${claims.ville_nom}` : ""} · {aujourdhuiIso()}
             </p>
           </IonText>
           <SyncBanner />
@@ -174,6 +238,45 @@ export function MaTourneePage() {
             </IonNote>
           )}
         </div>
+
+        {!chargement && !erreur && totalArrets > 0 && (
+          <div className="ion-padding" style={{ paddingTop: 0 }}>
+            <CarteTournee
+              arrets={arretsCarto}
+              position={position}
+              onSelectArret={selectionnerArret}
+            />
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 12,
+                marginTop: 8,
+                fontSize: 13,
+                opacity: 0.85,
+              }}
+            >
+              <LegendePoint couleur="#eb445a" libelle="À collecter" />
+              <LegendePoint couleur="#2dd36f" libelle="Collecté" />
+              <LegendePoint couleur="#ff9f0a" libelle="En file" />
+              <LegendePoint couleur="#3880ff" libelle="Ma position" />
+            </div>
+            {!position && (
+              <IonNote
+                color="medium"
+                style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}
+              >
+                <IonIcon icon={navigateOutline} />
+                Position GPS en attente — active la localisation.
+              </IonNote>
+            )}
+            {messageCarte && (
+              <IonNote color="warning" style={{ display: "block", marginTop: 6 }}>
+                {messageCarte}
+              </IonNote>
+            )}
+          </div>
+        )}
 
         {chargement ? (
           <div style={{ textAlign: "center", marginTop: 40 }}>

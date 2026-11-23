@@ -34,8 +34,10 @@ def test_liste_paiements_affiche(client, domicile):
 
 
 def test_encaisser_cree_paiement_et_redirige_vers_recu(client, domicile):
+    from apps.zones.services import ville_par_defaut
+
     superviseur = Utilisateur.objects.create_user(
-        telephone="+237600000001", role=Role.SUPERVISEUR, nom="Sup"
+        telephone="+237600000001", role=Role.SUPERVISEUR, nom="Sup", ville=ville_par_defaut()
     )
     client.force_login(superviseur)
     r = client.post(

@@ -7,6 +7,9 @@ export interface ClaimsJeton {
   role?: string;
   nom?: string;
   peut_voir_montants?: boolean;
+  /** Ville de rattachement (null = accès global : administrateur/super-user). */
+  ville_id?: string | null;
+  ville_nom?: string | null;
   exp?: number;
   user_id?: string;
 }

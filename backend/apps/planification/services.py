@@ -139,6 +139,11 @@ def souscrire(*, domicile, duree_mois: int = 1, date_paiement: dt.date | None = 
         domicile.actif_depuis = abonnement.periode.lower
     domicile.save(update_fields=["statut", "actif_depuis", "modifie_le"])
 
+    # Tout domicile abonné doit avoir son QR (réabonnement par scan, confirmation de collecte).
+    from apps.clients.services import assurer_qr
+
+    assurer_qr(domicile)
+
     collectes = generer_programme(abonnement)
     _recompenser_parrain(abonnement)
     return abonnement, collectes

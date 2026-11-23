@@ -27,6 +27,7 @@ class Evenement(models.TextChoices):
     ABONNEMENT_SUSPENDU = "abonnement_suspendu", "Abonnement suspendu"
     PASSAGE_EFFECTUE = "passage_effectue", "Passage effectué"
     TOURNEE_MODIFIEE = "tournee_modifiee", "Tournée modifiée"
+    PROSPECT_INSCRIT = "prospect_inscrit", "Nouveau prospect inscrit"
 
 
 class Statut(models.TextChoices):
@@ -79,3 +80,28 @@ class Message(ModeleBase):
 
     def __str__(self) -> str:
         return f"{self.get_canal_display()} → {self.destinataire} [{self.get_statut_display()}]"
+
+
+class NotificationInterne(ModeleBase):
+    """Notification **in-app du back-office** (la « cloche » que voient les administrateurs).
+
+    Indépendante des canaux push/e-mail (qui dépendent d'un appareil/adresse) : elle est
+    toujours visible dès que l'admin ouvre le back-office. Un enregistrement par destinataire.
+    """
+
+    destinataire = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications_internes"
+    )
+    evenement = models.CharField(max_length=40, choices=Evenement.choices)
+    titre = models.CharField(max_length=200)
+    corps = models.TextField(blank=True)
+    lien = models.CharField("lien back-office", max_length=300, blank=True)
+    lue = models.BooleanField(default=False, db_index=True)
+
+    class Meta:
+        verbose_name = "notification interne"
+        verbose_name_plural = "notifications internes"
+        ordering = ["-cree_le"]
+
+    def __str__(self) -> str:
+        return f"{self.titre} → {self.destinataire} [{'lue' if self.lue else 'non lue'}]"

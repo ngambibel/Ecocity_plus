@@ -20,9 +20,35 @@ from apps.core.models import ModeleBase
 from apps.core.money import MontantFCFAField
 
 
+class Ville(ModeleBase):
+    """Ville du réseau : unité d'organisation autonome (architecture multi-ville, Étape 10).
+
+    Chaque ville est une équipe autonome : ses zones, son personnel (superviseur, agent,
+    collecteur), ses clients et sa flotte lui sont propres, et sa collecte est indépendante
+    des autres villes. Créée par un super-user dans l'admin Django. Le cloisonnement des
+    données est garanti côté serveur (voir `apps.comptes.acces`).
+    """
+
+    code = models.CharField("code", max_length=20, unique=True)
+    nom = models.CharField("nom", max_length=120)
+    actif = models.BooleanField("active", default=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "ville"
+        ordering = ["code"]
+
+    def __str__(self) -> str:
+        return f"{self.code} — {self.nom}"
+
+
 class Zone(ModeleBase):
     """Secteur géographique de collecte."""
 
+    ville = models.ForeignKey(
+        Ville, on_delete=models.PROTECT, related_name="zones", verbose_name="ville",
+    )
     code = models.CharField("code", max_length=20, unique=True)
     nom = models.CharField("nom", max_length=120)
     polygone = gis.MultiPolygonField("polygone", geography=True, srid=4326)

@@ -12,7 +12,10 @@ import "@ionic/react/css/padding.css";
 import "@ionic/react/css/flex-utils.css";
 import "@ionic/react/css/text-alignment.css";
 
+import "leaflet/dist/leaflet.css";
+
 import "./theme/variables.css";
+import "./theme/ecocity.css";
 
 setupIonicReact({ mode: "md" });
 

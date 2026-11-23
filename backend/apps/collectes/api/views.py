@@ -30,6 +30,7 @@ from apps.collectes.services import (
     valider_par_qr,
     valider_passage,
 )
+from apps.comptes.acces import assert_meme_ville, restreindre
 from apps.comptes.permissions import EstCollecteur, EstSuperviseur
 from apps.core.dates import aujourdhui
 from apps.planification.models import CollectePlanifiee, StatutCollecte, Tournee
@@ -77,6 +78,7 @@ class PassageView(APIView):
             passage = valider_par_qr(d["jeton"], **commun)
         else:
             collecte = get_object_or_404(CollectePlanifiee, pk=d["collecte"])
+            assert_meme_ville(request.user, collecte, chemin="domicile.client.ville")
             passage = valider_passage(collecte, methode=d["methode"], photo=d.get("photo", ""), **commun)
         return Response(
             {"passage_id": str(passage.pk), "statut": passage.statut,
@@ -95,6 +97,7 @@ class IncidentView(APIView):
         s.is_valid(raise_exception=True)
         d = s.validated_data
         collecte = get_object_or_404(CollectePlanifiee, pk=d["collecte"])
+        assert_meme_ville(request.user, collecte, chemin="domicile.client.ville")
         passage, decision = declarer_incident(
             collecte, collecteur=request.user, identifiant=d["identifiant"],
             horodatage_appareil=d["horodatage"], position=Point(d["lng"], d["lat"]),
@@ -118,6 +121,7 @@ class PriseServiceView(APIView):
         s.is_valid(raise_exception=True)
         d = s.validated_data
         tournee = get_object_or_404(Tournee, pk=d["tournee"])
+        assert_meme_ville(request.user, tournee, chemin="zone.ville")
         prise = prendre_service(
             tournee=tournee, collecteur=request.user, km_depart=d["km_depart"],
             checklist=d.get("checklist") or {}, photo_jauge=d.get("photo_jauge", ""),
@@ -144,9 +148,11 @@ class DecisionsAbsenceListView(APIView):
     permission_classes = [EstSuperviseur]
 
     def get(self, request):
-        en_attente = (
+        en_attente = restreindre(
             DecisionAbsence.objects.filter(decide_le__isnull=True)
-            .select_related("passage__collecte__domicile__client")
+            .select_related("passage__collecte__domicile__client"),
+            request.user,
+            chemin="passage__collecte__domicile__client__ville",
         )
         data = [
             {
@@ -170,6 +176,9 @@ class DeciderAbsenceView(APIView):
         s = DeciderIn(data=request.data)
         s.is_valid(raise_exception=True)
         decision = get_object_or_404(DecisionAbsence, pk=pk)
+        assert_meme_ville(
+            request.user, decision, chemin="passage.collecte.domicile.client.ville"
+        )
         decider_absence(decision, choix=s.validated_data["choix"], par=request.user,
                         commentaire=s.validated_data.get("commentaire", ""))
         return Response({"decision_id": str(decision.pk), "choix": decision.decision})

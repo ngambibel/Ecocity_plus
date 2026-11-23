@@ -13,8 +13,12 @@ import "@ionic/react/css/padding.css";
 import "@ionic/react/css/flex-utils.css";
 import "@ionic/react/css/text-alignment.css";
 
+/* Carte Leaflet (tuiles OpenStreetMap). */
+import "leaflet/dist/leaflet.css";
+
 /* Thème EcoCity. */
 import "./theme/variables.css";
+import "./theme/ecocity.css";
 
 setupIonicReact({ mode: "md" });
 

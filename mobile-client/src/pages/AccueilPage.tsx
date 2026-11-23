@@ -26,7 +26,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { type CibleAbsence, AbsenceModal } from "../components/AbsenceModal";
 import { ProgrammeModal } from "../components/ProgrammeModal";
+import { QrModal } from "../components/QrModal";
 import { type CibleRenouvellement, RenouvelerModal } from "../components/RenouvelerModal";
+import { chargerDomiciles } from "../data/domiciles";
 import { ScanIndisponible, scannerQr } from "../native/qr";
 import { useAuth } from "../state/AuthContext";
 
@@ -38,11 +40,15 @@ export function AccueilPage() {
   const [programme, setProgramme] = useState<{ id: string; repere: string } | null>(null);
   const [cible, setCible] = useState<CibleRenouvellement | null>(null);
   const [absence, setAbsence] = useState<CibleAbsence | null>(null);
+  const [qrDomicile, setQrDomicile] = useState<DomicileResume | null>(null);
+  const [horsLigne, setHorsLigne] = useState(false);
 
   const charger = useCallback(async () => {
     setErreur(null);
     try {
-      setDomiciles(await client.mesDomiciles());
+      const r = await chargerDomiciles(client);
+      setDomiciles(r.domiciles);
+      setHorsLigne(r.horsLigne);
     } catch (err) {
       setErreur(err instanceof ApiError ? err.message : "Chargement impossible.");
     } finally {
@@ -92,7 +98,15 @@ export function AccueilPage() {
         </IonRefresher>
 
         <div className="ion-padding">
-          <IonText><p style={{ margin: 0, opacity: 0.7 }}>Bonjour {claims?.nom || "client"}</p></IonText>
+          <IonText>
+            <p style={{ margin: 0, opacity: 0.55, fontSize: 13 }}>Bonjour,</p>
+            <h2 style={{ margin: "2px 0 0", fontWeight: 800 }}>{claims?.nom || "client"}</h2>
+          </IonText>
+          {horsLigne && (
+            <IonNote color="warning" style={{ display: "block", marginTop: 8 }}>
+              Hors ligne — ton QR reste accessible.
+            </IonNote>
+          )}
           {erreur && <IonNote color="danger" style={{ display: "block", marginTop: 8 }}>{erreur}</IonNote>}
         </div>
 
@@ -133,6 +147,13 @@ export function AccueilPage() {
                     Absence
                   </IonButton>
                 </div>
+                <IonButton
+                  size="small" fill="outline" expand="block" style={{ marginTop: 8 }}
+                  onClick={() => setQrDomicile(d)}
+                >
+                  <IonIcon slot="start" icon={qrCodeOutline} />
+                  Mon QR
+                </IonButton>
               </IonCardContent>
             </IonCard>
           ))
@@ -154,6 +175,7 @@ export function AccueilPage() {
           cible={absence}
           onFermer={() => setAbsence(null)}
         />
+        <QrModal domicile={qrDomicile} onFermer={() => setQrDomicile(null)} />
       </IonContent>
     </IonPage>
   );

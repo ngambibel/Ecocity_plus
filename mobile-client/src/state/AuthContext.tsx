@@ -17,6 +17,7 @@ import {
 import { API_BASE_URL } from "../config";
 import { ecrire, effacer, lire } from "../data/storage";
 import { lireClaims, type ClaimsJeton } from "../data/jwt";
+import { initialiserPush } from "../native/push";
 
 const CLE_JETONS = "ecocity.client.jetons";
 
@@ -67,6 +68,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       annule = true;
     };
   }, [client]);
+
+  // Une fois connecté : enregistre l'appareil pour le push (natif seulement).
+  useEffect(() => {
+    if (claims) void initialiserPush(client);
+  }, [claims, client]);
 
   const valeur = useMemo<AuthValeur>(
     () => ({

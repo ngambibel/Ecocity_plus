@@ -7,10 +7,14 @@ from django.shortcuts import render
 
 from apps.abonnements.selectors import suivi_relance
 from apps.clients.models import Domicile, StatutCycleVie
+from apps.comptes.acces import restreindre, ville_de
+from apps.core.backoffice import acteur_courant
 
 
 def relances_liste(request):
-    suivi = suivi_relance()
+    acteur = acteur_courant(request)
+    ville = ville_de(acteur)
+    suivi = suivi_relance(ville=ville)
     a_relancer = suivi["a_relancer"]
     a_reconquerir = suivi["a_reconquerir"]
 
@@ -18,9 +22,10 @@ def relances_liste(request):
     def _bucket(bas, haut):
         return sum(1 for x in a_relancer if bas <= x["jours"] <= haut)
 
+    domiciles_ville = restreindre(Domicile.objects, acteur, chemin="client__ville")
     statuts = {
         row["statut"]: row["n"]
-        for row in Domicile.objects.values("statut").annotate(n=Count("id"))
+        for row in domiciles_ville.values("statut").annotate(n=Count("id"))
     }
     funnel = [
         {"cle": "J-5", "n": _bucket(3, 5), "sous": "1er rappel", "cls": "amb"},
@@ -35,8 +40,8 @@ def relances_liste(request):
     prospects = statuts.get(StatutCycleVie.PROSPECT, 0)
 
     # Taux de renouvellement (domiciles avec ≥ 2 abonnements).
-    doms_abonnes = Domicile.objects.filter(abonnements__isnull=False).distinct().count()
-    doms_renouv = Domicile.objects.annotate(na=Count("abonnements")).filter(na__gte=2).count()
+    doms_abonnes = domiciles_ville.filter(abonnements__isnull=False).distinct().count()
+    doms_renouv = domiciles_ville.annotate(na=Count("abonnements")).filter(na__gte=2).count()
 
     return render(request, "abonnements/relances.html", {
         "funnel": funnel,

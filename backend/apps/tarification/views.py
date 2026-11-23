@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
+from apps.comptes.acces import assert_meme_ville, restreindre
 from apps.core.backoffice import acteur_courant, adresse_ip
 from apps.core.exceptions import ErreurMetier
 from apps.tarification.models import FicheTarifaire, StatutFiche
@@ -37,7 +38,9 @@ def _fiche_qs():
 
 
 def tarification_liste(request):
-    fiches = _fiche_qs().order_by("-cree_le")
+    fiches = restreindre(
+        _fiche_qs(), acteur_courant(request), chemin="domicile__client__ville"
+    ).order_by("-cree_le")
     ctx = {
         "lignes": [_ligne(f) for f in fiches],
         "total": fiches.count(),
@@ -58,6 +61,7 @@ def _rendre_ligne(request, fiche: FicheTarifaire):
 @require_POST
 def tarification_valider(request, pk):
     fiche = get_object_or_404(_fiche_qs(), pk=pk)
+    assert_meme_ville(acteur_courant(request), fiche, chemin="domicile.client.ville")
     try:
         valider_fiche(fiche, par=acteur_courant(request), adresse_ip=adresse_ip(request))
     except ErreurMetier as exc:
@@ -68,6 +72,7 @@ def tarification_valider(request, pk):
 @require_POST
 def tarification_refuser(request, pk):
     fiche = get_object_or_404(_fiche_qs(), pk=pk)
+    assert_meme_ville(acteur_courant(request), fiche, chemin="domicile.client.ville")
     motif = (
         request.headers.get("HX-Prompt") or request.POST.get("motif") or ""
     ).strip() or "refusé par l'administrateur"

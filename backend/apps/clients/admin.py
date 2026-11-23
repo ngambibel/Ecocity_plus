@@ -6,8 +6,10 @@ from apps.clients.models import Absence, Client, Domicile, QrCode
 
 @admin.register(Client)
 class ClientAdmin(admin.ModelAdmin):
-    list_display = ["nom", "telephone", "email"]
+    list_display = ["nom", "telephone", "ville", "email"]
+    list_filter = ["ville"]
     search_fields = ["nom", "telephone"]
+    list_select_related = ["ville"]
 
 
 @admin.register(Domicile)

@@ -54,6 +54,9 @@ _PRIORITE_STATUT = (
 class Client(ModeleBase):
     """Personne abonnée. Peut avoir plusieurs domiciles."""
 
+    ville = models.ForeignKey(
+        "zones.Ville", on_delete=models.PROTECT, related_name="clients", verbose_name="ville",
+    )
     nom = models.CharField("nom", max_length=120)
     telephone = models.CharField("téléphone Mobile Money", max_length=16, validators=[valider_e164])
     email = models.EmailField("e-mail", blank=True)

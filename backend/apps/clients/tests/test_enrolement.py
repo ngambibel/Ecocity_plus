@@ -76,6 +76,28 @@ def test_qr_attribution_et_desactivation(zone_akwa):
     assert qr.statut == StatutQr.DESACTIVE
 
 
+def test_enroler_attribue_un_qr_automatiquement(zone_akwa):
+    """Chaque domicile reçoit son QR dès l'enrôlement (pour la collecte et le réabonnement)."""
+    dom = enroler_domicile(
+        nom="Awa", telephone="+237655000111", position=Point(9.705, 4.055), precision_gps=5.0
+    )
+    qrs = dom.qr_codes.filter(statut=StatutQr.ATTRIBUE)
+    assert qrs.count() == 1
+    assert len(qrs.first().jeton) == 32  # 128 bits
+
+
+def test_assurer_qr_est_idempotent(zone_akwa):
+    from apps.clients.services import assurer_qr
+
+    dom = enroler_domicile(
+        nom="Awa", telephone="+237655000111", position=Point(9.705, 4.055), precision_gps=5.0
+    )
+    qr1 = assurer_qr(dom)  # déjà posé à l'enrôlement
+    qr2 = assurer_qr(dom)
+    assert qr1.pk == qr2.pk
+    assert dom.qr_codes.filter(statut=StatutQr.ATTRIBUE).count() == 1
+
+
 def test_qr_deja_attribue_refuse(zone_akwa):
     dom = enroler_domicile(
         nom="Awa", telephone="+237655000111", position=Point(9.705, 4.055), precision_gps=5.0

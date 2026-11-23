@@ -54,6 +54,20 @@ def test_souscrire_genere_le_programme(domicile):
         assert c.tournee_id is not None
 
 
+def test_souscrire_garantit_un_qr_pour_le_reabonnement(domicile):
+    """Après souscription, le domicile a toujours un QR attribué (réabonnement par scan)."""
+    from apps.clients.models import StatutQr
+    from apps.clients.services import desactiver_qr
+
+    # On désactive le QR posé à l'enrôlement : la souscription doit en réattribuer un.
+    for qr in domicile.qr_codes.filter(statut=StatutQr.ATTRIBUE):
+        desactiver_qr(qr)
+    assert not domicile.qr_codes.filter(statut=StatutQr.ATTRIBUE).exists()
+
+    souscrire(domicile=domicile, duree_mois=1, date_paiement=PAIEMENT)
+    assert domicile.qr_codes.filter(statut=StatutQr.ATTRIBUE).count() == 1
+
+
 def test_ferie_reporter_deplace_la_collecte(domicile):
     abo, _ = souscrire(domicile=domicile, duree_mois=1, date_paiement=PAIEMENT)
     ferie = JourFerie.objects.create(

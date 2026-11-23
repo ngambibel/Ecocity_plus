@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from django.shortcuts import render
 
+from apps.comptes.acces import restreindre
+from apps.core.backoffice import acteur_courant
 from apps.core.dates import aujourdhui
 from apps.flotte.models import Maintenance, Panne, PleinCarburant, StatutTricycle, Tricycle
 from apps.rapports.models import FaitTricycleMois
@@ -39,10 +41,18 @@ def _plans_progres(tricycle):
 
 
 def flotte_liste(request):
+    acteur = acteur_courant(request)
     auj = aujourdhui()
     annee, mois = (auj.year - 1, 12) if auj.month == 1 else (auj.year, auj.month - 1)
-    faits = {f.tricycle_id: f for f in FaitTricycleMois.objects.filter(annee=annee, mois=mois)}
-    tricycles = list(Tricycle.objects.select_related("zone").order_by("code"))
+    faits = {
+        f.tricycle_id: f
+        for f in restreindre(
+            FaitTricycleMois.objects.filter(annee=annee, mois=mois), acteur, chemin="tricycle__ville"
+        )
+    }
+    tricycles = list(
+        restreindre(Tricycle.objects.select_related("zone").order_by("code"), acteur, chemin="ville")
+    )
 
     cartes = []
     for i, t in enumerate(tricycles):
@@ -57,9 +67,19 @@ def flotte_liste(request):
             "avance": avance, "prochain": prochain,
         })
 
-    pannes = list(Panne.objects.filter(resolue=False).select_related("tricycle", "tournee__zone"))
+    pannes = list(
+        restreindre(
+            Panne.objects.filter(resolue=False).select_related("tricycle", "tournee__zone"),
+            acteur,
+            chemin="tricycle__ville",
+        )
+    )
     pleins = list(
-        PleinCarburant.objects.select_related("tricycle", "par").order_by("-date", "-cree_le")[:8]
+        restreindre(
+            PleinCarburant.objects.select_related("tricycle", "par").order_by("-date", "-cree_le"),
+            acteur,
+            chemin="tricycle__ville",
+        )[:8]
     )
 
     # Fiche détaillée : tricycle en panne sinon le premier.

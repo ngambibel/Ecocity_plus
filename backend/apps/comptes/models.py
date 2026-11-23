@@ -52,6 +52,12 @@ class Utilisateur(ModeleBase, AbstractBaseUser, PermissionsMixin):
     email = models.EmailField("e-mail", blank=True)
     nom = models.CharField("nom", max_length=120, blank=True)
     role = models.CharField("rôle", max_length=20, choices=Role.choices)
+    #: Ville de rattachement (Étape 10). None = accès global (administrateur, super-user).
+    #: Superviseur, agent, collecteur et client ne voient que les données de leur ville.
+    ville = models.ForeignKey(
+        "zones.Ville", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="personnel", verbose_name="ville",
+    )
 
     is_active = models.BooleanField("actif", default=True)
     is_staff = models.BooleanField("accès admin Django", default=False)

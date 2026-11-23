@@ -13,7 +13,14 @@ INTEGRATIONS = {
     **INTEGRATIONS,
     "paiement": "apps.integrations.adaptateurs.campay.AdaptateurCamPay",
     "email": "apps.integrations.adaptateurs.email_django.AdaptateurEmailDjango",
+    "push": "apps.integrations.adaptateurs.fcm.AdaptateurFCM",
 }
+
+# Firebase Cloud Messaging (push réel). Fournir l'ID de projet + le compte de service
+# (chemin de fichier OU contenu JSON via variable d'environnement).
+FCM_PROJECT_ID = env("FCM_PROJECT_ID", default="")
+FCM_CREDENTIALS_FILE = env("FCM_CREDENTIALS_FILE", default="")
+FCM_CREDENTIALS_JSON = env("FCM_CREDENTIALS_JSON", default="")
 
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000

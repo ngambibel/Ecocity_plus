@@ -152,11 +152,17 @@ def resoudre_panne(panne: Panne) -> Panne:
     return panne
 
 
-def maintenances_dues(*, aujourd: dt.date | None = None) -> list[dict]:
-    """Plans de maintenance dont le seuil (km ou jours) est atteint (alerte de 7 h)."""
+def maintenances_dues(*, aujourd: dt.date | None = None, ville=None) -> list[dict]:
+    """Plans de maintenance dont le seuil (km ou jours) est atteint (alerte de 7 h).
+
+    `ville` restreint aux tricycles de cette ville (None = toutes, pour la tâche système).
+    """
     auj = aujourd or aujourdhui()
     dues: list[dict] = []
-    for plan in PlanMaintenance.objects.filter(actif=True).select_related("tricycle"):
+    plans = PlanMaintenance.objects.filter(actif=True).select_related("tricycle")
+    if ville is not None:
+        plans = plans.filter(tricycle__ville=ville)
+    for plan in plans:
         tricycle = plan.tricycle
         derniere = (
             Maintenance.objects.filter(tricycle=tricycle, plan=plan).order_by("-date").first()

@@ -24,7 +24,7 @@
       <div style="padding:18px" class="col">
         <div class="row" style="gap:14px"><div class="ph" style="width:110px;height:86px">Photo de l'entrée</div><div class="grow"><b>{{ d.dom.repere|default:"Domicile" }}</b>{% if d.dom.zone %}<p class="t2" style="font-size:13px;margin-top:4px">{{ d.dom.zone.code }} {{ d.dom.zone.nom }}</p>{% endif %}<div class="row w" style="gap:6px;margin-top:8px"><span class="chip mute nd">Volume {{ d.dom.get_volume_display }}</span><span class="chip {{ d.chip }}">{{ d.statut_label }}</span></div></div></div>
         <div class="divider"></div>
-        {% if d.qr %}<div class="row sp"><div class="row"><span class="tile"><i class="ic i-qr"></i></span><div><b class="mono" style="font-size:13px">QR · {{ d.qr.jeton|slice:":8" }}…</b><div class="t3" style="font-size:12px">{{ d.qr.attribue_le|date:"d M Y"|default:"attribué" }}</div></div></div><span class="chip ok">Actif</span></div>{% else %}<div class="t3" style="font-size:12.5px">Aucun QR attribué.</div>{% endif %}
+        {% if d.qr %}<div class="row sp"><div class="row"><span class="tile"><i class="ic i-qr"></i></span><div><b class="mono" style="font-size:13px">QR · {{ d.qr.jeton|slice:":8" }}…</b><div class="t3" style="font-size:12px">{{ d.qr.attribue_le|date:"d M Y"|default:"attribué" }}</div></div></div><a class="btn" target="_blank" href="{% url 'clients:qr-domicile-pdf' d.dom.pk %}"><i class="ic i-file"></i>QR PDF</a></div>{% else %}<div class="row sp"><div class="t3" style="font-size:12.5px">Aucun QR attribué.</div><a class="btn" target="_blank" href="{% url 'clients:qr-domicile-pdf' d.dom.pk %}"><i class="ic i-file"></i>Générer QR PDF</a></div>{% endif %}
       </div>
     </div>
 

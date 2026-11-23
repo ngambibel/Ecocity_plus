@@ -23,6 +23,9 @@ class StatutTricycle(models.TextChoices):
 class Tricycle(ModeleBase):
     """Engin de collecte, rattaché à une zone principale."""
 
+    ville = models.ForeignKey(
+        "zones.Ville", on_delete=models.PROTECT, related_name="tricycles", verbose_name="ville",
+    )
     code = models.CharField("code", max_length=20, unique=True)
     immatriculation = models.CharField("immatriculation", max_length=20, blank=True, default="")
     zone = models.ForeignKey(

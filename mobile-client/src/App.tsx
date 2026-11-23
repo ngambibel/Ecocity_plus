@@ -10,14 +10,26 @@ import {
 } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
 import { homeOutline, personOutline, walletOutline } from "ionicons/icons";
+import { useState } from "react";
 import { Redirect, Route } from "react-router-dom";
 
 import { VersionGate } from "./components/VersionGate";
 import { AccueilPage } from "./pages/AccueilPage";
 import { ConnexionPage } from "./pages/ConnexionPage";
 import { HistoriquePage } from "./pages/HistoriquePage";
+import { InscriptionPage } from "./pages/InscriptionPage";
 import { ProfilPage } from "./pages/ProfilPage";
 import { AuthProvider, useAuth } from "./state/AuthContext";
+
+/** Écran d'entrée (déconnecté) : bascule entre connexion et inscription. */
+function Accueil() {
+  const [vue, setVue] = useState<"connexion" | "inscription">("connexion");
+  return vue === "connexion" ? (
+    <ConnexionPage onInscription={() => setVue("inscription")} />
+  ) : (
+    <InscriptionPage onConnexion={() => setVue("connexion")} />
+  );
+}
 
 function AppConnectee() {
   return (
@@ -58,7 +70,7 @@ function Routes() {
         <AppConnectee />
       ) : (
         <IonRouterOutlet>
-          <Route><ConnexionPage /></Route>
+          <Route><Accueil /></Route>
         </IonRouterOutlet>
       )}
     </IonReactRouter>

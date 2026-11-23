@@ -38,7 +38,7 @@ def journee():
         c.statut = StatutCollecte.EFFECTUEE
         c.save(update_fields=["statut"])
 
-    tri = Tricycle.objects.create(code="TRI-1", zone=zone, km=1000)
+    tri = Tricycle.objects.create(code="TRI-1", zone=zone, km=1000, ville=zone.ville)
     affecter_tricycle(t, tri)
     PriseService.objects.create(tournee=t, collecteur=collecteur, km_depart=1000, km_arrivee=1040)
     PleinCarburant.objects.create(tricycle=tri, date=t.date, litres=5, cout=3000, km=1040)

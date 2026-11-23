@@ -19,10 +19,11 @@ import {
   IonTitle,
   IonToolbar,
 } from "@ionic/react";
-import { checkmarkCircle, locateOutline, logOutOutline } from "ionicons/icons";
+import { checkmarkCircle, downloadOutline, locateOutline, logOutOutline } from "ionicons/icons";
 import { useState } from "react";
 
 import { positionActuelle, type PositionAppareil } from "../native/geo";
+import { enregistrerPdf } from "../native/telechargerPdf";
 import { useAuth } from "../state/AuthContext";
 
 export function EnrolementPage() {
@@ -39,6 +40,7 @@ export function EnrolementPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [resultat, setResultat] = useState<EnrolementResultat | null>(null);
+  const [qrEnCours, setQrEnCours] = useState(false);
 
   async function localiser() {
     setErreur(null);
@@ -84,6 +86,22 @@ export function EnrolementPage() {
     }
   }
 
+  async function telechargerQr() {
+    if (!resultat) return;
+    setErreur(null);
+    setQrEnCours(true);
+    try {
+      const bytes = await client.telechargerQrPdfDomicile(resultat.domicile_id);
+      await enregistrerPdf(bytes, `qr-ecocity-${resultat.domicile_id}.pdf`);
+    } catch (err) {
+      if (err instanceof ErreurReseau) setErreur("Réseau indisponible — réessaie une fois connecté.");
+      else if (err instanceof ApiError) setErreur(err.message);
+      else setErreur("Téléchargement du QR impossible.");
+    } finally {
+      setQrEnCours(false);
+    }
+  }
+
   function reinit() {
     setResultat(null);
     setNom("");
@@ -120,8 +138,16 @@ export function EnrolementPage() {
             <IonNote style={{ display: "block", marginTop: 8 }}>
               Colle le QR dont le jeton commence par <strong>{resultat.qr_jeton.slice(0, 8)}…</strong>
             </IonNote>
+            {erreur && (
+              <IonNote color="danger" style={{ display: "block", padding: "8px 16px" }}>{erreur}</IonNote>
+            )}
             <div className="ion-padding">
-              <IonButton expand="block" onClick={reinit}>Enrôler un autre domicile</IonButton>
+              <IonButton expand="block" onClick={() => void telechargerQr()} disabled={qrEnCours}>
+                {qrEnCours ? <IonSpinner name="dots" /> : (
+                  <><IonIcon slot="start" icon={downloadOutline} />Télécharger le QR (PDF)</>
+                )}
+              </IonButton>
+              <IonButton expand="block" fill="outline" onClick={reinit}>Enrôler un autre domicile</IonButton>
             </div>
           </div>
         ) : (

@@ -25,12 +25,14 @@ def _item(domicile, fin: dt.date, jours: int) -> dict:
     }
 
 
-def suivi_relance(*, aujourd: dt.date | None = None) -> dict[str, list[dict]]:
+def suivi_relance(*, aujourd: dt.date | None = None, ville=None) -> dict[str, list[dict]]:
     """Classe les domiciles ayant eu un abonnement en « à relancer » / « à reconquérir ».
 
     - **À relancer** : expire sous {H} jours ou expiré depuis moins de {R} jours (lead chaud).
     - **À reconquérir** : expiré depuis plus de {R} jours (lead froid).
     - Bien couvert (expire dans plus de {H} jours) : ignoré.
+
+    `ville` restreint aux domiciles de cette ville (None = toutes, accès global).
     """
     auj = aujourd or aujourdhui()
     a_relancer: list[dict] = []
@@ -41,6 +43,8 @@ def suivi_relance(*, aujourd: dt.date | None = None) -> dict[str, list[dict]]:
         .distinct()
         .select_related("client", "zone")
     )
+    if ville is not None:
+        domiciles = domiciles.filter(client__ville=ville)
     for domicile in domiciles:
         fins = [
             a.fin for a in Abonnement.objects.filter(domicile=domicile, statut=StatutAbonnement.ACTIF)

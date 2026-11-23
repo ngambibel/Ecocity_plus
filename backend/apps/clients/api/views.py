@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import datetime as dt
 
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
 from apps.clients.api.serializers import (
@@ -72,6 +73,23 @@ class MesDomicilesView(APIView):
         return Response([domicile_resume(d) for d in domiciles])
 
 
+class MonQrPdfView(APIView):
+    """GET /api/v1/moi/domiciles/<id>/qr.pdf — fiche PDF du QR de mon domicile."""
+
+    permission_classes = [EstClient]
+
+    def get(self, request, pk):
+        from django.http import HttpResponse
+
+        from apps.clients.qrpdf import pdf_qr_domicile
+
+        domicile = _domicile_du_compte(request.user, pk)
+        pdf = pdf_qr_domicile(domicile)
+        reponse = HttpResponse(pdf, content_type="application/pdf")
+        reponse["Content-Disposition"] = f'attachment; filename="qr-ecocity-{domicile.pk}.pdf"'
+        return reponse
+
+
 class ProgrammeDomicileView(APIView):
     """GET /api/v1/moi/domiciles/<id>/programme/ — collectes à venir d'un domicile."""
 
@@ -127,7 +145,7 @@ class AgentEnrolerView(APIView):
     def post(self, request):
         from django.contrib.gis.geos import Point
 
-        from apps.clients.services import attribuer_qr, enroler_domicile
+        from apps.clients.services import assurer_qr, enroler_domicile
         from apps.tarification.services import proposer_tarif
 
         d = request.data
@@ -145,9 +163,9 @@ class AgentEnrolerView(APIView):
             nom=nom, telephone=telephone, email=(d.get("email") or ""),
             position=Point(lng, lat), precision_gps=precision,
             repere=(d.get("repere") or ""), nb_personnes=int(d.get("nb_personnes") or 1),
-            volume=(d.get("volume") or "moyen"),
+            volume=(d.get("volume") or "moyen"), agent=request.user,
         )
-        qr = attribuer_qr(domicile)
+        qr = assurer_qr(domicile)  # idempotent : enroler_domicile en a déjà posé un
         montant = d.get("montant_mensuel")
         if montant:
             proposer_tarif(
@@ -161,10 +179,37 @@ class AgentEnrolerView(APIView):
                 "zone": domicile.zone.code if domicile.zone_id else None,
                 "hors_zone": domicile.zone_id is None,
                 "qr_jeton": qr.jeton,
+                # Lien de la fiche PDF du QR (même rendu que le dashboard), à télécharger sur place.
+                "qr_pdf": f"/api/v1/agent/domiciles/{domicile.pk}/qr.pdf",
                 "statut": domicile.statut,
             },
             status=201,
         )
+
+
+class AgentQrPdfView(APIView):
+    """GET /api/v1/agent/domiciles/<id>/qr.pdf — fiche PDF du QR d'un domicile enrôlé.
+
+    Rendu **identique** à celui du dashboard (`clients.qrpdf.pdf_qr_domicile`). Réservé à
+    l'agent et cloisonné à sa ville : il ne télécharge que les QR des domiciles de sa ville.
+    """
+
+    permission_classes = [EstAgent]
+
+    def get(self, request, pk):
+        from django.http import HttpResponse
+        from django.shortcuts import get_object_or_404
+
+        from apps.clients.models import Domicile
+        from apps.clients.qrpdf import pdf_qr_domicile
+        from apps.comptes.acces import assert_meme_ville
+
+        domicile = get_object_or_404(Domicile.objects.select_related("client", "zone"), pk=pk)
+        assert_meme_ville(request.user, domicile, chemin="client.ville")
+        pdf = pdf_qr_domicile(domicile)
+        reponse = HttpResponse(pdf, content_type="application/pdf")
+        reponse["Content-Disposition"] = f'attachment; filename="qr-ecocity-{domicile.pk}.pdf"'
+        return reponse
 
 
 class ReclamationsView(APIView):
@@ -286,6 +331,59 @@ class RenouvelerView(APIView):
                 "statut": paiement.statut,
                 "montant": paiement.montant,
                 "lien": registry.passerelle("paiement").lien_paiement(reference=paiement.reference_interne),
+            },
+            status=201,
+        )
+
+
+class _InscriptionThrottle(AnonRateThrottle):
+    """Anti-abus de l'auto-inscription publique : ~5 tentatives/min par IP."""
+
+    scope = "inscription"
+
+    def get_rate(self):
+        return "5/min"
+
+
+class InscriptionView(APIView):
+    """POST /api/v1/moi/inscription/ — auto-inscription publique d'un client (app mobile).
+
+    Crée le compte client + un domicile prospect et notifie les administrateurs. Accessible
+    sans authentification (le futur client n'a pas encore de compte) mais throttlé.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes = [_InscriptionThrottle]
+
+    def post(self, request):
+        from django.contrib.gis.geos import Point
+
+        from apps.clients.services import inscrire_compte_client
+
+        d = request.data
+        nom = (d.get("nom") or "").strip()
+        telephone = (d.get("telephone") or "").strip()
+        mot_de_passe = d.get("mot_de_passe") or ""
+        if not nom or not telephone or not mot_de_passe:
+            raise ErreurValidation("Nom, téléphone et mot de passe requis.")
+        try:
+            lat, lng = float(d["lat"]), float(d["lng"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ErreurValidation("Position (lat, lng) requise — place l'épingle sur la carte.") from exc
+
+        _utilisateur, domicile = inscrire_compte_client(
+            nom=nom, telephone=telephone, mot_de_passe=mot_de_passe,
+            position=Point(lng, lat), email=(d.get("email") or ""),
+            repere=(d.get("repere") or ""), nb_personnes=int(d.get("nb_personnes") or 1),
+            volume=(d.get("volume") or "moyen"),
+        )
+        return Response(
+            {
+                "domicile_id": str(domicile.pk),
+                "zone": domicile.zone.code if domicile.zone_id else None,
+                "hors_zone": domicile.zone_id is None,
+                "statut": domicile.statut,
             },
             status=201,
         )

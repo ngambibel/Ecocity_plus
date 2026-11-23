@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.clients.models import Domicile, StatutCycleVie
+from apps.comptes.acces import assert_meme_ville, restreindre
 from apps.core.backoffice import acteur_courant, adresse_ip
 from apps.core.exceptions import ErreurMetier
 from apps.paiements.models import (
@@ -27,18 +28,24 @@ from apps.paiements.services import encaisser_especes
 _DUREES = [1, 3, 6]
 
 
-def _domiciles_encaissables():
-    """Domiciles auxquels on peut vendre un abonnement (hors résiliés)."""
-    return (
+def _domiciles_encaissables(acteur=None):
+    """Domiciles auxquels on peut vendre un abonnement (hors résiliés), ville de l'acteur."""
+    return restreindre(
         Domicile.objects.exclude(statut=StatutCycleVie.RESILIE)
         .select_related("client", "zone")
-        .order_by("client__nom", "repere")
+        .order_by("client__nom", "repere"),
+        acteur,
+        chemin="client__ville",
     )
 
 
 def _filtrer(request):
     """Applique les filtres GET (moyen, statut, opérateur, recherche) à la liste."""
-    qs = Paiement.objects.select_related("client", "domicile", "encaisse_par").order_by("-cree_le")
+    qs = restreindre(
+        Paiement.objects.select_related("client", "domicile", "encaisse_par").order_by("-cree_le"),
+        acteur_courant(request),
+        chemin="client__ville",
+    )
     f = {
         "moyen": request.GET.get("moyen", ""),
         "statut": request.GET.get("statut", ""),
@@ -61,9 +68,11 @@ def _filtrer(request):
     return qs, f
 
 
-def _soldes_par_moyen():
-    """Totaux encaissés (confirmés) par opérateur Mobile Money et en espèces."""
-    confirmes = Paiement.objects.filter(statut=StatutPaiement.CONFIRME)
+def _soldes_par_moyen(acteur=None):
+    """Totaux encaissés (confirmés) par opérateur Mobile Money et en espèces (ville de l'acteur)."""
+    confirmes = restreindre(
+        Paiement.objects.filter(statut=StatutPaiement.CONFIRME), acteur, chemin="client__ville"
+    )
     par_operateur = {
         row["operateur"]: {"total": row["total"], "nombre": row["nombre"]}
         for row in confirmes.filter(moyen=MoyenPaiement.MOBILE_MONEY)
@@ -85,20 +94,31 @@ def paiements_liste(request):
     from apps.core.dates import aujourdhui
     from apps.paiements.models import EvenementWebhook
 
+    acteur = acteur_courant(request)
     qs, filtres = _filtrer(request)
     paiements = list(qs[:200])
-    soldes = _soldes_par_moyen()
+    soldes = _soldes_par_moyen(acteur)
 
     auj = aujourdhui()
-    confirmes_mois = Paiement.objects.filter(
-        statut=StatutPaiement.CONFIRME, cree_le__year=auj.year, cree_le__month=auj.month
+    confirmes_mois = restreindre(
+        Paiement.objects.filter(
+            statut=StatutPaiement.CONFIRME, cree_le__year=auj.year, cree_le__month=auj.month
+        ),
+        acteur,
+        chemin="client__ville",
     )
     encaisse = confirmes_mois.aggregate(t=Sum("montant"), n=Count("id"))
     especes_mois = confirmes_mois.filter(moyen=MoyenPaiement.ESPECES).aggregate(t=Sum("montant"), n=Count("id"))
-    en_attente = Paiement.objects.filter(
-        moyen=MoyenPaiement.MOBILE_MONEY, statut=StatutPaiement.EN_ATTENTE
+    en_attente = restreindre(
+        Paiement.objects.filter(moyen=MoyenPaiement.MOBILE_MONEY, statut=StatutPaiement.EN_ATTENTE),
+        acteur,
+        chemin="client__ville",
     ).count()
-    ecarts_qs = EvenementWebhook.objects.filter(resultat="ecart_montant").select_related("paiement__client")
+    ecarts_qs = restreindre(
+        EvenementWebhook.objects.filter(resultat="ecart_montant").select_related("paiement__client"),
+        acteur,
+        chemin="paiement__client__ville",
+    )
     n_examiner = ecarts_qs.count()
 
     # Donut : répartition des paiements confirmés par moyen/opérateur.
@@ -120,7 +140,7 @@ def paiements_liste(request):
     ctx = {
         "paiements": paiements,
         "total": len(paiements),
-        "domiciles": _domiciles_encaissables(),
+        "domiciles": _domiciles_encaissables(acteur),
         "durees": _DUREES,
         "filtres": filtres,
         "soldes": soldes,
@@ -147,6 +167,7 @@ def ecarts(request):
     """Rapport des écarts de rapprochement (statut local ↔ fournisseur) pour une date."""
     import datetime as dt
 
+    from apps.comptes.acces import ville_de
     from apps.core.dates import aujourdhui
     from apps.paiements.services import ecarts_du_jour
 
@@ -155,7 +176,7 @@ def ecarts(request):
         jour = dt.date.fromisoformat(param) if param else aujourdhui()
     except ValueError:
         jour = aujourdhui()
-    lignes = ecarts_du_jour(jour)
+    lignes = ecarts_du_jour(jour, ville=ville_de(acteur_courant(request)))
     return render(request, "paiements/ecarts.html", {"ecarts": lignes, "jour": jour, "total": len(lignes)})
 
 
@@ -164,6 +185,7 @@ def paiement_detail(request, pk):
         Paiement.objects.select_related("client", "domicile__zone", "encaisse_par", "abonnement"),
         pk=pk,
     )
+    assert_meme_ville(acteur_courant(request), paiement, chemin="client.ville")
     evenements = paiement.evenements.order_by("-cree_le")
     return render(request, "paiements/detail.html", {"p": paiement, "evenements": evenements})
 
@@ -176,6 +198,7 @@ def encaisser(request):
     except (TypeError, ValueError):
         duree = 1
     domicile = get_object_or_404(Domicile.objects.select_related("client"), pk=domicile_id)
+    assert_meme_ville(acteur_courant(request), domicile, chemin="client.ville")
     try:
         paiement, _abo, collectes = encaisser_especes(
             domicile=domicile,
@@ -200,4 +223,5 @@ def recu(request, pk):
         pk=pk,
         moyen=MoyenPaiement.ESPECES,
     )
+    assert_meme_ville(acteur_courant(request), paiement, chemin="client.ville")
     return render(request, "paiements/recu.html", {"p": paiement})

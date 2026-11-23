@@ -331,15 +331,18 @@ def reconcilier_en_attente(*, limite_echec_minutes: int = 15, fenetre_heures: in
     return compteur
 
 
-def ecarts_du_jour(jour: dt.date | None = None) -> list[dict]:
+def ecarts_du_jour(jour: dt.date | None = None, *, ville=None) -> list[dict]:
     """Liste les écarts statut local ↔ fournisseur des paiements Mobile Money du jour.
 
     Lecture seule (aucune alerte) : utilisable par l'écran back-office d'écarts.
+    `ville` restreint aux paiements de cette ville (None = toutes, pour la tâche système).
     """
     jour = jour or aujourdhui()
     paiements = Paiement.objects.filter(
         moyen=MoyenPaiement.MOBILE_MONEY, cree_le__date=jour
     ).exclude(reference="")
+    if ville is not None:
+        paiements = paiements.filter(client__ville=ville)
     passe = registry.passerelle("paiement")
     ecarts: list[dict] = []
     for paiement in paiements:

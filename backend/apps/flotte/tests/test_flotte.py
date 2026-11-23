@@ -36,7 +36,10 @@ def _zone(code="Z1"):
 
 
 def _tricycle(code, zone=None):
-    return Tricycle.objects.create(code=code, zone=zone, km=1000)
+    from apps.zones.services import ville_par_defaut
+
+    ville = zone.ville if zone is not None else ville_par_defaut()
+    return Tricycle.objects.create(code=code, zone=zone, km=1000, ville=ville)
 
 
 def test_affecter_tricycle_et_journalise():

@@ -58,7 +58,11 @@ def test_montant_du_mobile_applique_la_remise_duree():
 
 
 def test_parrainage_offre_un_mois_au_parrain_une_seule_fois():
-    parrain = Client.objects.create(nom="Parrain", telephone="+237600111222")
+    from apps.zones.services import ville_par_defaut
+
+    parrain = Client.objects.create(
+        nom="Parrain", telephone="+237600111222", ville=ville_par_defaut()
+    )
     dom = _domicile(tarif=3000)
     dom.client.parrain = parrain
     dom.client.save(update_fields=["parrain"])

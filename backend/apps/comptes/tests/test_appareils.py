@@ -1,48 +1,61 @@
-"""Tests de l'enregistrement d'appareil : au plus un actif par utilisateur."""
+"""Enregistrement d'appareil (jeton FCM) : un seul appareil actif par utilisateur."""
 
 import pytest
-from django.db.utils import IntegrityError
+from rest_framework.test import APIClient
 
-from apps.comptes.models import Appareil, Plateforme, Role, Utilisateur
+from apps.comptes.models import Appareil, Role, Utilisateur
 from apps.comptes.services import enregistrer_appareil
 
 pytestmark = pytest.mark.django_db
 
-
-@pytest.fixture
-def collecteur():
-    return Utilisateur.objects.create_user(telephone="+237655111222", role=Role.COLLECTEUR)
+URL = "/api/v1/appareils/"
 
 
-def test_enregistrer_un_appareil(collecteur):
-    appareil = enregistrer_appareil(
-        collecteur, identifiant_appareil="tel-A", plateforme=Plateforme.ANDROID
-    )
-    assert appareil.actif is True
-    assert appareil.derniere_connexion is not None
+def _user(tel="+237600000009"):
+    return Utilisateur.objects.create_user(telephone=tel, role=Role.CLIENT, password="x")
 
 
-def test_nouvel_appareil_desactive_le_precedent(collecteur):
-    a = enregistrer_appareil(collecteur, identifiant_appareil="tel-A", plateforme=Plateforme.ANDROID)
-    b = enregistrer_appareil(collecteur, identifiant_appareil="tel-B", plateforme=Plateforme.ANDROID)
-    a.refresh_from_db()
-    assert a.actif is False
-    assert b.actif is True
-    assert collecteur.appareils.filter(actif=True).count() == 1
+def test_enregistre_un_appareil():
+    u = _user()
+    a = enregistrer_appareil(utilisateur=u, identifiant_appareil="dev-1", jeton_fcm="tok-1", plateforme="android")
+    assert a.actif and a.jeton_fcm == "tok-1"
 
 
-def test_contrainte_base_empeche_deux_appareils_actifs(collecteur):
-    Appareil.objects.create(
-        utilisateur=collecteur, identifiant_appareil="tel-A",
-        plateforme=Plateforme.ANDROID, actif=True,
-    )
-    with pytest.raises(IntegrityError):
-        Appareil.objects.create(
-            utilisateur=collecteur, identifiant_appareil="tel-B",
-            plateforme=Plateforme.ANDROID, actif=True,
-        )
+def test_un_seul_appareil_actif_par_utilisateur():
+    u = _user()
+    enregistrer_appareil(utilisateur=u, identifiant_appareil="dev-1", jeton_fcm="tok-1", plateforme="android")
+    enregistrer_appareil(utilisateur=u, identifiant_appareil="dev-2", jeton_fcm="tok-2", plateforme="android")
+    actifs = Appareil.objects.filter(utilisateur=u, actif=True)
+    assert actifs.count() == 1
+    assert actifs.get().identifiant_appareil == "dev-2"
 
 
-def test_plateforme_inconnue_refusee(collecteur):
-    with pytest.raises(ValueError):
-        enregistrer_appareil(collecteur, identifiant_appareil="x", plateforme="windows-phone")
+def test_rotation_du_jeton_sur_le_meme_appareil():
+    u = _user()
+    enregistrer_appareil(utilisateur=u, identifiant_appareil="dev-1", jeton_fcm="tok-1", plateforme="android")
+    enregistrer_appareil(utilisateur=u, identifiant_appareil="dev-1", jeton_fcm="tok-2", plateforme="android")
+    assert Appareil.objects.filter(utilisateur=u).count() == 1
+    assert Appareil.objects.get(utilisateur=u).jeton_fcm == "tok-2"
+
+
+def test_endpoint_rejette_jeton_vide():
+    u = _user()
+    c = APIClient()
+    c.force_authenticate(user=u)
+    corps = {"identifiant_appareil": "dev-1", "jeton_fcm": "", "plateforme": "android"}
+    assert c.post(URL, corps, format="json").status_code == 400
+
+
+def test_endpoint_exige_authentification():
+    corps = {"identifiant_appareil": "d", "jeton_fcm": "t", "plateforme": "android"}
+    assert APIClient().post(URL, corps, format="json").status_code == 401
+
+
+def test_endpoint_enregistre_pour_le_compte_connecte():
+    u = _user()
+    c = APIClient()
+    c.force_authenticate(user=u)
+    corps = {"identifiant_appareil": "dev-1", "jeton_fcm": "tok-1", "plateforme": "android"}
+    r = c.post(URL, corps, format="json")
+    assert r.status_code == 201
+    assert Appareil.objects.filter(utilisateur=u, actif=True).count() == 1

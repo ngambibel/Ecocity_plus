@@ -6,6 +6,8 @@ import datetime as dt
 
 from django.shortcuts import render
 
+from apps.comptes.acces import assert_meme_ville, restreindre
+from apps.core.backoffice import acteur_courant
 from apps.core.dates import aujourdhui
 from apps.pilote.services import indicateurs_pilote, par_semaine
 from apps.zones.models import Zone
@@ -29,13 +31,18 @@ def pilote(request):
     if debut > fin:
         debut, fin = fin, debut
 
+    acteur = acteur_courant(request)
+    zones_visibles = restreindre(Zone.objects.order_by("code"), acteur, chemin="ville")
+
     code_zone = request.GET.get("zone") or ""
     zone = Zone.objects.filter(code=code_zone).first() if code_zone else None
+    if zone is not None:
+        assert_meme_ville(acteur, zone, chemin="ville")
 
     ctx = {
         "global": indicateurs_pilote(debut=debut, fin=fin, zone=zone),
         "semaines": par_semaine(debut=debut, fin=fin, zone=zone),
-        "zones": Zone.objects.order_by("code"),
+        "zones": zones_visibles,
         "zone_active": code_zone,
         "debut": debut,
         "fin": fin,

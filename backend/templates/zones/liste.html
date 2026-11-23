@@ -29,7 +29,7 @@
         <td class="r num">{{ l.nb_domiciles }}{% if l.zone.capacite_cible %}<span class="t3"> / {{ l.zone.capacite_cible }}</span>{% endif %}</td>
         <td style="min-width:120px">{% if l.remplissage is not None %}<div class="bar mint thin"><i style="width:{{ l.remplissage }}%"></i></div><small class="t3">{{ l.remplissage }} %</small>{% else %}<span class="t3">—</span>{% endif %}</td>
         <td class="mono" style="font-size:11px">{{ l.centre }}</td>
-        <td>{% if l.zone.actif %}<span class="chip ok">Active</span>{% else %}<span class="chip mute nd">Inactive</span>{% endif %}</td>
+        <td>{% if l.zone.actif %}<span class="chip ok">Active</span>{% else %}<span class="chip mute nd">Inactive</span>{% endif %}{% if l.nb_domiciles %} <a class="btn" target="_blank" title="Planche des QR de la zone (9 par page)" href="{% url 'clients:qr-zone-pdf' l.zone.pk %}"><i class="ic i-qr"></i>QR PDF</a>{% endif %}</td>
       </tr>
       {% empty %}
       <tr><td colspan="8" class="t3" style="padding:28px;text-align:center">Aucune zone. Lance <code>seed_demo</code>.</td></tr>

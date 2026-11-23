@@ -25,6 +25,7 @@ l'écran est branché sur ce service (jamais de règle métier dans la vue), et 
 | 7 | Paiements CamPay, relances, app client | ✅ Terminée (code) — vrais SMS/FCM + porte prod à l'exploitation | 2026-11-01 |
 | 8 | Flotte, réclamations, rapports & tableaux de bord | ✅ Terminée (code) — marges validées 1 mois réel à l'exploitation | 2026-11-01 |
 | 9 | Optimisation | ⏳ À venir | — |
+| 10 | Cloisonnement multi-ville | ✅ Terminée (code) | 2026-11-23 |
 
 ---
 
@@ -800,8 +801,245 @@ mensuelle `decision_marge_negative_mensuelle` (zones en perte 2 mois de suite �
   `purger_photos_expirees` planifiée **chaque dimanche à 3 h 30**.
 - 4 tests (purge l'ancienne/garde la récente, dry-run, idempotence, seuil explicite). Suite : **226 passed**.
 
+## 9.8 — Carte interactive de tournée (app Personnel) (livré le 2026-11-14)
+- **But** : rendre « Ma tournée » cartographique. Le collecteur voit **tous ses clients** à leur
+  **position fixe** sur une **carte réelle** et **sa propre position GPS en direct**, et choisit
+  l'arrêt à collecter **en tapant** un marqueur.
+- **Pile carto** : **Leaflet 1.9 + react-leaflet 4** sur tuiles **OpenStreetMap** (carte réelle,
+  **sans clé API**, cohérent avec le back-office qui utilise déjà Leaflet). CSS importé dans
+  `main.tsx`. Marqueurs = `CircleMarker` (pas d'images d'icône → pas de souci de bundling).
+- **Couleurs** (`src/data/carte.ts`, pur & testé) : **rouge = à collecter**, **vert = collecté**,
+  **orange = en file de synchro** (le statut local optimiste prime sur le statut serveur), gris =
+  manqué. Marqueur collecteur = **point bleu** + halo de précision GPS.
+- **GPS live** : `src/native/geo.ts::suivrePosition()` encapsule `Geolocation.watchPosition`
+  (haute précision) avec fonction d'arrêt ; la page l'active au montage, le libère au démontage.
+- **Interaction** : tap sur un marqueur planifié → ouvre l'`ArretModal` **seulement si le service
+  est pris** (sinon invite « Prends d'abord le service »), via `tourneeParArret`. La vue
+  s'auto-ajuste (`fitBounds`) sur l'ensemble arrêts + collecteur. Carte au-dessus de la liste,
+  conservée comme repli.
+- **Natif Android** : permissions ajoutées au `AndroidManifest.xml` de l'app —
+  `ACCESS_FINE/COARSE_LOCATION` (le plugin Geolocation ne les déclare pas) et `CAMERA`
+  (scan MLKit + photo). Overlay **debug** `usesCleartextTraffic` pour joindre le back-end de dev.
+- **Tests** : `src/data/carte.test.ts` (7 cas couleurs/sélection). Front **18 tests** verts,
+  `tsc --noEmit` + `vite build` OK.
+- **Données de démo** : la tournée du jour dépend du calendrier de zone ; pour un test immédiat,
+  4 domiciles de test ont été enrôlés dans **Z3 Deido** (jours `[2,5]`, collecte le samedi), abonnés
+  avec effet rétroactif (tarif applicable au 1er) et la tournée du jour affectée au collecteur démo.
+
+## 9.9 — Carte de tournée hors-ligne (tuiles embarquées) (en cours, 2026-11-14)
+- **But** : fond de carte utilisable **sans réseau**. Rappel : *collecter* hors-ligne marche
+  déjà (cache tournée `data/tournee.ts` + file de synchro idempotente `data/syncQueue.ts` + GPS) ;
+  seules les **tuiles** venaient du réseau.
+- **Approche retenue** (choix utilisateur) : **tuiles OSM embarquées** dans l'app pour les 8 zones
+  de service (zoom 12-16), dédupliquées. `CarteTournee` superpose 2 couches : fond **OSM en ligne**
+  (repli quand réseau) + **tuiles locales `tiles/{z}/{x}/{y}.png`** par-dessus (servies hors-ligne) ;
+  `maxNativeZoom=16` (agrandissement au-delà), pixel transparent pour les tuiles absentes.
+- **Génération** : `mobile-personnel/scripts/tuiles_zones.py` (liste z/x/y depuis les emprises des
+  zones) + `scripts/telecharger-tuiles.sh` (curl idempotent, espacé). ~251 tuiles ≈ 5-7 Mo.
+- **Limite rencontrée (machine de dev)** : l'antivirus **AVG intercepte le TLS** (`SSLKEYLOGFILE=
+  \\.\avgMonFltProxy\…`) → les requêtes HTTPS rapprochées sont lentes/échouent, et le volume a
+  déclenché l'**anti-abus d'OSM** (throttle ~450 o/s). Le peuplement de `public/tiles/` se fait
+  donc **doucement, en plusieurs passes**. APK buildé avec les tuiles déjà obtenues ; en ligne la
+  carte reste complète. **À finir** : compléter les 251 tuiles puis rebuild.
+- ⚠️ **Prod** : le téléchargement en masse de tuiles OSM publiques dépasse leur politique. Pour un
+  déploiement réel : héberger ses tuiles ou utiliser du vectoriel **PMTiles**, et régénérer le dossier.
+
+## 9.10 — Auto-inscription client + notification des administrateurs (livré le 2026-11-14)
+- **But** : un client **crée son compte depuis l'app** ; chaque inscription **notifie les
+  administrateurs** (notification système back-office + push/e-mail).
+- **Back-end** : `clients.services.inscrire_compte_client` (transaction) = crée le compte
+  (`Utilisateur` rôle *client*, mot de passe ≥6, refus si téléphone déjà pris) **et** un domicile
+  **Prospect** (réutilise `inscrire_prospect`) ; puis `notifications.services.notifier_administrateurs`.
+  Événement `Evenement.PROSPECT_INSCRIT`. Endpoint **public throttlé** `POST /api/v1/moi/inscription/`
+  (`AllowAny`, 5/min/IP). L'app enchaîne `obtenirJetons` pour la connexion immédiate.
+- **Notification** : nouveau modèle `NotificationInterne` (cloche back-office, indépendante des
+  canaux) + `notifier_administrateurs` qui, pour chaque admin, crée la notif interne **et** tente
+  push + e-mail via `notifier()` (simulés en dev, réels une fois appareils/e-mails en place).
+- **Back-office** : context processor `cloche` (compteur non-lues sur chaque page), **badge sur la
+  cloche** de `base.html`, page `/notifications/` (liste + marquer lu / tout lu), namespace
+  `notifications_web`.
+- **App-client (TS)** : `EcoCityClient.inscrire()` (public) + types `Inscription*`.
+- **Tests** : 4 cas (`apps/clients/tests/test_inscription.py` : création+notif, doublon refusé,
+  mot de passe faible, champs requis ; fixture vide-cache pour le throttle). **230 tests back-end**,
+  ruff + `makemigrations --check` OK. api-client 16 tests.
+
+## 9.11 — Refonte visuelle des apps mobiles (livré le 2026-11-14)
+- Couche de marque `src/theme/ecocity.css` (identique dans les 2 apps) : dégradé braise→orange,
+  halos de fond (`.eco-bg`), bloc héro (`.eco-hero`/`.eco-logo`/`.eco-title`), champs arrondis
+  (`.eco-field`), CTA en dégradé (`.eco-cta`), onglets accentués.
+- **App Client** : écrans **Connexion** et **Inscription** refondus (hero, carte-épingle Leaflet,
+  bouton « Utiliser ma position » via `@capacitor/geolocation`), lien de bascule connexion↔inscription.
+  Permission `ACCESS_FINE/COARSE_LOCATION` ajoutée au manifest.
+- **App Personnel** : écran **Connexion** refondu sur la même charte.
+- **Identité visuelle** (logos `backend/static/assets/`) : **icône d'app** + **splash de lancement**
+  générés depuis `emblem.png` (composés en 1024/2732 sur fond de marque via Pillow, puis
+  `@capacitor/assets generate --android` → icônes adaptatives + splash clair/sombre, 100 ressources
+  par app) ; **présentation** = `logo_full.png` dans le hero de connexion (et `emblem.png` à l'inscription).
+  Script de composition : `scratchpad/compose_assets.py` (fond `#0B090C` + halo braise).
+- **Finition (harmonisation complète)** : polices **Sora** (titres) + **Inter** (texte) embarquées
+  (`public/fonts/`, `@font-face`) ; **thème Ionic global** dans `ecocity.css` (fond de marque sur
+  `ion-content`, toolbars sombres, cartes arrondies/ombrées, `ion-card-subtitle` en braise majuscule,
+  badges en pilule, boutons sans MAJ forcées, items). Tous les écrans (Accueil/domiciles, Paiements,
+  Profil avec avatar initiales, Ma tournée, modals) héritent de la charte. 
+- Vérif : `tsc` + `vite build` OK sur les 2 apps ; client 2 tests, personnel 18 tests.
+
+## 9.12 — Formulaires intelligents des apps mobiles (livré le 2026-11-14)
+- **Champ mot de passe** (`ChampMotDePasse`) : bascule **afficher/masquer** (œil), `autocomplete`
+  adapté (connexion/inscription).
+- **Champ téléphone** (`ChampTelephone`) : **sélecteur de pays** (drapeau + indicatif, 16 pays
+  africains, **Cameroun +237 par défaut**) + numéro local. L'utilisateur **ne tape plus l'indicatif** ;
+  le composant **compose l'E.164** (`composerE164`), retire les `0` initiaux (`normaliserLocal`).
+  Helpers purs dans `src/data/telephone.ts` (testés).
+- **Messages d'erreur logiques** : validation côté client avant envoi (nom/numéro/mot de passe/épingle
+  manquants), messages réseau/401 clairs ; les messages serveur (`ErreurValidation`) restent affichés.
+- Branché sur **Connexion (Client + Personnel)** et **Inscription (Client)**.
+- Tests : `src/data/telephone.test.ts` (7 cas) dans les 2 apps → **client 9**, **personnel 25**. `tsc`+build OK.
+
+## 9.13 — Notifications push FCM (infrastructure, 2026-11-15)
+- **But** : push réels aux **clients** (rappels de réabonnement, changements) et au **personnel**.
+  Les événements existaient déjà (`notifier` push+e-mail ; relances J-5/J-2/J0 + suspension) ;
+  manquaient l'enregistrement du jeton et l'adaptateur réel.
+- **Back-end** : `comptes.services.enregistrer_appareil` (upsert `Appareil`, **un seul actif par
+  utilisateur**, idempotent) + endpoint `POST /api/v1/appareils/` (authentifié). **Adaptateur FCM
+  réel** `apps/integrations/adaptateurs/fcm.py` (HTTP v1, compte de service google-auth), branché en
+  **prod** via `INTEGRATIONS["push"]` + `FCM_PROJECT_ID`/`FCM_CREDENTIALS_FILE|JSON`. Dép. ajoutée :
+  `google-auth`. Migration de données `0003` : gabarits push+e-mail (relance_j5/j2/j0/suspension,
+  prospect_inscrit). 6 tests appareils.
+- **Apps (TS)** : `@capacitor/push-notifications` installé ; `src/native/push.ts::initialiserPush`
+  (permission → register → envoie le jeton via `enregistrerAppareil`), appelé depuis `AuthContext`
+  une fois connecté. `EcoCityClient.enregistrerAppareil`.
+- **Reste (ports hors code — action utilisateur Firebase)** : créer le projet Firebase, 2 apps Android
+  (`cm.ecocity.client`, `cm.ecocity.personnel`) → `google-services.json` dans chaque `android/app/` ;
+  clé de **compte de service** pour le back-end. Puis : wiring gradle google-services + rebuild APK,
+  `INTEGRATIONS["push"]`=FCM en dev pour tester, rebuild image (google-auth). **Déclencheur
+  « changement de programme » → personnel** (`tournee_modifiee` sur réaffectation) : à ajouter.
+
+## 9.14 — QR client : affichage offline, PDF individuel et planche de zone (livré le 2026-11-17)
+- **Principe clé** : le QR demandé = le **jeton `QrCode` du domicile qui existe déjà** — même
+  jeton pour le collecteur (confirmer la collecte, géorepérage) et le client (réabonnement). On
+  ne fait qu'exposer/rendre ce jeton ; aucune donnée perso dans le QR.
+- **Socle back-end** `apps/clients/qrpdf.py` (**segno** PNG + **fpdf2**) : `qr_du_domicile`
+  (attribue un QR si absent, idempotent), `pdf_qr_domicile` (fiche A4 : gros QR + infos), `pdf_qr_zone`
+  (**planche 3×3 = 9 QR/page**, centrés, nom/tél/repère/zone sous chaque QR ; multi-pages). Garde-fou
+  latin-1 (`_safe` translittère —, …, guillemets).
+- **API client** : `domicile_resume` expose `qr_jeton` (lecture seule, sans créer) pour l'**affichage
+  hors-ligne** ; `GET /api/v1/moi/domiciles/<id>/qr.pdf` (PDF individuel authentifié).
+- **Back-office** : fiche client → bouton **QR PDF** par domicile (`clients:qr-domicile-pdf`) ; liste
+  zones → bouton **planche QR** par zone (`clients:qr-zone-pdf`).
+- **App Client** : `QrModal` affiche le QR **généré localement** (lib `qrcode`) depuis le jeton en
+  cache → **marche sans réseau** (cache des domiciles `data/domiciles.ts`) ; bouton **Télécharger en
+  PDF** (`client.telechargerBinaire` → Filesystem+Share natif / blob web). Bouton « Mon QR » sur chaque
+  carte domicile + bannière hors-ligne.
+- **Correctif important** : `apps/comptes/services.py::enregistrer_appareil` avait été écrasé par erreur
+  (9.13) — **restauré** (signature `utilisateur` positionnel, `jeton_fcm` optionnel) ; la validation du
+  jeton est désormais dans la vue. **conftest** : fixture autouse qui **force les simulateurs** en test
+  (indépendant du `.env` FCM/CamPay réel). **238 tests back-end** (+8), ruff + migrations OK, client 9 tests.
+- **Finition (2026-11-17)** : **logo EcoCity incrusté** au centre de chaque QR (back-end via Pillow,
+  correction d'erreur **H** pour rester scannable ; app Client via canvas + `emblem.png`). Mentions
+  **« démo » retirées** des libellés PDF (`_safe` + regex `_DEMO` sur zone/repère/titre). Dép. `segno`.
+
 ## Prochaine étape
 Reste de l'Étape 9 : adaptateur **OSRM** (distances routières) derrière le port itinéraire,
 livraison **OTA** du bundle web, 2ᵉ agrégateur de paiement.
+Carte de tournée : **compléter les tuiles embarquées** (réseau déthrottlé), **itinéraire tracé**.
+Notifications : donner un **e-mail + appareil push** aux admins démo pour voir push/e-mail réels ;
+poursuivre la **refonte visuelle** (Accueil, Paiements, Profil, Ma tournée) et ajouter **Sora** (titres).
+
+---
+
+# Étape 10 — Cloisonnement multi-ville (multi-tenant par ville)
+**Date : 2026-11-23 · Statut : ✅ Terminée (code)**
+
+## Objectif
+Faire d'EcoCity un réseau **multi-villes** où chaque ville est une **équipe autonome** : sa
+collecte est indépendante des autres, et chaque acteur ne voit que **sa** ville. Les villes sont
+créées par les **super-users dans l'admin Django**. Règles validées avec le porteur :
+
+- **Administrateur** et **super-user Django** = accès **global** (toutes les villes).
+- **Superviseur, agent, collecteur, client** = rattachés à **une seule** ville (clé étrangère) ;
+  ils ne voient que les données de leur ville.
+- La **ville d'un client = celle de l'agent** qui l'enrôle (aucun choix sur le terrain).
+
+## Architecture
+Clé de tenant portée par **3 racines** — tout le reste en dérive par chemin ORM :
+`zones.Ville` (nouveau modèle) + FK `Zone.ville`, `Client.ville`, `comptes.Utilisateur.ville`
+(null = accès global), plus `flotte.Tricycle.ville`. Aucune FK `ville` ajoutée ailleurs : on filtre
+via le chemin existant (ex. Tournée → `zone__ville`, Paiement → `client__ville`, Abonnement →
+`domicile__client__ville`, DecisionAbsence → `passage__collecte__domicile__client__ville`).
+
+## Ce qui a été livré
+- **Modèle `Ville`** (code unique, nom, actif, historisé) dans `apps/zones` ; FK ajoutées et
+  **migration de données** (`zones/0004`) : ville par défaut « DLA — Douala », rétro-remplissage
+  de toutes les zones/clients/tricycles + personnel non-administrateur ; puis passage des FK en
+  `null=False` (`zones/0005`, `clients/0005`, `flotte/0003`).
+- **Couche d'accès** `apps/comptes/acces.py` : `acces_global` (super-user / administrateur /
+  requête non authentifiée = ouvert tant que l'auth web n'est pas branchée), `ville_de`,
+  `restreindre(qs, user, chemin=…)` (acteur sans ville → ne voit **rien**), et
+  `assert_meme_ville(user, objet, chemin=…)` (accès croisé par pk → **404** « invisible », pour ne
+  pas révéler l'existence des données d'une autre ville ; `Http404` géré par le back-office ET DRF).
+- **Enrôlement** : `enroler_domicile(agent=…)` fixe la ville du client sur celle de l'agent, et
+  `zone_pour_point(ville=…)` résout la zone **dans cette ville** ; auto-inscription publique
+  rattachée à la zone trouvée (ou ville par défaut si hors zone).
+- **Scoping** appliqué à **toutes les vues back-office** (clients, collectes/tournées, paiements,
+  abonnements/relances, flotte, réclamations, rapports/tableau de bord & rentabilité, pilote, zones,
+  tarification) et aux **endpoints superviseur** de l'API (`decisions-absence` liste + décider),
+  avec gardes `assert_meme_ville` sur les objets ciblés par pk (y compris passages/incidents/prise
+  de service côté collecteur).
+- **Admin Django** : modèle `Ville` enregistré ; `ville` ajoutée aux admins Utilisateur, Zone,
+  Client, Tricycle (colonnes + filtres).
+- **Apps mobiles** : le JWT porte `ville_id`/`ville_nom` ; les apps Personnel et Client affichent
+  le nom de la ville. Le cloisonnement reste **garanti côté serveur** (querysets filtrés).
+- **Seeds** : `seed_demo` crée **deux villes** (DLA — Douala, YDE — Yaoundé), répartit zones/
+  clients/personnel, et dote chaque ville de son agent + collecteur (identifiants démo DLA
+  conservés : collecteur +237600000002 / « ecocity »).
+- **Tests** : `apps/comptes/tests/test_multiville.py` (5 tests) — `acces_global` par rôle,
+  enrôlement héritant la ville, `restreindre` par ville, liste/fiche back-office cloisonnées
+  (accès croisé → 404), API décisions-absence cloisonnée. **243 tests back-end verts**, ruff OK,
+  `makemigrations --check` propre, builds `mobile-personnel`/`mobile-client` OK.
+
+## Limites connues (après cette étape)
+- Les **jours fériés** (`zones.JourFerie`) restent **globaux** (une décision pour toutes les
+  villes) — cloisonnement par ville reporté.
+- L'**admin Django n'est pas cloisonné** : réservé aux super-users (accès global assumé).
+- Les **tâches Celery** périodiques (relances, agrégats, réconciliation) traitent **toutes** les
+  villes (traitement système, pas une consultation d'acteur). Les sélecteurs exposent un paramètre
+  `ville=…` pour les écrans ; les tâches passent `None` (global).
+- `seed_demo --force` ne purge pas tout le graphe (Paiement/Avoir/Réclamation/faits/flotte) :
+  lacune **pré-existante** sur une base déjà peuplée par d'autres seeds (vitrine/pilote).
+- `seed_vitrine`/`seed_pilote` restent **mono-ville** (rattachés à la ville par défaut).
+
+---
+
+## 10.7 — Programme auto-généré par zone + QR garanti pour le réabonnement (2026-11-23)
+
+**Vérification demandée.** Le **programme de collecte est déjà généré automatiquement** à partir
+de la **zone du domicile** et de ses **jours de passage** : `souscrire()` → `generer_programme()`
+parcourt la période de l'abonnement et crée une collecte pour chaque `jour` de `Zone.jours`
+(+ décisions de fériés, exclusion des absences, compensations), en rattachant chaque collecte à
+la tournée de la zone/date. Couvert par `test_souscrire_genere_le_programme` (8 collectes =
+4 lundis + 4 jeudis). Un domicile **hors zone** (zone nulle) n'a pas de programme : par conception.
+
+**QR garanti.** Nouveau helper idempotent `clients.services.assurer_qr(domicile)` (récupère le QR
+attribué actif ou en attribue un). Appelé désormais à l'**enrôlement** (`enroler_domicile`), à
+l'**auto-inscription publique** (`inscrire_prospect`) et à la **souscription** (`souscrire`) : ainsi
+**chaque client dispose toujours de son QR pour (ré)abonner par scan** (et pour la confirmation de
+collecte). L'endpoint agent et `qrpdf.qr_du_domicile` passent par ce helper. Tests :
+`test_enroler_attribue_un_qr_automatiquement`, `test_assurer_qr_est_idempotent`,
+`test_souscrire_garantit_un_qr_pour_le_reabonnement`. **246 tests verts.**
+
+---
+
+## 10.8 — Fiche QR en PDF à l'enrôlement (app Personnel) (2026-11-23)
+
+À l'enrôlement, l'agent peut **télécharger la fiche QR en PDF**, au **rendu identique** à celui
+du dashboard (réutilise `clients.qrpdf.pdf_qr_domicile`). Nouvel endpoint **cloisonné par ville**
+`GET /api/v1/agent/domiciles/<id>/qr.pdf` (`AgentQrPdfView`, permission `EstAgent` +
+`assert_meme_ville`) ; la réponse d'enrôlement renvoie désormais le chemin `qr_pdf`. Client TS :
+`telechargerQrPdfDomicile(id)` (via `telechargerBinaire`) ; app **mobile-personnel** : bouton
+« Télécharger le QR (PDF) » sur l'écran de succès (helper `native/telechargerPdf.ts`,
+web = blob, natif = Filesystem + feuille de partage). Deps ajoutées à mobile-personnel :
+`@capacitor/filesystem`, `@capacitor/share`. Tests : `test_agent_telecharge_la_fiche_qr_en_pdf`,
+`test_agent_ne_telecharge_pas_le_qr_d_une_autre_ville`. **248 tests back-end, 16 api-client,
+25 mobile-personnel — verts.**
 
 ---

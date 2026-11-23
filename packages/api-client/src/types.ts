@@ -140,6 +140,8 @@ export interface DomicileResume {
   abonnement_fin: string | null;
   /** Montants de renouvellement par durée (vide si aucun tarif validé). */
   montants: MontantsRenouvellement;
+  /** Jeton du QR du domicile (affichage hors-ligne). null tant que l'agent n'a pas posé le QR. */
+  qr_jeton?: string | null;
 }
 
 /** Domicile résolu par un scan QR, prêt pour le renouvellement. */
@@ -215,6 +217,8 @@ export interface EnrolementResultat {
   zone: string | null;
   hors_zone: boolean;
   qr_jeton: string;
+  /** Chemin de la fiche PDF du QR (même rendu que le dashboard), à télécharger sur place. */
+  qr_pdf: string;
   statut: string;
 }
 
@@ -255,4 +259,24 @@ export interface SignalementAbsenceEntree {
   debut: string;
   fin: string;
   motif?: string;
+}
+
+/** Auto-inscription d'un client depuis l'app (public). */
+export interface InscriptionEntree {
+  nom: string;
+  telephone: string;
+  mot_de_passe: string;
+  lat: number;
+  lng: number;
+  email?: string;
+  repere?: string;
+  nb_personnes?: number;
+  volume?: string;
+}
+
+export interface InscriptionResultat {
+  domicile_id: string;
+  zone: string | null;
+  hors_zone: boolean;
+  statut: string;
 }

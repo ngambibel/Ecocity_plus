@@ -10,6 +10,9 @@ urlpatterns = [
     path("qr-codes/", views.qrcodes_liste, name="qrcodes"),
     path("qr-codes/generer/", views.qr_generer_lot, name="qr-generer"),
     path("qr-codes/<uuid:pk>/desactiver/", views.qr_desactiver, name="qr-desactiver"),
+    # PDF des QR (fiche individuelle d'un domicile, planche d'une zone 9/page)
+    path("qr-codes/domicile/<uuid:pk>.pdf", views.domicile_qr_pdf, name="qr-domicile-pdf"),
+    path("qr-codes/zone/<uuid:pk>.pdf", views.zone_qr_pdf, name="qr-zone-pdf"),
     # Page publique d'inscription (prospect) — Étape 9
     path("rejoindre/", views.inscription, name="inscription"),
     # Absences (signalements client traités par l'admin) — Étape 9

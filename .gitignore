@@ -20,6 +20,11 @@ db.sqlite3
 !.env.example
 !.env.prod.example
 
+# Firebase / FCM — clé de compte de service (NE JAMAIS committer)
+backend/secrets/
+**/fcm-service-account*.json
+google-services.json
+
 # Sauvegardes de base de données
 infra/backups/
 
@@ -27,6 +32,12 @@ infra/backups/
 node_modules/
 dist/
 .capacitor/
+
+# Capacitor : projet natif Android généré (régénérable via `npx cap add android` + `cap sync`)
+android/
+# Clés de signature Android (NE JAMAIS committer)
+*.keystore
+*.jks
 
 # OS / IDE
 .DS_Store

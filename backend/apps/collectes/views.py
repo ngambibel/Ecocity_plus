@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 
 from apps.collectes.models import DecisionAbsence, DecisionAbsenceCollecte
 from apps.collectes.services import decider_absence
+from apps.comptes.acces import assert_meme_ville, restreindre
 from apps.comptes.models import Role, Utilisateur
 from apps.core.backoffice import acteur_courant, adresse_ip
 from apps.core.exceptions import ErreurMetier
@@ -34,8 +35,13 @@ _ARRETS_ACTIFS = Q(
 )
 
 
-def _collecteurs_actifs():
-    return Utilisateur.objects.filter(role=Role.COLLECTEUR, is_active=True).order_by("nom", "telephone")
+def _collecteurs_actifs(acteur=None):
+    """Collecteurs actifs visibles par l'acteur (cloisonnés à sa ville)."""
+    return restreindre(
+        Utilisateur.objects.filter(role=Role.COLLECTEUR, is_active=True).order_by("nom", "telephone"),
+        acteur,
+        chemin="ville",
+    )
 
 
 def _ligne_tournee(t) -> dict:
@@ -49,7 +55,8 @@ def _ligne_tournee(t) -> dict:
 
 
 def tournees_liste(request):
-    tournees = (
+    acteur = acteur_courant(request)
+    tournees = restreindre(
         Tournee.objects.select_related("zone", "collecteur")
         .annotate(
             n_total=Count("collectes"),
@@ -57,13 +64,15 @@ def tournees_liste(request):
             n_faites=Count("collectes", filter=Q(collectes__statut=StatutCollecte.EFFECTUEE)),
             n_manquees=Count("collectes", filter=Q(collectes__statut=StatutCollecte.MANQUEE)),
         )
-        .order_by("-date", "zone__code")[:100]
-    )
+        .order_by("-date", "zone__code"),
+        acteur,
+        chemin="zone__ville",
+    )[:100]
     lignes = [_ligne_tournee(t) for t in tournees]
     ctx = {
         "lignes": lignes,
         "total": len(lignes),
-        "collecteurs": _collecteurs_actifs(),
+        "collecteurs": _collecteurs_actifs(acteur),
         "n_depassees": sum(1 for ligne in lignes if ligne["depassee"]),
     }
     return render(request, "tournees/liste.html", ctx)
@@ -71,11 +80,14 @@ def tournees_liste(request):
 
 @require_POST
 def tournee_affecter(request, pk):
+    acteur = acteur_courant(request)
     tournee = get_object_or_404(Tournee.objects.select_related("zone", "collecteur"), pk=pk)
+    assert_meme_ville(acteur, tournee, chemin="zone.ville")
     collecteur_id = request.POST.get("collecteur") or ""
     try:
         if collecteur_id:
             collecteur = get_object_or_404(Utilisateur, pk=collecteur_id)
+            assert_meme_ville(acteur, collecteur, chemin="ville")
             affecter_collecteur(
                 tournee, collecteur, acteur=acteur_courant(request), adresse_ip=adresse_ip(request)
             )
@@ -95,14 +107,16 @@ def tournee_affecter(request, pk):
             )
             .get(pk=pk)
         )
-        ctx = {"l": _ligne_tournee(t), "collecteurs": _collecteurs_actifs()}
+        ctx = {"l": _ligne_tournee(t), "collecteurs": _collecteurs_actifs(acteur)}
         return render(request, "tournees/_ligne.html", ctx)
     # Formulaire classique (écran live) : on revient sur la page d'origine pour voir les messages.
     return redirect(request.META.get("HTTP_REFERER") or "collectes_web:tournees")
 
 
 def tournee_live(request, pk):
+    acteur = acteur_courant(request)
     tournee = get_object_or_404(Tournee.objects.select_related("zone", "collecteur"), pk=pk)
+    assert_meme_ville(acteur, tournee, chemin="zone.ville")
     collectes = (
         CollectePlanifiee.objects.filter(tournee=tournee)
         .select_related("domicile__client")
@@ -143,7 +157,7 @@ def tournee_live(request, pk):
         "n_actifs": n_actifs,
         "capacite": tournee.zone.capacite_cible,
         "depassee": capacite_depassee(n_actifs, tournee.zone.capacite_cible),
-        "collecteurs": _collecteurs_actifs(),
+        "collecteurs": _collecteurs_actifs(acteur),
         "prise": prise,
         "km": km,
         "passages": passages,
@@ -163,10 +177,12 @@ def _ligne_decision(dec: DecisionAbsence) -> dict:
 
 
 def decisions_liste(request):
-    en_attente = (
+    en_attente = restreindre(
         DecisionAbsence.objects.filter(decide_le__isnull=True)
         .select_related("passage__collecte__domicile__client")
-        .order_by("cree_le")
+        .order_by("cree_le"),
+        acteur_courant(request),
+        chemin="passage__collecte__domicile__client__ville",
     )
     lignes = [_ligne_decision(d) for d in en_attente]
     return render(request, "decisions/liste.html", {"lignes": lignes, "total": len(lignes)})
@@ -176,6 +192,9 @@ def decisions_liste(request):
 def decision_trancher(request, pk):
     decision = get_object_or_404(
         DecisionAbsence.objects.select_related("passage__collecte__domicile__client"), pk=pk
+    )
+    assert_meme_ville(
+        acteur_courant(request), decision, chemin="passage.collecte.domicile.client.ville"
     )
     choix = request.POST.get("choix")
     if choix not in DecisionAbsenceCollecte.values:

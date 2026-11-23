@@ -5,9 +5,10 @@ from apps.flotte.models import Maintenance, Panne, PlanMaintenance, PleinCarbura
 
 @admin.register(Tricycle)
 class TricycleAdmin(admin.ModelAdmin):
-    list_display = ["code", "immatriculation", "zone", "statut", "actif", "km"]
-    list_filter = ["statut", "actif", "zone"]
+    list_display = ["code", "immatriculation", "ville", "zone", "statut", "actif", "km"]
+    list_filter = ["statut", "actif", "ville", "zone"]
     search_fields = ["code", "immatriculation"]
+    list_select_related = ["ville", "zone"]
 
 
 @admin.register(PleinCarburant)

@@ -27,11 +27,14 @@ def _horo(jour):
 
 @pytest.fixture
 def ctx():
+    from apps.zones.services import ville_par_defaut
+
     poly = MultiPolygon(Polygon([(9.70, 4.05), (9.71, 4.05), (9.71, 4.06), (9.70, 4.06), (9.70, 4.05)]))
     creer_zone(code="Z1", nom="Akwa", polygone=poly, jours=[0, 3], prix_plancher=3000)
-    agent = Utilisateur.objects.create_user(telephone="+237600000009", role=Role.AGENT)
-    collecteur = Utilisateur.objects.create_user(telephone="+237600000010", role=Role.COLLECTEUR)
-    superviseur = Utilisateur.objects.create_user(telephone="+237600000011", role=Role.SUPERVISEUR)
+    v = ville_par_defaut()
+    agent = Utilisateur.objects.create_user(telephone="+237600000009", role=Role.AGENT, ville=v)
+    collecteur = Utilisateur.objects.create_user(telephone="+237600000010", role=Role.COLLECTEUR, ville=v)
+    superviseur = Utilisateur.objects.create_user(telephone="+237600000011", role=Role.SUPERVISEUR, ville=v)
     dom = enroler_domicile(nom="Awa", telephone="+237655000111", position=POS, precision_gps=5.0)
     attribuer_qr(dom)
     proposer_tarif(domicile=dom, montant_mensuel=3000, auteur=agent, applicable_a_partir_du=dt.date(2026, 1, 1))

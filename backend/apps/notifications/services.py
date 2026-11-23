@@ -12,7 +12,13 @@ import logging
 
 from apps.core.exceptions import ErreurValidation
 from apps.integrations.registry import passerelle
-from apps.notifications.models import Canal, Message, ModeleMessage, Statut
+from apps.notifications.models import (
+    Canal,
+    Message,
+    ModeleMessage,
+    NotificationInterne,
+    Statut,
+)
 
 logger = logging.getLogger("ecocity.notifications")
 
@@ -96,3 +102,32 @@ def notifier(destinataire, evenement: str, contexte: dict | None = None, *, cana
         messages.append(message)
 
     return messages
+
+
+def notifier_administrateurs(
+    evenement: str,
+    contexte: dict | None = None,
+    *,
+    titre: str,
+    corps: str = "",
+    lien: str = "",
+) -> int:
+    """Notifie **tous les administrateurs** d'un événement.
+
+    Pour chaque admin : crée une **notification interne** (la cloche du back-office, toujours
+    visible) puis tente le **push + e-mail** via `notifier()` (ignoré en silence si pas de
+    gabarit/appareil/adresse). Renvoie le nombre d'administrateurs notifiés.
+
+    Import local du modèle Utilisateur pour éviter un cycle d'import au chargement de l'app.
+    """
+    from apps.comptes.models import Role, Utilisateur
+
+    contexte = contexte or {}
+    admins = list(Utilisateur.objects.filter(role=Role.ADMINISTRATEUR, is_active=True))
+    for admin in admins:
+        NotificationInterne.objects.create(
+            destinataire=admin, evenement=evenement, titre=titre, corps=corps, lien=lien
+        )
+        # Push + e-mail : réel une fois les gabarits/appareils en place, simulé en dev.
+        notifier(admin, evenement, contexte)
+    return len(admins)

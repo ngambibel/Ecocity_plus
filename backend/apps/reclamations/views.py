@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.comptes.acces import assert_meme_ville, restreindre
 from apps.core.backoffice import acteur_courant
 from apps.core.dates import aujourdhui
 from apps.core.exceptions import ErreurMetier
@@ -25,21 +26,23 @@ def _ligne_ouverte(r, maintenant):
 
 
 def reclamations_liste(request):
+    acteur = acteur_courant(request)
     maintenant = timezone.now()
+    reclamations_ville = restreindre(Reclamation.objects, acteur, chemin="client__ville")
     ouvertes = list(
-        Reclamation.objects.filter(statut=StatutReclamation.OUVERTE)
+        reclamations_ville.filter(statut=StatutReclamation.OUVERTE)
         .select_related("client", "collecte__domicile__zone", "passage")
         .order_by("echeance")
     )
     lignes = [_ligne_ouverte(r, maintenant) for r in ouvertes]
     recentes = list(
-        Reclamation.objects.exclude(statut=StatutReclamation.OUVERTE)
+        reclamations_ville.exclude(statut=StatutReclamation.OUVERTE)
         .select_related("client", "collecte__domicile__zone")
         .order_by("-decide_le")[:30]
     )
 
     # KPIs.
-    decidees = Reclamation.objects.exclude(statut=StatutReclamation.OUVERTE)
+    decidees = reclamations_ville.exclude(statut=StatutReclamation.OUVERTE)
     n_dec = decidees.count()
     n_fondees = decidees.filter(statut=StatutReclamation.ACCEPTEE).count()
     delai = (
@@ -49,7 +52,7 @@ def reclamations_liste(request):
     delai_h = round(delai.total_seconds() / 3600) if delai else 0
     auj = aujourdhui()
     avoirs_mois = (
-        Reclamation.objects.filter(
+        reclamations_ville.filter(
             statut=StatutReclamation.ACCEPTEE, decide_le__year=auj.year, decide_le__month=auj.month
         ).aggregate(s=Sum("montant_avoir"), n=Count("id"))
     )
@@ -81,6 +84,7 @@ def reclamations_liste(request):
 @require_POST
 def reclamation_trancher(request, pk):
     reclamation = get_object_or_404(Reclamation, pk=pk)
+    assert_meme_ville(acteur_courant(request), reclamation, chemin="client.ville")
     choix = request.POST.get("choix")
     if choix not in {"accepter", "rejeter"}:
         messages.error(request, "Décision invalide.")

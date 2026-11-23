@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.abonnements.models import Abonnement, StatutAbonnement
 from apps.collectes.models import DecisionAbsence, Passage, StatutPassage
+from apps.comptes.acces import restreindre, ville_de
 from apps.core.backoffice import acteur_courant
 from apps.core.dates import FUSEAU_DOUALA, aujourdhui
 from apps.flotte.models import StatutTricycle, Tricycle
@@ -34,9 +35,13 @@ def _initiales(user) -> str:
     return (source[:2]).upper()
 
 
-def _collectes_par_heure(jour) -> list[dict]:
+def _collectes_par_heure(jour, acteur=None) -> list[dict]:
     """Nombre de collectes validées par heure locale (6 h → 12 h) pour l'histogramme."""
-    passages = Passage.objects.filter(statut=StatutPassage.COLLECTE, recu_le__date=jour)
+    passages = restreindre(
+        Passage.objects.filter(statut=StatutPassage.COLLECTE, recu_le__date=jour),
+        acteur,
+        chemin="collecte__domicile__client__ville",
+    )
     compte: dict[int, int] = {}
     for p in passages:
         h = timezone.localtime(p.recu_le, FUSEAU_DOUALA).hour
@@ -62,14 +67,18 @@ def tableau_de_bord(request):
     prenom = (getattr(acteur, "nom", "") or getattr(acteur, "telephone", "") or "").split(" ")[0]
 
     tournees = list(
-        Tournee.objects.filter(date=jour)
-        .select_related("zone", "collecteur", "tricycle")
-        .annotate(
-            n_total=Count("collectes"),
-            n_faites=Count("collectes", filter=Q(collectes__statut=StatutCollecte.EFFECTUEE)),
-            n_manquees=Count("collectes", filter=Q(collectes__statut=StatutCollecte.MANQUEE)),
+        restreindre(
+            Tournee.objects.filter(date=jour)
+            .select_related("zone", "collecteur", "tricycle")
+            .annotate(
+                n_total=Count("collectes"),
+                n_faites=Count("collectes", filter=Q(collectes__statut=StatutCollecte.EFFECTUEE)),
+                n_manquees=Count("collectes", filter=Q(collectes__statut=StatutCollecte.MANQUEE)),
+            )
+            .order_by("zone__code"),
+            acteur,
+            chemin="zone__ville",
         )
-        .order_by("zone__code")
     )
 
     cartes_tournee = []
@@ -91,14 +100,24 @@ def tableau_de_bord(request):
     pct_jour = round(100 * collectes_faites / collectes_total) if collectes_total else 0
     taux = round(100 * collectes_faites / dus, 1) if dus else 0
 
-    paie_jour = Paiement.objects.filter(statut=StatutPaiement.CONFIRME, cree_le__date=jour).aggregate(
-        total=Sum("montant"), n=Count("id")
-    )
-    mrr = Abonnement.objects.filter(statut=StatutAbonnement.ACTIF).aggregate(s=Sum("tarif_mensuel"))["s"] or 0
+    paie_jour = restreindre(
+        Paiement.objects.filter(statut=StatutPaiement.CONFIRME, cree_le__date=jour),
+        acteur,
+        chemin="client__ville",
+    ).aggregate(total=Sum("montant"), n=Count("id"))
+    mrr = restreindre(
+        Abonnement.objects.filter(statut=StatutAbonnement.ACTIF),
+        acteur,
+        chemin="domicile__client__ville",
+    ).aggregate(s=Sum("tarif_mensuel"))["s"] or 0
 
     # Flux de paiements récents (Mobile Money).
     flux = []
-    for p in Paiement.objects.filter(moyen=MoyenPaiement.MOBILE_MONEY).select_related("client").order_by("-cree_le")[:4]:
+    for p in restreindre(
+        Paiement.objects.filter(moyen=MoyenPaiement.MOBILE_MONEY).select_related("client").order_by("-cree_le"),
+        acteur,
+        chemin="client__ville",
+    )[:4]:
         flux.append({
             "p": p,
             "op": "MTN" if p.operateur == Operateur.MTN else "OM",
@@ -107,10 +126,23 @@ def tableau_de_bord(request):
         })
 
     # Incidents à traiter.
-    decisions_attente = DecisionAbsence.objects.filter(decide_le__isnull=True).count()
-    suspects = Passage.objects.filter(recu_le__date=jour, suspect=True).count()
-    acces_ko = Passage.objects.filter(recu_le__date=jour, statut=StatutPassage.ACCES_IMPOSSIBLE).count()
-    pannes = list(Tricycle.objects.filter(statut=StatutTricycle.EN_PANNE).select_related("zone"))
+    decisions_attente = restreindre(
+        DecisionAbsence.objects.filter(decide_le__isnull=True),
+        acteur,
+        chemin="passage__collecte__domicile__client__ville",
+    ).count()
+    passages_jour = restreindre(
+        Passage.objects.filter(recu_le__date=jour), acteur, chemin="collecte__domicile__client__ville"
+    )
+    suspects = passages_jour.filter(suspect=True).count()
+    acces_ko = passages_jour.filter(statut=StatutPassage.ACCES_IMPOSSIBLE).count()
+    pannes = list(
+        restreindre(
+            Tricycle.objects.filter(statut=StatutTricycle.EN_PANNE).select_related("zone"),
+            acteur,
+            chemin="ville",
+        )
+    )
     arrets_a_reaffecter = sum(
         arrets_actifs(t) - t.n_faites for t in tournees if t.tricycle and t.tricycle in pannes
     )
@@ -122,7 +154,11 @@ def tableau_de_bord(request):
         for t in tournees
         if capacite_depassee(arrets_actifs(t), t.zone.capacite_cible)
     ]
-    fiches_sous_plancher = FicheTarifaire.objects.filter(statut=StatutFiche.EN_ATTENTE).count()
+    fiches_sous_plancher = restreindre(
+        FicheTarifaire.objects.filter(statut=StatutFiche.EN_ATTENTE),
+        acteur,
+        chemin="domicile__client__ville",
+    ).count()
 
     ctx = {
         "jour": jour,
@@ -146,10 +182,10 @@ def tableau_de_bord(request):
         "arrets_a_reaffecter": arrets_a_reaffecter,
         "n_incidents": n_incidents,
         "flux": flux,
-        "heures": _collectes_par_heure(jour),
+        "heures": _collectes_par_heure(jour, acteur),
         "capacites": capacites,
         "fiches_sous_plancher": fiches_sous_plancher,
-        "maintenances": maintenances_dues(),
+        "maintenances": maintenances_dues(ville=ville_de(acteur)),
     }
     return render(request, "tableau_de_bord.html", ctx)
 
@@ -165,15 +201,21 @@ def rentabilite(request):
     from apps.rapports.models import FaitTricycleMois
     from apps.rapports.services import zones_marge_negative_deux_mois
 
+    acteur = acteur_courant(request)
     auj = aujourdhui()
     annee, mois = (auj.year - 1, 12) if auj.month == 1 else (auj.year, auj.month - 1)
 
+    doms_ville = restreindre(Domicile.objects, acteur, chemin="client__ville")
     # Domiciles actifs par zone (pour « clients » du tableau).
     doms_par_zone: dict = {}
-    for row in Domicile.objects.values("zone").annotate(n=Count("id")):
+    for row in doms_ville.values("zone").annotate(n=Count("id")):
         doms_par_zone[row["zone"]] = row["n"]
 
-    faits = FaitZoneMois.objects.filter(annee=annee, mois=mois).select_related("zone").order_by("-marge")
+    faits = restreindre(
+        FaitZoneMois.objects.filter(annee=annee, mois=mois).select_related("zone").order_by("-marge"),
+        acteur,
+        chemin="zone__ville",
+    )
     lignes = []
     for f in faits:
         rev = f.revenu or 1
@@ -194,7 +236,9 @@ def rentabilite(request):
     maxv = 1
     for k in range(5, -1, -1):
         a, m = _mois_moins(annee, mois, k)
-        agg = FaitZoneMois.objects.filter(annee=a, mois=m).aggregate(r=Sum("revenu"), c=Sum("cout_total"))
+        agg = restreindre(
+            FaitZoneMois.objects.filter(annee=a, mois=m), acteur, chemin="zone__ville"
+        ).aggregate(r=Sum("revenu"), c=Sum("cout_total"))
         r, c = agg["r"] or 0, agg["c"] or 0
         maxv = max(maxv, r, c)
         serie.append({"label": dt.date(a, m, 1), "rev": r, "cout": c})
@@ -209,7 +253,13 @@ def rentabilite(request):
     serie_path = "M" + " L".join(points) if points else ""
 
     # Flotte : coût au km, conso ; anneau = efficience relative (meilleur coût/km = 100 %).
-    faits_tri = list(FaitTricycleMois.objects.filter(annee=annee, mois=mois).select_related("tricycle"))
+    faits_tri = list(
+        restreindre(
+            FaitTricycleMois.objects.filter(annee=annee, mois=mois).select_related("tricycle"),
+            acteur,
+            chemin="tricycle__ville",
+        )
+    )
     cpks = [f.cout_par_km for f in faits_tri if f.cout_par_km] or [1]
     meilleur = min(cpks)
     tricycles = []
@@ -220,6 +270,9 @@ def rentabilite(request):
     # Décision à prendre : zone en marge négative 2 mois de suite.
     a_prec, m_prec = _mois_moins(annee, mois, 1)
     zones_neg = zones_marge_negative_deux_mois(annee, mois)
+    ville_acteur = ville_de(acteur)
+    if ville_acteur is not None:
+        zones_neg = [z for z in zones_neg if z.ville_id == ville_acteur.pk]
     decision = None
     if zones_neg:
         z = zones_neg[0]
@@ -229,12 +282,14 @@ def rentabilite(request):
                     "clients": doms_par_zone.get(z.id, 0)}
 
     # KPIs.
-    mobile = Paiement.objects.filter(moyen=MoyenPaiement.MOBILE_MONEY)
+    mobile = restreindre(
+        Paiement.objects.filter(moyen=MoyenPaiement.MOBILE_MONEY), acteur, chemin="client__ville"
+    )
     n_mobile = mobile.count()
     n_impayes = mobile.filter(statut__in=[StatutPaiement.EN_ATTENTE, StatutPaiement.ECHOUE]).count()
-    doms_abonnes = Domicile.objects.filter(abonnements__isnull=False).distinct().count()
+    doms_abonnes = doms_ville.filter(abonnements__isnull=False).distinct().count()
     doms_renouv = (
-        Domicile.objects.annotate(na=Count("abonnements")).filter(na__gte=2).count()
+        doms_ville.annotate(na=Count("abonnements")).filter(na__gte=2).count()
     )
     km_total = sum(f.km for f in faits_tri)
 

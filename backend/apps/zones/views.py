@@ -9,6 +9,8 @@ from django.db.models import Count
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
+from apps.comptes.acces import restreindre, ville_de
+from apps.core.backoffice import acteur_courant
 from apps.core.exceptions import ErreurMetier
 from apps.zones.models import Zone
 from apps.zones.services import creer_zone
@@ -21,9 +23,10 @@ def _libelle_jours(jours: list[int]) -> str:
 
 
 def zones_liste(request):
-    zones = (
-        Zone.objects.annotate(nb_domiciles=Count("domiciles"))
-        .order_by("code")
+    zones = restreindre(
+        Zone.objects.annotate(nb_domiciles=Count("domiciles")).order_by("code"),
+        acteur_courant(request),
+        chemin="ville",
     )
     lignes = []
     for z in zones:
@@ -73,6 +76,9 @@ def zone_nouvelle(request):
                 jours=donnees["jours"],
                 prix_plancher=int(donnees["prix_plancher"] or 0),
                 capacite_cible=int(donnees["capacite_cible"] or 0),
+                # Superviseur : sa ville ; administrateur global : ville par défaut (choix fin
+                # via l'admin Django). Évite qu'une zone atterrisse dans une autre ville.
+                ville=ville_de(acteur_courant(request)),
             )
         except (ErreurMetier, ValidationError, ValueError) as exc:
             message = exc.message if isinstance(exc, ErreurMetier) else str(exc)

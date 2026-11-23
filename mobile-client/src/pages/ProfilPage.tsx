@@ -50,14 +50,23 @@ export function ProfilPage() {
         <IonToolbar><IonTitle>Profil</IonTitle></IonToolbar>
       </IonHeader>
       <IonContent className="ion-padding">
-        <IonList inset>
-          <IonItem>
-            <IonLabel>
-              <h2>{claims?.nom || "Client"}</h2>
-              <p>{claims?.role}</p>
-            </IonLabel>
-          </IonItem>
-        </IonList>
+        <div style={{ textAlign: "center", padding: "18px 0 8px" }}>
+          <div
+            style={{
+              width: 76, height: 76, margin: "0 auto 12px", borderRadius: "50%",
+              background: "var(--eco-grad)", display: "grid", placeItems: "center",
+              fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 28, color: "#fff",
+              boxShadow: "0 10px 26px rgba(242,106,27,.35)",
+            }}
+          >
+            {(claims?.nom || "C").trim().slice(0, 2).toUpperCase()}
+          </div>
+          <h2 style={{ margin: 0, fontWeight: 800 }}>{claims?.nom || "Client"}</h2>
+          <p style={{ margin: "2px 0 0", opacity: 0.55, textTransform: "capitalize" }}>
+            {claims?.role}
+            {claims?.ville_nom ? ` · ${claims.ville_nom}` : ""}
+          </p>
+        </div>
 
         {!estClient && (
           <IonNote color="warning" style={{ display: "block", padding: "0 16px 12px" }}>

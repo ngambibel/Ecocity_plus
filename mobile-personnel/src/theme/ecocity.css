@@ -1,0 +1,259 @@
+/* Polish visuel EcoCity (app Client) — par-dessus le thème Ionic.
+ * Charte : braise #C2410C · orange #F26A1B · flamme #FF8A3D · ambre #FFB547 · fond #0B090C. */
+
+:root {
+  --eco-flamme: #ff8a3d;
+  --eco-orange: #f26a1b;
+  --eco-braise: #c2410c;
+  --eco-ambre: #ffb547;
+  --eco-grad: linear-gradient(135deg, #ff8a3d 0%, #f26a1b 55%, #c2410c 100%);
+  --eco-surface: #141016;
+  --eco-surface-2: #1b1621;
+  --eco-line: #2a2430;
+}
+
+/* Fond dégradé discret, flammes braise en halo. */
+ion-content.eco-bg::part(background) {
+  background:
+    radial-gradient(1200px 520px at 15% -10%, rgba(242, 106, 27, 0.16), transparent 60%),
+    radial-gradient(900px 480px at 110% 10%, rgba(255, 181, 71, 0.1), transparent 55%),
+    #0b090c;
+}
+
+/* Écran d'accueil auth : bloc héro centré. */
+.eco-hero {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 10vh 4px 24px;
+}
+.eco-logo {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: var(--eco-grad);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  box-shadow: 0 10px 30px rgba(242, 106, 27, 0.35);
+  margin-bottom: 18px;
+}
+.eco-title {
+  font-weight: 800;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  margin: 0;
+  background: linear-gradient(90deg, #fff 0%, var(--eco-flamme) 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.eco-sub {
+  margin: 4px 0 0;
+  opacity: 0.62;
+}
+
+/* Carte de contenu brandée. */
+.eco-card {
+  background: var(--eco-surface);
+  border: 1px solid var(--eco-line);
+  border-radius: 18px;
+  padding: 16px;
+}
+
+/* Boutons primaires en dégradé flamme. */
+ion-button.eco-cta {
+  --background: var(--eco-grad);
+  --background-activated: var(--eco-braise);
+  --background-hover: var(--eco-flamme);
+  --border-radius: 14px;
+  --box-shadow: 0 8px 22px rgba(242, 106, 27, 0.32);
+  --color: #fff;
+  font-weight: 700;
+  height: 50px;
+}
+
+/* Champs de saisie en cartes arrondies. */
+.eco-field {
+  --background: var(--eco-surface-2);
+  --border-radius: 14px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--eco-line);
+  border-radius: 14px;
+}
+
+/* Lien secondaire (basculer connexion/inscription). */
+.eco-switch {
+  text-align: center;
+  margin-top: 18px;
+  opacity: 0.85;
+}
+.eco-switch a {
+  color: var(--eco-flamme);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Carte Leaflet pour l'épingle d'inscription. */
+.eco-pin-map {
+  height: 230px;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--eco-line);
+}
+
+/* En-têtes de page plus doux. */
+ion-toolbar.eco-toolbar {
+  --background: transparent;
+  --border-width: 0;
+}
+ion-title.eco-page-title {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Barre d'onglets : accent flamme sur l'onglet actif. */
+ion-tab-bar {
+  --background: #100c13;
+  border-top: 1px solid var(--eco-line);
+}
+ion-tab-button.tab-selected {
+  --color-selected: var(--eco-flamme);
+}
+
+/* Logo complet dans le hero de connexion/présentation. */
+.eco-logo-img {
+  display: block;
+  width: 190px;
+  max-width: 62%;
+  height: auto;
+  margin: 0 auto 10px;
+  filter: drop-shadow(0 10px 26px rgba(242, 106, 27, 0.28));
+}
+.eco-logo-img.sm {
+  width: 120px;
+  margin-bottom: 6px;
+}
+
+/* ======================================================================
+   Polices de marque + thème Ionic global (harmonisation des écrans).
+   ====================================================================== */
+@font-face {
+  font-family: "Sora";
+  src: url("/fonts/sora.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Titres en Sora (reste du texte en Inter via --ion-font-family). */
+.eco-title,
+ion-title,
+ion-card-title,
+h1, h2, h3 {
+  font-family: "Sora", "Inter", system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+/* Fond de marque discret sur tous les écrans (le login garde son halo via .eco-bg). */
+ion-content {
+  --background: radial-gradient(900px 420px at 12% -8%, rgba(242, 106, 27, 0.08), transparent 60%), #0b090c;
+}
+
+/* En-têtes. */
+ion-toolbar {
+  --background: #100c13;
+  --border-color: var(--eco-line);
+  --color: #f4f1ee;
+}
+ion-title {
+  font-weight: 800;
+}
+
+/* Cartes. */
+ion-card {
+  border-radius: 18px;
+  border: 1px solid var(--eco-line);
+  background: var(--eco-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+  margin: 12px;
+}
+ion-card-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+ion-card-subtitle {
+  color: var(--eco-flamme);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+/* Badges / chips de statut en pilule. */
+ion-badge {
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+  letter-spacing: 0.01em;
+}
+
+/* Boutons : coins doux, pas de MAJUSCULES forcées. */
+ion-button {
+  --border-radius: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Listes / items. */
+ion-item {
+  --background: var(--eco-surface);
+  --border-color: var(--eco-line);
+}
+ion-list {
+  background: transparent;
+}
+
+/* Petites notes plus lisibles. */
+ion-note {
+  font-size: 0.85rem;
+}
+
+/* Champ téléphone intelligent (indicatif pays + numéro local). */
+.eco-tel-label {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.7;
+  margin: 2px 2px 5px;
+}
+.eco-tel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--eco-surface-2);
+  border: 1px solid var(--eco-line);
+  border-radius: 14px;
+  padding: 2px 6px 2px 2px;
+  margin-bottom: 10px;
+}
+.eco-tel-pays {
+  --padding-start: 12px;
+  --padding-end: 6px;
+  min-width: 108px;
+  max-width: 128px;
+  border-right: 1px solid var(--eco-line);
+  font-weight: 600;
+}
+.eco-tel-num {
+  flex: 1;
+  --padding-start: 10px;
+}

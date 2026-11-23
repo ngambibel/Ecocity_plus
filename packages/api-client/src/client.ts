@@ -19,6 +19,8 @@ import type {
   EnrolementEntree,
   EnrolementResultat,
   IncidentEntree,
+  InscriptionEntree,
+  InscriptionResultat,
   IncidentResultat,
   JetonsAuth,
   PaiementResume,
@@ -177,6 +179,47 @@ export class EcoCityClient {
     this.majJetons(null);
   }
 
+  /**
+   * Télécharge un binaire authentifié (ex. PDF) en `ArrayBuffer`.
+   * Rafraîchit le jeton une fois sur 401, comme les requêtes JSON.
+   */
+  async telechargerBinaire(chemin: string, _reessai = false): Promise<ArrayBuffer> {
+    const entetes: Record<string, string> = {};
+    if (this._jetons) entetes["Authorization"] = `Bearer ${this._jetons.access}`;
+    let reponse: Response;
+    try {
+      reponse = await this.fetchImpl(`${this.baseUrl}${chemin}`, { headers: entetes });
+    } catch (cause) {
+      throw new ErreurReseau("Réseau indisponible.", cause);
+    }
+    if (reponse.status === 401 && !_reessai && this._jetons?.refresh) {
+      if (await this.rafraichir()) return this.telechargerBinaire(chemin, true);
+    }
+    if (!reponse.ok) throw await this.erreurDepuisReponse(reponse);
+    return reponse.arrayBuffer();
+  }
+
+  /** Enregistre le jeton push FCM de l'appareil courant (après connexion / rotation). */
+  enregistrerAppareil(e: {
+    identifiant_appareil: string;
+    jeton_fcm: string;
+    plateforme: "android" | "ios" | "web";
+  }): Promise<{ appareil_id: string; actif: boolean }> {
+    return this.requete("/api/v1/appareils/", { methode: "POST", corps: e });
+  }
+
+  /**
+   * Auto-inscription publique d'un client (compte + domicile prospect).
+   * Ne connecte pas : l'appelant enchaîne `obtenirJetons` avec les mêmes identifiants.
+   */
+  inscrire(e: InscriptionEntree): Promise<InscriptionResultat> {
+    return this.requete<InscriptionResultat>("/api/v1/moi/inscription/", {
+      methode: "POST",
+      corps: e,
+      auth: false,
+    });
+  }
+
   // --- Version-gating (public, au démarrage) -------------------------------
 
   /** Demande au serveur si l'app doit (obligatoire) ou peut (recommandee) se mettre à jour. */
@@ -299,5 +342,13 @@ export class EcoCityClient {
       methode: "POST",
       corps: e,
     });
+  }
+
+  /**
+   * Télécharge la fiche PDF du QR d'un domicile enrôlé (même rendu que le dashboard).
+   * Renvoie les octets du PDF (`ArrayBuffer`) ; l'appelant l'enregistre/partage.
+   */
+  telechargerQrPdfDomicile(domicileId: string): Promise<ArrayBuffer> {
+    return this.telechargerBinaire(`/api/v1/agent/domiciles/${domicileId}/qr.pdf`);
   }
 }

@@ -1,16 +1,10 @@
 import { ApiError, ErreurReseau } from "@ecocity/api-client";
-import {
-  IonButton,
-  IonContent,
-  IonInput,
-  IonItem,
-  IonList,
-  IonNote,
-  IonPage,
-  IonText,
-} from "@ionic/react";
+import { IonButton, IonContent, IonNote, IonPage } from "@ionic/react";
 import { useState } from "react";
 
+import logoFull from "../assets/logo_full.png";
+import { ChampMotDePasse } from "../components/ChampMotDePasse";
+import { ChampTelephone } from "../components/ChampTelephone";
 import { useAuth } from "../state/AuthContext";
 
 export function ConnexionPage() {
@@ -23,18 +17,24 @@ export function ConnexionPage() {
   async function soumettre(e: React.FormEvent) {
     e.preventDefault();
     setErreur(null);
+    if (!telephone) {
+      setErreur("Entre ton numéro de téléphone.");
+      return;
+    }
+    if (!motDePasse) {
+      setErreur("Entre ton mot de passe.");
+      return;
+    }
     setEnCours(true);
     try {
-      await seConnecter(telephone.trim(), motDePasse);
+      await seConnecter(telephone, motDePasse);
     } catch (err) {
       if (err instanceof ApiError) {
-        setErreur(
-          err.statut === 401 ? "Téléphone ou mot de passe incorrect." : err.message,
-        );
+        setErreur(err.statut === 401 ? "Téléphone ou mot de passe incorrect." : err.message);
       } else if (err instanceof ErreurReseau) {
-        setErreur("Réseau indisponible. Vérifie ta connexion.");
+        setErreur("Pas de connexion. Vérifie ton réseau et réessaie.");
       } else {
-        setErreur("Connexion impossible.");
+        setErreur("Connexion impossible pour le moment.");
       }
     } finally {
       setEnCours(false);
@@ -43,58 +43,27 @@ export function ConnexionPage() {
 
   return (
     <IonPage>
-      <IonContent className="ion-padding">
-        <div style={{ maxWidth: 420, margin: "0 auto", paddingTop: "12vh" }}>
-          <IonText color="primary">
-            <h1 style={{ fontWeight: 700, marginBottom: 4 }}>EcoCity</h1>
-          </IonText>
-          <IonText>
-            <p style={{ marginTop: 0, opacity: 0.7 }}>App Personnel — connexion</p>
-          </IonText>
+      <IonContent className="eco-bg ion-padding">
+        <div className="eco-hero" style={{ textAlign: "center" }}>
+          <img src={logoFull} alt="EcoCity" className="eco-logo-img" />
+          <p className="eco-sub">App Personnel — collecteur &amp; superviseur</p>
 
-          <form onSubmit={soumettre}>
-            <IonList inset>
-              <IonItem>
-                <IonInput
-                  label="Téléphone"
-                  labelPlacement="stacked"
-                  type="tel"
-                  inputmode="tel"
-                  autocomplete="username"
-                  placeholder="+2376XXXXXXXX"
-                  value={telephone}
-                  onIonInput={(e) => setTelephone(e.detail.value ?? "")}
-                  required
-                />
-              </IonItem>
-              <IonItem>
-                <IonInput
-                  label="Mot de passe"
-                  labelPlacement="stacked"
-                  type="password"
-                  autocomplete="current-password"
-                  value={motDePasse}
-                  onIonInput={(e) => setMotDePasse(e.detail.value ?? "")}
-                  required
-                />
-              </IonItem>
-            </IonList>
+          <form onSubmit={soumettre} style={{ marginTop: 26, textAlign: "left" }}>
+            <ChampTelephone onChange={setTelephone} />
+            <ChampMotDePasse value={motDePasse} onChange={setMotDePasse} autocomplete="current-password" />
 
             {erreur && (
-              <IonNote color="danger" style={{ display: "block", padding: "4px 16px" }}>
+              <IonNote color="danger" style={{ display: "block", padding: "8px 2px" }}>
                 {erreur}
               </IonNote>
             )}
 
-            <div className="ion-padding">
-              <IonButton
-                type="submit"
-                expand="block"
-                disabled={enCours || !telephone || !motDePasse}
-              >
-                {enCours ? "Connexion…" : "Se connecter"}
-              </IonButton>
-            </div>
+            <IonButton
+              className="eco-cta" type="submit" expand="block" style={{ marginTop: 16 }}
+              disabled={enCours}
+            >
+              {enCours ? "Connexion…" : "Se connecter"}
+            </IonButton>
           </form>
         </div>
       </IonContent>

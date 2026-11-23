@@ -14,6 +14,8 @@ from django.views.decorators.http import require_POST
 
 from apps.clients.models import Client, Domicile, QrCode, StatutCycleVie, StatutQr
 from apps.clients.services import desactiver_qr, generer_qr
+from apps.comptes.acces import acces_global, assert_meme_ville, restreindre
+from apps.core.backoffice import acteur_courant
 from apps.tarification.services import fiche_en_vigueur
 from apps.zones.views import _libelle_jours
 
@@ -29,10 +31,13 @@ CHIP_STATUT = {
 
 
 def clients_liste(request):
-    clients = (
+    acteur = acteur_courant(request)
+    clients = restreindre(
         Client.objects.prefetch_related("domiciles__zone")
         .annotate(nb_domiciles=Count("domiciles"))
-        .order_by("nom")
+        .order_by("nom"),
+        acteur,
+        chemin="ville",
     )
     # Répartition par statut (compteurs d'en-tête).
     repartition = {s.value: 0 for s in StatutCycleVie}
@@ -56,7 +61,7 @@ def clients_liste(request):
     ctx = {
         "lignes": lignes,
         "total": len(lignes),
-        "nb_domiciles": Domicile.objects.count(),
+        "nb_domiciles": restreindre(Domicile.objects, acteur, chemin="client__ville").count(),
         "repartition": [
             {"statut": s, "label": StatutCycleVie(s).label, "chip": CHIP_STATUT[s], "n": repartition[s]}
             for s in StatutCycleVie.values
@@ -70,6 +75,7 @@ def client_fiche(request, pk):
         Client.objects.prefetch_related("domiciles__zone", "domiciles__qr_codes", "domiciles__fiches_tarifaires"),
         pk=pk,
     )
+    assert_meme_ville(acteur_courant(request), client, chemin="ville")
     from apps.abonnements.models import Abonnement, StatutAbonnement
     from apps.core.dates import aujourdhui
     from apps.paiements.models import Paiement
@@ -118,8 +124,19 @@ def client_fiche(request, pk):
 
 
 def qrcodes_liste(request):
+    from django.db.models import Q
+
+    acteur = acteur_courant(request)
     qs = QrCode.objects.select_related("domicile__client").order_by("-cree_le")
-    compte = {s.value: QrCode.objects.filter(statut=s).count() for s in StatutQr}
+    base = QrCode.objects.all()
+    if not acces_global(acteur):
+        # Les QR libres sont un stock partagé ; les QR attribués ne sont visibles que si le
+        # domicile appartient à la ville de l'acteur.
+        v = getattr(acteur, "ville", None)
+        filtre = Q(domicile__isnull=True) | Q(domicile__client__ville=v) if v is not None else Q(pk__in=[])
+        qs = qs.filter(filtre)
+        base = base.filter(filtre)
+    compte = {s.value: base.filter(statut=s).count() for s in StatutQr}
     ctx = {
         "qr_codes": qs[:200],
         "total": qs.count(),
@@ -146,6 +163,40 @@ def qr_desactiver(request, pk):
     """Désactive un QR (abîmé/perdu) : il sera refusé au scan."""
     desactiver_qr(get_object_or_404(QrCode, pk=pk))
     return redirect("clients:qrcodes")
+
+
+def domicile_qr_pdf(request, pk):
+    """PDF du QR d'un domicile (fiche à imprimer/remettre au client)."""
+    from django.http import HttpResponse
+
+    from apps.clients.qrpdf import pdf_qr_domicile
+
+    domicile = get_object_or_404(Domicile.objects.select_related("client", "zone"), pk=pk)
+    assert_meme_ville(acteur_courant(request), domicile, chemin="client.ville")
+    pdf = pdf_qr_domicile(domicile)
+    reponse = HttpResponse(pdf, content_type="application/pdf")
+    reponse["Content-Disposition"] = f'inline; filename="qr-{domicile.pk}.pdf"'
+    return reponse
+
+
+def zone_qr_pdf(request, pk):
+    """Planche PDF de tous les QR des domiciles d'une zone (9 par page)."""
+    from django.http import HttpResponse
+
+    from apps.clients.qrpdf import pdf_qr_zone
+    from apps.zones.models import Zone
+
+    zone = get_object_or_404(Zone, pk=pk)
+    assert_meme_ville(acteur_courant(request), zone, chemin="ville")
+    domiciles = (
+        Domicile.objects.filter(zone=zone)
+        .select_related("client", "zone")
+        .order_by("client__nom")
+    )
+    pdf = pdf_qr_zone(zone, domiciles)
+    reponse = HttpResponse(pdf, content_type="application/pdf")
+    reponse["Content-Disposition"] = f'inline; filename="qr-zone-{zone.code}.pdf"'
+    return reponse
 
 
 def inscription(request):
@@ -190,16 +241,21 @@ def absences_liste(request):
     """Back-office : signalements d'absence à traiter + absences appliquées (§9)."""
     from apps.clients.models import Absence
 
-    a_traiter = (
+    acteur = acteur_courant(request)
+    a_traiter = restreindre(
         Absence.objects.filter(confirmee=False, annulee=False)
         .select_related("domicile__client", "saisie_par")
-        .order_by("debut")
+        .order_by("debut"),
+        acteur,
+        chemin="domicile__client__ville",
     )
-    appliquees = (
+    appliquees = restreindre(
         Absence.objects.filter(confirmee=True, annulee=False)
         .select_related("domicile__client")
-        .order_by("-debut")[:50]
-    )
+        .order_by("-debut"),
+        acteur,
+        chemin="domicile__client__ville",
+    )[:50]
     return render(request, "clients/absences.html", {
         "a_traiter": a_traiter, "n_traiter": a_traiter.count(), "appliquees": appliquees,
     })
@@ -214,6 +270,7 @@ def absence_appliquer(request, pk):
     from apps.planification.services import appliquer_absence
 
     absence = get_object_or_404(Absence, pk=pk)
+    assert_meme_ville(acteur_courant(request), absence, chemin="domicile.client.ville")
     try:
         appliquer_absence(absence, acteur=acteur_courant(request), adresse_ip=adresse_ip(request))
         absence.confirmee = True
@@ -233,6 +290,7 @@ def absence_annuler(request, pk):
     from apps.planification.services import annuler_absence
 
     absence = get_object_or_404(Absence, pk=pk)
+    assert_meme_ville(acteur_courant(request), absence, chemin="domicile.client.ville")
     try:
         annuler_absence(absence, acteur=acteur_courant(request), adresse_ip=adresse_ip(request))
         messages.success(request, "Absence annulée.")

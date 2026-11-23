@@ -29,7 +29,7 @@ from apps.planification.models import CollectePlanifiee, StatutCollecte, Tournee
 from apps.planification.services import souscrire
 from apps.tarification.models import FicheTarifaire, StatutFiche
 from apps.tarification.services import proposer_tarif
-from apps.zones.models import JourFerie, Zone
+from apps.zones.models import JourFerie, Ville, Zone
 from apps.zones.services import creer_zone
 
 
@@ -38,12 +38,22 @@ def carre(x0, y0, cote):
     return MultiPolygon(p)
 
 
-# (code, nom, coin bas-gauche, côté, jours, plancher, capacité, point intérieur)
+#: Deux villes autonomes pour illustrer le cloisonnement (Étape 10).
+VILLES = [("DLA", "Douala"), ("YDE", "Yaoundé")]
+
+#: Personnel de démo par ville (téléphone agent / collecteur). DLA conserve les identifiants
+#: de démo historiques (collecteur +237600000002 / mot de passe « ecocity »).
+STAFF = {
+    "DLA": {"agent": "+237600000001", "collecteur": "+237600000002"},
+    "YDE": {"agent": "+237600000003", "collecteur": "+237600000004"},
+}
+
+# (code, nom, coin bas-gauche, côté, jours, plancher, capacité, point intérieur, ville)
 ZONES = [
-    ("Z1", "Akwa", (9.70, 4.050), 0.020, [0, 3], 3000, 1, (9.705, 4.055)),  # cap. volontairement basse (démo alerte capacité)
-    ("Z2", "Bonanjo", (9.68, 4.030), 0.015, [1, 4], 3500, 100, (9.685, 4.037)),
-    ("Z3", "Deido", (9.73, 4.060), 0.015, [2, 5], 3000, 90, (9.735, 4.065)),
-    ("Z4", "Bonabéri", (9.66, 4.070), 0.015, [0, 3], 4000, 110, (9.667, 4.077)),
+    ("Z1", "Akwa", (9.70, 4.050), 0.020, [0, 3], 3000, 1, (9.705, 4.055), "DLA"),  # cap. volontairement basse (démo alerte capacité)
+    ("Z2", "Bonanjo", (9.68, 4.030), 0.015, [1, 4], 3500, 100, (9.685, 4.037), "DLA"),
+    ("Z3", "Deido", (9.73, 4.060), 0.015, [2, 5], 3000, 90, (9.735, 4.065), "YDE"),
+    ("Z4", "Bonabéri", (9.66, 4.070), 0.015, [0, 3], 4000, 110, (9.667, 4.077), "YDE"),
 ]
 
 # (nom, tel, zone_idx, statut, tarif, volume, nb_personnes, avec_qr)
@@ -84,26 +94,43 @@ class Command(BaseCommand):
             admin = Utilisateur.objects.create_superuser(
                 telephone="+237600000000", password="ecocity", nom="Admin Démo"
             )
-        agent, _ = Utilisateur.objects.get_or_create(
-            telephone="+237600000001", defaults={"role": Role.AGENT, "nom": "Agent Démo"}
-        )
+
+        # Deux villes + un agent et un collecteur par ville (cloisonnement, Étape 10).
+        villes = {code: Ville.objects.get_or_create(code=code, defaults={"nom": nom})[0]
+                  for code, nom in VILLES}
+        agents, collecteurs = {}, {}
+        for code, nom in VILLES:
+            agents[code], _ = Utilisateur.objects.get_or_create(
+                telephone=STAFF[code]["agent"],
+                defaults={"role": Role.AGENT, "nom": f"Agent {nom}", "ville": villes[code]},
+            )
+            collecteurs[code], cree = Utilisateur.objects.get_or_create(
+                telephone=STAFF[code]["collecteur"],
+                defaults={"role": Role.COLLECTEUR, "nom": f"Collecteur {nom}", "ville": villes[code]},
+            )
+            if cree or not collecteurs[code].has_usable_password():
+                collecteurs[code].set_password("ecocity")
+                collecteurs[code].save(update_fields=["password"])
 
         zones = []
-        for code, nom, coin, cote, jours, plancher, cap, _pt in ZONES:
+        for code, nom, coin, cote, jours, plancher, cap, _pt, ville_code in ZONES:
             zones.append(
                 creer_zone(
                     code=code, nom=nom, polygone=carre(*coin, cote),
                     jours=jours, prix_plancher=plancher, capacite_cible=cap,
+                    ville=villes[ville_code],
                 )
             )
-        self.stdout.write(self.style.SUCCESS(f"{len(zones)} zones créées."))
+        self.stdout.write(self.style.SUCCESS(f"{len(zones)} zones créées dans {len(villes)} villes."))
 
         actifs = []
         for nom, tel, zi, statut, tarif, volume, nbp, avec_qr in CLIENTS:
             pt = ZONES[zi][7]
+            agent = agents[ZONES[zi][8]]
             dom = enroler_domicile(
                 nom=nom, telephone=tel, position=Point(*pt), precision_gps=7.0,
                 repere=f"{ZONES[zi][1]} — {nom.split()[0]}", nb_personnes=nbp, volume=volume,
+                agent=agent,
             )
             if statut != StatutCycleVie.PROSPECT:
                 dom.statut = statut
@@ -133,33 +160,31 @@ class Command(BaseCommand):
         )
 
         # Démo terrain : une tournée en cours (1 passage validé) + une décision en attente.
-        self._demo_terrain(doms_collectes)
+        self._demo_terrain(doms_collectes, collecteurs)
 
         self.stdout.write(self.style.SUCCESS("Admin démo : téléphone +237600000000 / mot de passe « ecocity »."))
 
-    def _demo_terrain(self, doms_collectes):
+    def _demo_terrain(self, doms_collectes, collecteurs):
         if not doms_collectes:
             return
-        collecteur, cree = Utilisateur.objects.get_or_create(
-            telephone="+237600000002", defaults={"role": Role.COLLECTEUR, "nom": "Collecteur Démo"}
-        )
-        if cree or not collecteur.has_usable_password():
-            # Mot de passe de démo pour l'app Personnel (identique à l'admin démo).
-            collecteur.set_password("ecocity")
-            collecteur.save(update_fields=["password"])
 
         def _horo(jour):
             return dt.datetime(jour.year, jour.month, jour.day, 8, 0, tzinfo=FUSEAU_DOUALA)
+
+        def _collecteur_de(dom):
+            # Le collecteur doit être de la même ville que la tournée (cloisonnement).
+            return collecteurs[dom.client.ville.code]
 
         # Passage validé sur la 1ʳᵉ collecte du 1ᵉʳ domicile actif.
         dom1, collectes1 = doms_collectes[0]
         c1 = next((c for c in collectes1 if c.statut == StatutCollecte.PLANIFIEE), None)
         if c1 is not None:
-            c1.tournee.collecteur = collecteur
+            col1 = _collecteur_de(dom1)
+            c1.tournee.collecteur = col1
             c1.tournee.save(update_fields=["collecteur"])
-            prendre_service(tournee=c1.tournee, collecteur=collecteur, km_depart=1000,
+            prendre_service(tournee=c1.tournee, collecteur=col1, km_depart=1000,
                             checklist={"pneus": True, "freins": True, "bache": True})
-            valider_passage(c1, collecteur=collecteur, identifiant="seed-passage-1",
+            valider_passage(c1, collecteur=col1, identifiant="seed-passage-1",
                             horodatage_appareil=_horo(c1.date_effective), position=dom1.position,
                             methode=MethodePassage.QR)
 
@@ -174,9 +199,10 @@ class Command(BaseCommand):
                 break
         if cible is not None:
             dom2, c2 = cible
-            c2.tournee.collecteur = collecteur
+            col2 = _collecteur_de(dom2)
+            c2.tournee.collecteur = col2
             c2.tournee.save(update_fields=["collecteur"])
-            declarer_incident(c2, collecteur=collecteur, identifiant="seed-incident-1",
+            declarer_incident(c2, collecteur=col2, identifiant="seed-incident-1",
                               horodatage_appareil=_horo(c2.date_effective), position=dom2.position,
                               statut=StatutPassage.CLIENT_ABSENT, photo="demo/absent.jpg")
         self.stdout.write(self.style.SUCCESS("Démo terrain : 1 passage validé, 1 décision en attente."))

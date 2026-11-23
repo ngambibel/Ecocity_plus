@@ -84,10 +84,12 @@ def test_indicateurs_globaux(scenario):
 
 
 def test_filtre_par_zone(scenario):
+    from apps.zones.services import ville_par_defaut
+
     autre = Zone.objects.create(
         code="Z9", nom="Vide",
         polygone=MultiPolygon(Polygon([(1, 1), (1, 2), (2, 2), (2, 1), (1, 1)])),
-        jours=[0], prix_plancher=3000,
+        jours=[0], prix_plancher=3000, ville=ville_par_defaut(),
     )
     ind = indicateurs_pilote(debut=scenario["debut"], fin=scenario["fin"], zone=autre)
     assert ind["effectuees"] == 0 and ind["validations"] == 0
