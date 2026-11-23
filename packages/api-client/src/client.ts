@@ -290,7 +290,7 @@ export class EcoCityClient {
     return (await this.requete<{ verifie: boolean }>("/api/v1/moi/telephone/")).verifie;
   }
 
-  /** Demande l'envoi d'un code par SMS au numéro du compte. */
+  /** Demande l'envoi d'un code WhatsApp au numéro du compte. */
   async envoyerCodeTelephone(): Promise<void> {
     await this.requete("/api/v1/moi/telephone/code/", { methode: "POST", corps: {} });
   }

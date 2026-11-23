@@ -248,10 +248,21 @@ AWS_S3_REGION_NAME = env("S3_REGION", default="us-east-1")
 INTEGRATIONS = {
     "paiement": "apps.integrations.simulateurs.SimulateurPaiement",
     "sms": "apps.integrations.simulateurs.SimulateurSMS",
+    "code": "apps.integrations.simulateurs.SimulateurCode",
     "email": "apps.integrations.simulateurs.SimulateurEmail",
     "push": "apps.integrations.simulateurs.SimulateurPush",
     "itineraire": "apps.integrations.itineraire.ItineraireDeuxOpt",
 }
+
+# --- WhatsApp Cloud API (code de vérification du téléphone) ------------------
+WHATSAPP_TOKEN = env("WHATSAPP_TOKEN", default="")
+WHATSAPP_PHONE_NUMBER_ID = env("WHATSAPP_PHONE_NUMBER_ID", default="")
+WHATSAPP_WABA_ID = env("WHATSAPP_WABA_ID", default="")
+WHATSAPP_MODELE = env("WHATSAPP_MODELE", default="ecocity_code")
+WHATSAPP_LANGUE = env("WHATSAPP_LANGUE", default="fr")
+WHATSAPP_API_VERSION = env("WHATSAPP_API_VERSION", default="v26.0")
+#: Plafond quotidien global d'envois (messages payants : protège d'un abus massif).
+CODES_MAX_JOUR = env.int("CODES_MAX_JOUR", default=1000)
 
 # --- CamPay (Mobile Money, Étape 7) ----------------------------------------
 # Par défaut l'environnement DÉMO ; la prod renseigne l'URL réelle et bascule

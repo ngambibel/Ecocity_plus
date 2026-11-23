@@ -13,6 +13,7 @@ EXIGER_2FA = True
 INTEGRATIONS = {
     **INTEGRATIONS,
     "paiement": "apps.integrations.adaptateurs.campay.AdaptateurCamPay",
+    "code": "apps.integrations.adaptateurs.whatsapp.AdaptateurWhatsApp",
     "email": "apps.integrations.adaptateurs.email_django.AdaptateurEmailDjango",
     "push": "apps.integrations.adaptateurs.fcm.AdaptateurFCM",
 }

@@ -12,7 +12,7 @@ from functools import cache
 from django.conf import settings
 from django.utils.module_loading import import_string
 
-NOMS_CONNUS = frozenset({"paiement", "sms", "email", "push", "itineraire"})
+NOMS_CONNUS = frozenset({"paiement", "sms", "code", "email", "push", "itineraire"})
 
 
 @cache

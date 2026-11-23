@@ -1,4 +1,4 @@
-/** Encart affiché tant que le numéro du compte n'est pas vérifié (code SMS ou dicté par EcoCity). */
+/** Encart affiché tant que le numéro du compte n'est pas vérifié (code WhatsApp ou dicté par EcoCity). */
 import { ApiError } from "@ecocity/api-client";
 import { IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonInput, IonNote } from "@ionic/react";
 import { useEffect, useState } from "react";
@@ -37,7 +37,7 @@ export function VerifierTelephone({ onVerifie }: { onVerifie: () => void }) {
     <IonCard>
       <IonCardHeader><IonCardTitle style={{ fontSize: "1.1rem" }}>Vérifie ton numéro</IonCardTitle></IonCardHeader>
       <IonCardContent>
-        <p>Saisis le code reçu pour voir tes domiciles et payer.</p>
+        <p>Saisis le code reçu sur WhatsApp pour voir tes domiciles et payer.</p>
         <IonInput label="Code" labelPlacement="stacked" inputmode="numeric" maxlength={6} value={code}
           onIonInput={(e) => setCode(e.detail.value ?? "")} />
         {message && <IonNote style={{ display: "block", marginTop: 8 }}>{message}</IonNote>}
@@ -50,8 +50,8 @@ export function VerifierTelephone({ onVerifie }: { onVerifie: () => void }) {
         <IonButton size="small" fill="outline" disabled={occupe}
           onClick={() => void executer(async () => {
             await client.envoyerCodeTelephone();
-            setMessage("Code envoyé par SMS.");
-          })}>Recevoir un SMS</IonButton>
+            setMessage("Code demandé. Regarde tes messages WhatsApp.");
+          })}>Recevoir sur WhatsApp</IonButton>
       </IonCardContent>
     </IonCard>
   );

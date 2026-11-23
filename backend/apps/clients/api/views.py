@@ -314,7 +314,7 @@ class TelephoneView(APIView):
 
 
 class TelephoneCodeView(APIView):
-    """POST /api/v1/moi/telephone/code/ — envoie un code par SMS au numéro du compte."""
+    """POST /api/v1/moi/telephone/code/ — envoie un code WhatsApp au numéro du compte."""
 
     permission_classes = [EstClient]
 

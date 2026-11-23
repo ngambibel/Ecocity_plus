@@ -13,6 +13,7 @@ import uuid
 from apps.core.money import valider_fcfa
 from apps.integrations.ports import (
     CalculItineraire,
+    PasserelleCode,
     PasserelleEmail,
     PasserellePaiement,
     PasserellePush,
@@ -85,6 +86,12 @@ class SimulateurSMS(PasserelleSMS):
     def envoyer(self, *, destinataire, texte) -> ResultatEnvoi:
         logger.info("Simulateur SMS -> %s : %s", destinataire, texte)
         return ResultatEnvoi(accepte=True, identifiant_externe=f"sms-{uuid.uuid4().hex[:8]}")
+
+
+class SimulateurCode(PasserelleCode):
+    def envoyer_code(self, *, destinataire, code) -> ResultatEnvoi:
+        logger.info("Simulateur code -> %s : %s", destinataire, code)
+        return ResultatEnvoi(accepte=True, identifiant_externe=f"code-{uuid.uuid4().hex[:8]}")
 
 
 class SimulateurEmail(PasserelleEmail):

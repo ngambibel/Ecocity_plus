@@ -6,6 +6,7 @@ from apps.integrations.ports import StatutPaiement
 from apps.integrations.registry import NOMS_CONNUS, passerelle, reinitialiser_cache
 from apps.integrations.simulateurs import (
     ItinerairePlusProcheVoisin,
+    SimulateurCode,
     SimulateurPaiement,
     SimulateurPush,
 )
@@ -15,7 +16,8 @@ def test_registre_fournit_les_simulateurs_par_defaut():
     reinitialiser_cache()
     assert isinstance(passerelle("paiement"), SimulateurPaiement)
     assert isinstance(passerelle("push"), SimulateurPush)
-    assert NOMS_CONNUS == {"paiement", "sms", "email", "push", "itineraire"}
+    assert isinstance(passerelle("code"), SimulateurCode)
+    assert NOMS_CONNUS == {"paiement", "sms", "code", "email", "push", "itineraire"}
 
 
 def test_registre_refuse_un_nom_inconnu():

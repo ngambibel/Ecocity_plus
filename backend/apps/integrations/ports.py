@@ -83,6 +83,13 @@ class PasserelleSMS(abc.ABC):
     def envoyer(self, *, destinataire: str, texte: str) -> ResultatEnvoi: ...
 
 
+class PasserelleCode(abc.ABC):
+    """Envoi d'un code à usage unique (WhatsApp) : le canal impose son propre texte."""
+
+    @abc.abstractmethod
+    def envoyer_code(self, *, destinataire: str, code: str) -> ResultatEnvoi: ...
+
+
 class PasserelleEmail(abc.ABC):
     @abc.abstractmethod
     def envoyer(self, *, destinataire: str, sujet: str, corps: str) -> ResultatEnvoi: ...

@@ -26,7 +26,7 @@ from apps.integrations.ports import (
     ResultatPaiement,
     StatutPaiement,
 )
-from apps.integrations.simulateurs import SimulateurPaiement, SimulateurSMS
+from apps.integrations.simulateurs import SimulateurCode, SimulateurPaiement
 from apps.paiements.models import EvenementWebhook, Paiement
 from apps.paiements.services import initier_paiement_mobile, traiter_evenement
 from apps.planification.models import StatutCollecte
@@ -80,15 +80,15 @@ def test_inscription_avec_le_numero_dautrui_ne_donne_rien(dom):
                     format="json").status_code == 404
 
 
-def test_code_sms_ouvre_lacces(dom, monkeypatch):
+def test_code_whatsapp_ouvre_lacces(dom, monkeypatch):
     envoyes = []
-    monkeypatch.setattr(SimulateurSMS, "envoyer", lambda s, *, destinataire, texte: (
-        envoyes.append(texte), type("R", (), {"accepte": True})())[1])
+    monkeypatch.setattr(SimulateurCode, "envoyer_code", lambda s, *, destinataire, code: (
+        envoyes.append(code), type("R", (), {"accepte": True})())[1])
     _inscrire()
     u = Utilisateur.objects.get(telephone=TEL)
     api = _api(u)
     assert api.post("/api/v1/moi/telephone/code/").status_code == 200
-    code = "".join(c for c in envoyes[0] if c.isdigit())
+    code = envoyes[0]
     faux = "000000" if code != "000000" else "111111"
     assert api.post("/api/v1/moi/telephone/verifier/", {"code": faux}, format="json").status_code == 400
     assert api.post("/api/v1/moi/telephone/verifier/", {"code": code}, format="json").status_code == 200

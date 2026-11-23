@@ -14,6 +14,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
 _SIMULATEURS = {
     "paiement": "apps.integrations.simulateurs.SimulateurPaiement",
     "sms": "apps.integrations.simulateurs.SimulateurSMS",
+    "code": "apps.integrations.simulateurs.SimulateurCode",
     "email": "apps.integrations.simulateurs.SimulateurEmail",
     "push": "apps.integrations.simulateurs.SimulateurPush",
     "itineraire": "apps.integrations.itineraire.ItineraireDeuxOpt",

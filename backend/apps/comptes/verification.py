@@ -6,15 +6,20 @@ confirmé. Le code est haché en cache, expire vite et n'admet que quelques essa
 
 from __future__ import annotations
 
+import logging
 import secrets
 
+from django.conf import settings
 from django.core.cache import cache
 from django.utils.crypto import constant_time_compare, salted_hmac
 
+from apps.core.dates import aujourdhui
 from apps.core.exceptions import ErreurConflit, ErreurValidation
 from apps.integrations.registry import passerelle
 
-TTL_SMS_S = 600
+logger = logging.getLogger("ecocity.comptes.verification")
+
+TTL_CODE_S = 600
 TTL_ASSISTE_S = 24 * 3600
 ESSAIS_MAX = 5
 ENVOIS_MAX_HEURE = 3
@@ -55,17 +60,19 @@ def envoyer_code(utilisateur) -> None:
     # Compté par compte : aussi protecteur pour le numéro visé (un compte par numéro).
     if _compter(_cle(utilisateur, "envois"), 3600) > ENVOIS_MAX_HEURE:
         raise ErreurConflit("Trop de codes demandés. Réessaie dans une heure.")
-    code = _poser(utilisateur, TTL_SMS_S)
+    if _compter(f"verif-tel:jour:{aujourdhui()}", 24 * 3600) > settings.CODES_MAX_JOUR:
+        logger.error("Plafond quotidien de codes atteint.")
+        raise ErreurConflit("L'envoi de codes est momentanément indisponible. Contacte EcoCity.")
+    code = _poser(utilisateur, TTL_CODE_S)
     try:
-        accepte = passerelle("sms").envoyer(
-            destinataire=utilisateur.telephone,
-            texte=f"EcoCity : ton code est {code}. Ne le communique à personne.",
+        accepte = passerelle("code").envoyer_code(
+            destinataire=utilisateur.telephone, code=code
         ).accepte
     except Exception:  # noqa: BLE001 — fournisseur indisponible
         accepte = False
     if not accepte:
         annuler_code(utilisateur)
-        raise ErreurConflit("L'envoi de SMS est indisponible. Contacte EcoCity pour obtenir un code.")
+        raise ErreurConflit("L'envoi WhatsApp est indisponible. Contacte EcoCity pour obtenir un code.")
 
 
 def generer_code_assiste(utilisateur) -> str:
