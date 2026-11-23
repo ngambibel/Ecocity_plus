@@ -1,0 +1,7 @@
+requirepass CHANGER-MOI
+maxclients 12000
+tcp-backlog 16384
+appendonly yes
+appendfsync everysec
+maxmemory 1gb
+maxmemory-policy noeviction

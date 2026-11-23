@@ -1,0 +1,91 @@
+name: ecocity
+x-sec: &sec
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+x-app: &app
+  <<: *sec
+  image: ecocity-app:latest
+  env_file: .env.app
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: ["/tmp"]
+  volumes: ["media:/data/media"]
+  networks: [interne, sortie]
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+    pgbouncer: {condition: service_started}
+    redis: {condition: service_healthy}
+    redis-cache: {condition: service_healthy}
+services:
+  postgres:
+    <<: *sec
+    image: postgis/postgis:16-3.4
+    env_file: .env.db
+    shm_size: 1g
+    command: >
+      postgres -c max_connections=200 -c shared_buffers=5GB -c effective_cache_size=12GB -c work_mem=16MB
+      -c maintenance_work_mem=512MB -c max_wal_size=4GB -c checkpoint_completion_target=0.9
+      -c random_page_cost=1.1 -c effective_io_concurrency=200 -c password_encryption=scram-sha-256
+      -c log_min_duration_statement=1000 -c shared_preload_libraries=pg_stat_statements
+    volumes: ["pgdata:/var/lib/postgresql/data", "./initdb:/docker-entrypoint-initdb.d:ro"]
+    networks: [interne]
+    healthcheck: {test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U ecocity -d ecocity"], interval: 5s, retries: 30}
+    mem_limit: 10g
+  pgbouncer:
+    <<: *sec
+    image: edoburu/pgbouncer:v1.24.1-p1
+    entrypoint: ["pgbouncer","/etc/pgbouncer/pgbouncer.ini"]
+    volumes: ["./pgbouncer:/etc/pgbouncer:ro"]
+    ulimits: {nofile: 65536}
+    networks: [interne]
+    depends_on: {postgres: {condition: service_healthy}}
+  redis:
+    <<: *sec
+    image: redis:7-alpine
+    command: ["redis-server","/conf/redis.conf"]
+    volumes: ["./redis.conf:/conf/redis.conf:ro","redisdata:/data"]
+    ulimits: {nofile: 65536}
+    sysctls: {net.core.somaxconn: "16384"}
+    networks: [interne]
+    healthcheck: {test: ["CMD-SHELL","redis-cli ping | grep -qE 'PONG|NOAUTH'"], interval: 5s, retries: 20}
+  redis-cache:
+    <<: *sec
+    image: redis:7-alpine
+    command: ["redis-server","/conf/redis.conf"]
+    volumes: ["./redis-cache.conf:/conf/redis.conf:ro"]
+    ulimits: {nofile: 65536}
+    sysctls: {net.core.somaxconn: "16384"}
+    networks: [interne]
+    healthcheck: {test: ["CMD-SHELL","redis-cli ping | grep -qE 'PONG|NOAUTH'"], interval: 5s, retries: 20}
+  migrate:
+    <<: *app
+    restart: "no"
+    build:
+      context: .
+      additional_contexts: {src: ../app/backend}
+    env_file: [.env.app, .env.migrate]
+    command: ["python","manage.py","migrate","--noinput"]
+    depends_on: {postgres: {condition: service_healthy}}
+  web:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    sysctls: {net.core.somaxconn: "16384"}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u;u.urlopen(u.Request('http://127.0.0.1:8000/api/v1/app/version/?app=ecocity-client&plateforme=web',headers={'Host':'ecocity.city','X-Forwarded-Proto':'https'}),timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 4
+      start_period: 30s
+  worker-critique:
+    <<: *app
+    command: celery -A config worker -Q critique,notifications -l info --concurrency 4
+  worker-lourd:
+    <<: *app
+    command: celery -A config worker -Q lourd,defaut -l info --concurrency 2
+  beat:
+    <<: *app
+    command: celery -A config beat -l info --pidfile= --scheduler django_celery_beat.schedulers:DatabaseScheduler
+networks:
+  interne: {internal: true}
+  sortie: {}
+volumes: {pgdata: {}, redisdata: {}, media: {}}

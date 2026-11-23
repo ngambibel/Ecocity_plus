@@ -58,7 +58,7 @@ Celery : worker-critique, worker-lourd, beat
 | Emplacement | Contenu |
 |---|---|
 | `/opt/ecocity/app` | Clone du dépôt (clé de déploiement **lecture seule**, alias SSH `github-ecocity`) |
-| `/opt/ecocity/deploy` | Docker Compose, Dockerfile, surcouche, scripts. **Non versionné, non sauvegardé** (§8) |
+| `/opt/ecocity/deploy` | Docker Compose, Dockerfile, surcouche, scripts. Copie de référence **sans secret** dans `infra/vps` ; secrets non sauvegardés (§8) |
 | `deploy/overlay/vps.py` | Réglages Django de production (complète `config.settings.prod`) |
 | `deploy/overlay/verrou.py` | Anti-force brute : 8 échecs par téléphone+IP, 50 par téléphone, sur 15 min |
 | `deploy/overlay/*_indisponible.py` | Refus propre tant que CamPay / SMS ne sont pas configurés |
@@ -179,7 +179,7 @@ Si un patch est déjà sur `main`, ne pas le rejouer.
 - [ ] Créer l'administrateur (`docker compose exec web python manage.py createsuperuser`), puis **se connecter aussitôt** pour activer la 2FA — *propriétaire*
 - [ ] Redémarrer le VPS et vérifier que tout remonte — *propriétaire / développeur*
 - [ ] **Sauvegardes chiffrées hors du VPS** : choisir la destination — *propriétaire*
-- [ ] Sauvegarder aussi `/opt/ecocity/deploy` (dont les secrets, chiffrés) et la configuration Nginx — *développeur*
+- [ ] Sauvegarder les **secrets** de `/opt/ecocity/deploy` (chiffrés, hors du VPS) — *développeur*
 - [ ] Tester la restauration des **photos** (seule la base l'a été) — *développeur*
 - [ ] WhatsApp : identifiants Meta, vérification de l'entreprise, `manage.py whatsapp creer-modele`, approbation, `manage.py whatsapp tester +237…` — *propriétaire*
 - [ ] CamPay : identifiants et clé webhook (≥ 16 caractères), URL `https://ecocity.city/api/v1/paiements/webhook/campay/`, paiement réel de test — *propriétaire / développeur*
@@ -193,7 +193,7 @@ Si un patch est déjà sur `main`, ne pas le rejouer.
 - [ ] Paiement incertain sans webhook : écran de traitement (aujourd'hui : journal `worker-lourd` pendant 24 h)
 - [ ] Webhook WhatsApp de statut pour détecter les codes non remis
 - [ ] Nouveau test de charge après correctifs, avec données réalistes ; améliorer le débit
-- [ ] Versionner `/opt/ecocity/deploy` **sans secrets**
+- [x] Versionner `/opt/ecocity/deploy` sans secrets → `infra/vps` (reporter toute modification)
 - [ ] Remplacer ou corriger `infra/` (Compose et procédure obsolètes)
 
 ### 🟡 Améliorations
@@ -225,3 +225,4 @@ Si un patch est déjà sur `main`, ne pas le rejouer.
 | 2026-11-23 | Claude Code | Correctifs 1 à 6 | 278 tests, verrouillage testé en production |
 | 2026-11-24 | Claude Code | Vérification WhatsApp | 287 tests, patchs rejoués sur `main` ; aucun envoi réel |
 | 2026-11-24 | Claude Code | Création de ce cahier | Document seulement, aucun changement en production |
+| 2026-11-24 | Claude Code | Configuration serveur versionnée sans secret dans `infra/vps` | Recherche des valeurs secrètes réelles dans les fichiers et l'historique |

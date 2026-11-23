@@ -1,0 +1,6 @@
+[Unit]
+Description=Sauvegarde EcoCity
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/opt/ecocity/deploy/bin/backup.sh

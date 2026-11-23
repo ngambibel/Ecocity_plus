@@ -1,0 +1,4 @@
+.env*
+redis.conf
+redis-cache.conf
+pgbouncer/userlist.txt
