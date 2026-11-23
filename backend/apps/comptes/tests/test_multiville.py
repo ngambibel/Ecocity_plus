@@ -59,7 +59,7 @@ def deux_villes():
 def test_acces_global_selon_role(deux_villes):
     admin = Utilisateur.objects.create_user(telephone="+237600000099", role=Role.ADMINISTRATEUR)
     assert acces_global(admin) is True
-    assert acces_global(None) is True  # back-office non authentifié = ouvert (auth non branchée)
+    assert acces_global(None) is False  # visiteur non authentifié = aucun accès (connexion exigée)
     assert acces_global(deux_villes["sup_a"]) is False
     assert ville_de(admin) is None
     assert ville_de(deux_villes["sup_a"]) == deux_villes["a"]

@@ -17,6 +17,14 @@ from apps.zones.services import creer_zone
 
 pytestmark = pytest.mark.django_db
 
+
+@pytest.fixture(autouse=True)
+def _session_gerant(client, db):
+    """Session gérant (administrateur global) : le back-office exige désormais une connexion."""
+    from apps.comptes.models import Role, Utilisateur
+
+    client.force_login(Utilisateur.objects.create_user(telephone="+237600009000", role=Role.ADMINISTRATEUR))
+
 POS = Point(9.705, 4.055)
 
 

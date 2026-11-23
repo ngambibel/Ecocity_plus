@@ -21,16 +21,14 @@ from apps.comptes.models import Role
 
 
 def acces_global(user) -> bool:
-    """Vrai si `user` voit toutes les villes.
+    """Vrai si `user` voit toutes les villes : super-user Django ou rôle administrateur.
 
-    Accès global : super-user Django, rôle administrateur, **ou** requête non authentifiée.
-    Ce dernier cas correspond au back-office dont l'authentification n'est pas encore branchée
-    (`apps.core.backoffice.acteur_courant`) : il reste « ouvert » tant que l'écran Connexion web
-    n'est pas posé. Les endpoints API, eux, exigent une authentification (permissions DRF), donc
-    `user` y est toujours un compte réel et le cloisonnement par ville s'applique pleinement.
+    Un visiteur non authentifié n'a aucun accès (le back-office exige une connexion via
+    `ExigerConnexionBackOffice` ; l'API exige l'authentification DRF). Un membre du personnel
+    rattaché à une ville (superviseur/agent/collecteur) n'est jamais global.
     """
     if user is None or not getattr(user, "is_authenticated", False):
-        return True
+        return False
     return bool(getattr(user, "is_superuser", False) or getattr(user, "role", None) == Role.ADMINISTRATEUR)
 
 

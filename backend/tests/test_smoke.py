@@ -15,7 +15,10 @@ def test_reglages_cles():
 
 @pytest.mark.django_db
 def test_tableau_de_bord_sert_le_theme(client):
-    """La page racine s'affiche via Django avec le thème EcoCity."""
+    """La page racine s'affiche via Django avec le thème EcoCity (gérant connecté)."""
+    from apps.comptes.models import Role, Utilisateur
+
+    client.force_login(Utilisateur.objects.create_user(telephone="+237600009000", role=Role.ADMINISTRATEUR))
     response = client.get(reverse("rapports_web:tableau-de-bord"))
     assert response.status_code == 200
     assert b"EcoCity" in response.content

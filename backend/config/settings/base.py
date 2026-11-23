@@ -83,6 +83,11 @@ LOCAL_APPS = [
 # Modèle utilisateur personnalisé : connexion par téléphone (E.164).
 AUTH_USER_MODEL = "comptes.Utilisateur"
 
+# Connexion web du back-office (gérants : administrateur / superviseur).
+LOGIN_URL = "/connexion/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/connexion/"
+
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
@@ -97,6 +102,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
+    # Back-office réservé aux gérants connectés (administrateur / superviseur).
+    "apps.core.middleware.ExigerConnexionBackOffice",
 ]
 
 ROOT_URLCONF = "config.urls"

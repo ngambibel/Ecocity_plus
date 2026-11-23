@@ -10,6 +10,14 @@ from apps.zones.services import creer_zone
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture(autouse=True)
+def _session_gerant(client, db):
+    """Session gérant (administrateur global) : le back-office exige désormais une connexion."""
+    from apps.comptes.models import Role, Utilisateur
+
+    client.force_login(Utilisateur.objects.create_user(telephone="+237600009000", role=Role.ADMINISTRATEUR))
+
+
 def test_tableau_de_bord_200(client):
     r = client.get(reverse("rapports_web:tableau-de-bord"))
     assert r.status_code == 200

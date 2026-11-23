@@ -1,21 +1,20 @@
 """Utilitaires transverses du back-office.
 
-`acteur_courant` : renvoie l'utilisateur connecté. Tant que l'écran Connexion n'est pas
-branché (sous-étape auth), on retombe sur un administrateur de secours pour que les
-actions (validation de tarif, audit…) aient un acteur. À remplacer par un simple
-`request.user` dès que l'authentification web est en place.
+`acteur_courant` : renvoie l'utilisateur connecté (l'écran de connexion web est branché et
+le back-office est protégé par `ExigerConnexionBackOffice`, donc `request.user` est toujours
+un gérant authentifié sur ces pages). Renvoie `None` hors session.
 """
 
 from __future__ import annotations
 
-from apps.comptes.models import Role, Utilisateur
+from apps.comptes.models import Utilisateur
 
 
 def acteur_courant(request) -> Utilisateur | None:
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated:
         return user
-    return Utilisateur.objects.filter(role=Role.ADMINISTRATEUR, is_active=True).order_by("cree_le").first()
+    return None
 
 
 def adresse_ip(request) -> str | None:

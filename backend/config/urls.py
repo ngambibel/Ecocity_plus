@@ -17,6 +17,8 @@ from apps.core.version_api import VersionAppView
 from apps.paiements.api import WebhookCamPayView as PaiementsWebhookCamPayView
 
 urlpatterns = [
+    # Connexion / déconnexion du back-office (gérants)
+    path("", include("apps.comptes.urls")),
     # Tableau de bord du jour + rentabilité (Étape 8)
     path("", include("apps.rapports.urls")),
     # Flotte & réclamations (Étape 8)

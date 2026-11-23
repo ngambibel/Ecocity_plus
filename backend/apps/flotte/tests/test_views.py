@@ -8,6 +8,14 @@ from apps.flotte.models import Tricycle
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture(autouse=True)
+def _session_gerant(client, db):
+    """Session gérant (administrateur global) : le back-office exige désormais une connexion."""
+    from apps.comptes.models import Role, Utilisateur
+
+    client.force_login(Utilisateur.objects.create_user(telephone="+237600009000", role=Role.ADMINISTRATEUR))
+
+
 def test_flotte_liste_200(client):
     from apps.zones.services import ville_par_defaut
 

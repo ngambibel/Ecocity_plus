@@ -1043,3 +1043,25 @@ web = blob, natif = Filesystem + feuille de partage). Deps ajoutées à mobile-p
 25 mobile-personnel — verts.**
 
 ---
+
+## 10.9 — Écran de connexion web du back-office (2026-11-23)
+
+Le back-office est désormais **réservé aux gérants connectés**. Écran de connexion
+**téléphone + mot de passe** (`/connexion/`, `apps/comptes/views_web.py` + `templates/connexion.html`),
+déconnexion `/deconnexion/`. Middleware `apps.core.middleware.ExigerConnexionBackOffice` :
+visiteur non connecté → redirigé vers la connexion (`?next=`) ; compte d'un rôle non habilité
+(client/agent/collecteur) → 403 ; exemptions : `/connexion`, `/deconnexion`, `/admin`, `/api/`,
+`/rejoindre`, assets. Seuls **administrateur / superviseur** (ou super-user) accèdent.
+
+Conséquences : `acteur_courant` renvoie l'utilisateur **réellement connecté** (fin du repli
+« administrateur de secours ») ; `acces_global` ne traite plus l'anonyme comme global. Le
+**cloisonnement par ville devient visible dans le back-office** : un superviseur connecté ne
+voit que sa ville (clients, tournées, paiements…). `base.html` affiche le gérant + sa ville et
+câble la déconnexion. 2FA (django-otp) reportée.
+
+Tests : `apps/comptes/tests/test_connexion.py` (affichage, connexion valide/invalide, rôle non
+habilité refusé, 403 rôle terrain, redirection sans session, déconnexion, superviseur ne voit
+que sa ville). Les tests back-office ouvrent une session gérant (fixture `_session_gerant`).
+**256 tests back-end verts**, ruff OK. Connexion démo : `+237600000000` / `ecocity`.
+
+---

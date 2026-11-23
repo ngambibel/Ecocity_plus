@@ -79,8 +79,8 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
       </div>
     </div>
 
-    <div class="me"><span class="av sm">SL</span><div class="grow"><b>{{ request.user.get_username|default:"Invité" }}</b><small>EcoCity</small></div>
-      <a class="ibtn" href="#" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
+    <div class="me"><span class="av sm">{{ request.user.nom|default:request.user.telephone|slice:":2"|upper }}</span><div class="grow"><b>{{ request.user.nom|default:request.user.telephone }}</b><small>{{ request.user.ville.nom|default:"Toutes les villes" }}</small></div>
+      <a class="ibtn" href="{% url 'comptes_web:deconnexion' %}" aria-label="Se déconnecter" style="width:32px;height:32px"><i class="ic i-logout" style="width:15px;height:15px"></i></a></div>
   </aside>
 
   <main class="main">

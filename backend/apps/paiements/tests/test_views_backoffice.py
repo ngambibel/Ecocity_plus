@@ -16,6 +16,14 @@ from apps.zones.services import creer_zone
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture(autouse=True)
+def _session_gerant(client, db):
+    """Session gérant (administrateur global) : le back-office exige désormais une connexion."""
+    from apps.comptes.models import Role, Utilisateur
+
+    client.force_login(Utilisateur.objects.create_user(telephone="+237600009000", role=Role.ADMINISTRATEUR))
+
+
 def _domicile(tel="+237655000111"):
     if not creer_zone_existe():
         poly = MultiPolygon(Polygon([(9.70, 4.05), (9.71, 4.05), (9.71, 4.06), (9.70, 4.06), (9.70, 4.05)]))
