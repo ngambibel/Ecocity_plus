@@ -34,7 +34,7 @@ Dernière mise à jour : **2026-11-24**
 | Tests | ✅ 287 réussis (backend) ; compilation de l'app Client vérifiée |
 | Code déployé | `main` **locale au VPS** ; à pousser sur GitHub par le propriétaire (§7) |
 | Mobile Money (CamPay) | ⛔ Non configuré : refus propre, rien n'est encaissé |
-| Code WhatsApp | ⛔ Codé et déployé, identifiants Meta manquants, aucun envoi réel |
+| Envoi du code de vérification | ⏸️ **En pause.** WhatsApp codé mais inactif ; Orange Cameroun prévu. Protection des comptes **maintenue** ; secours : code généré dans `/admin/` |
 | E-mail / push (FCM) / Sentry | ⛔ Non configurés |
 | SMS | ⛔ Volontairement désactivés |
 | Sauvegardes | ✅ Locales, chaque nuit. ⛔ **Aucune copie hors du VPS** |
@@ -191,7 +191,7 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 - [ ] **Sauvegardes chiffrées hors du VPS** : choisir la destination — *propriétaire*
 - [ ] Sauvegarder les **secrets** de `/opt/ecocity/deploy` (chiffrés, hors du VPS) — *développeur*
 - [ ] Tester la restauration des **photos** (seule la base l'a été) — *développeur*
-- [ ] WhatsApp : identifiants Meta, vérification de l'entreprise, `manage.py whatsapp creer-modele`, approbation, `manage.py whatsapp tester +237…` — *propriétaire*
+- [ ] ⏸️ Vérification du téléphone par **Orange Cameroun** : attendre les informations du propriétaire, puis écrire l'adaptateur (port `code`), adapter le bouton de l'app Client et tester un envoi réel. **Ne pas désactiver `telephone_verifie`** — *propriétaire puis développeur*
 - [ ] CamPay : identifiants et clé webhook (≥ 16 caractères), URL `https://ecocity.city/api/v1/paiements/webhook/campay/`, paiement réel de test — *propriétaire / développeur*
 - [ ] SMTP (Private Email) — *propriétaire*
 - [ ] Firebase (push) — *propriétaire*
@@ -224,6 +224,7 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-23 | Corriger les six points de l'audit |
 | 2026-11-24 | Vérification du téléphone par WhatsApp |
 | 2026-11-24 | Ce cahier est la mémoire obligatoire du projet |
+| 2026-11-24 | Vérification en pause (accès Meta impossible) ; Orange Cameroun plus tard, à la place de WhatsApp |
 | 2026-11-24 | Dépôt GitHub privé, sans clé de déploiement sur le VPS |
 
 ## 10. Journal des interventions
@@ -238,3 +239,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Claude Code | Création de ce cahier | Document seulement, aucun changement en production |
 | 2026-11-24 | Claude Code | Configuration serveur versionnée sans secret dans `infra/vps` | Recherche des valeurs secrètes réelles dans les fichiers et l'historique |
 | 2026-11-24 | Claude Code | Échanges GitHub par bundle ; dépôt constaté public puis rendu privé par le propriétaire | Bundle vérifié et appliqué sur une copie de `main` |
+| 2026-11-24 | Claude Code | Pause de l'envoi des codes notée, Orange Cameroun prévu | Document seulement, aucun changement en production |
