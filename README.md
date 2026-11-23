@@ -1,5 +1,7 @@
 # EcoCity — Collecte de déchets à domicile (Douala)
 
+> ⛔ **Lecture obligatoire avant tout travail : [CAHIER_DE_BORD.md](CAHIER_DE_BORD.md)**
+
 Monolithe modulaire **Django 5.2 + DRF + PostGIS + Celery**, back-office **HTMX**, et deux apps **Capacitor** (Personnel, Client). Paiement Mobile Money via **CamPay**.
 
 Voir le **[cahier de rapport de construction](CAHIER_DE_CONSTRUCTION.md)** pour l'avancement étape par étape.

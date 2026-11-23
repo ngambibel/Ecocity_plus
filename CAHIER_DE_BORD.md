@@ -1,0 +1,227 @@
+# 📕 CAHIER DE BORD — EcoCity (production)
+
+> ## ⛔ LECTURE OBLIGATOIRE
+> **Aucun développeur (humain ou IA) ne modifie le code, le serveur ou les données avant d'avoir lu ce cahier en entier.**
+> Après chaque intervention : **mettre à jour** l'état (§2), les tâches (§8) et le journal (§10), dans le même commit.
+>
+> **Aucun secret ici** : ni mot de passe, ni token, ni clé, ni contenu de `.env*`.
+> Construction fonctionnelle de l'application : voir `CAHIER_DE_CONSTRUCTION.md`.
+
+Dernière mise à jour : **2026-11-24**
+
+---
+
+## 1. Règles impératives
+
+1. **Ne jamais déployer `main` tant que les patchs du §7 n'y sont pas** : cela réintroduirait des failles graves.
+2. **Ne pas désactiver la connexion SSH par mot de passe.** Choix explicite du propriétaire. On protège autrement (fail2ban, pare-feu).
+3. **Ne pas suivre `infra/DEPLOIEMENT.md` ni `infra/docker-compose.prod.yml`** sur ce VPS : la production utilise `/opt/ecocity/deploy`.
+4. **Sauvegarder avant toute migration** ; ne déployer que si tous les tests passent.
+5. **Jamais de simulateur de paiement, de SMS ou de code en production** (faux crédits, codes dans les journaux).
+6. **Jamais de secret** dans Git, un message, un ticket ou une capture.
+7. **PgBouncer est en mode transaction** : pas de `LISTEN/NOTIFY`, verrou consultatif de session, `SET` de session ni curseur serveur.
+8. **Pas d'appel réseau à un fournisseur de paiement dans une transaction** de base de données.
+9. **Ne pas publier de port** PostgreSQL, PgBouncer ou Redis : Docker contourne le pare-feu UFW.
+10. **Ne pas toucher aux enregistrements MX/TXT** du domaine (e-mails Private Email).
+11. **Chaque correctif de sécurité garde son test** dans `backend/tests/`.
+
+## 2. État actuel
+
+| Élément | État au 2026-11-24 |
+|---|---|
+| https://ecocity.city | ✅ En ligne, **pas ouvert au public** |
+| Base de données | Vide : 0 compte, **aucun administrateur** |
+| Tests | ✅ 287 réussis (backend) ; compilation de l'app Client vérifiée |
+| Code déployé | Branche **locale** `correctifs-securite`, pas encore sur GitHub |
+| Mobile Money (CamPay) | ⛔ Non configuré : refus propre, rien n'est encaissé |
+| Code WhatsApp | ⛔ Codé et déployé, identifiants Meta manquants, aucun envoi réel |
+| E-mail / push (FCM) / Sentry | ⛔ Non configurés |
+| SMS | ⛔ Volontairement désactivés |
+| Sauvegardes | ✅ Locales, chaque nuit. ⛔ **Aucune copie hors du VPS** |
+| Redémarrage du VPS | ⛔ En attente (mises à jour), jamais testé |
+
+## 3. Infrastructure
+
+- **VPS** : Ubuntu 24.04, 8 vCPU, 23 Go RAM, 300 Go, swap 4 Go. IP `161.97.182.101`.
+- **Domaine** : `ecocity.city` (Namecheap). `@`, `www`, `api` → IP du VPS. Pas d'IPv6 (AAAA).
+- **HTTPS** : Let's Encrypt, renouvellement automatique (simulation réussie).
+
+```
+Internet → Nginx (hôte, 80/443, TLS, limites de débit)
+             → web : gunicorn 8 processus × 12 threads (127.0.0.1:8000)
+                 → PgBouncer (12 000 clients max) → PostgreSQL 16 + PostGIS
+                 → redis        (broker Celery, persistant, noeviction)
+                 → redis-cache  (cache, verrous, codes ; LRU)
+Celery : worker-critique, worker-lourd, beat
+```
+
+| Emplacement | Contenu |
+|---|---|
+| `/opt/ecocity/app` | Clone du dépôt (clé de déploiement **lecture seule**, alias SSH `github-ecocity`) |
+| `/opt/ecocity/deploy` | Docker Compose, Dockerfile, surcouche, scripts. **Non versionné, non sauvegardé** (§8) |
+| `deploy/overlay/vps.py` | Réglages Django de production (complète `config.settings.prod`) |
+| `deploy/overlay/verrou.py` | Anti-force brute : 8 échecs par téléphone+IP, 50 par téléphone, sur 15 min |
+| `deploy/overlay/*_indisponible.py` | Refus propre tant que CamPay / SMS ne sont pas configurés |
+| `deploy/.env.app`, `.env.db`, `.env.migrate` | **Secrets** (root, mode 600) |
+| `deploy/requirements.lock` | Versions Python figées |
+| `/etc/nginx/sites-available/ecocity`, `/etc/nginx/conf.d/ecocity-limits.conf`, `/etc/nginx/snippets/ecocity-*` | Nginx |
+| `/etc/sysctl.d/90-ecocity.conf`, `/etc/fail2ban/jail.d/sshd.local` | Noyau, fail2ban |
+| `/var/backups/ecocity` | Sauvegardes (14 jours) |
+| Volume Docker `ecocity_media` | Photos et exports. **MinIO n'est pas utilisé** |
+
+Décisions à connaître :
+- **PgBouncer** plutôt que `max_connections=10000` : PostgreSQL crée un processus par connexion.
+- **`CONN_MAX_AGE=300`** vers PgBouncer : l'ouverture d'une connexion (SCRAM) est coûteuse ; 48 → 123 req/s mesurés.
+- **Rôle SQL `ecocity` non superutilisateur** : les extensions (`postgis`, `btree_gist`) sont créées par `deploy/initdb`.
+- **HSTS sans `includeSubDomains` ni `preload`** : quasi irréversibles.
+- **Limites Nginx larges** : les abonnés mobiles partagent souvent une même IP (CGNAT).
+- **`X-Forwarded-For` est écrasé par Nginx** : ne pas ajouter de proxy ou CDN sans revoir `NUM_PROXIES`, `verrou.py` et `adresse_ip()`.
+
+## 4. Ce qui a été fait
+
+### 4.1 Serveur (2026-11-23)
+Pare-feu (22, 80, 443), fail2ban, swap, réglages noyau, Docker, Nginx, certificat, sauvegarde nocturne (01:15) avec restauration de la **base** testée (63 tables sur 63).
+
+### 4.2 Audit et correctifs (2026-11-23, déployés)
+
+| # | Problème | Correctif |
+|---|---|---|
+| 1 | **Vol de compte** : téléphone non vérifié à l'inscription | `telephone_verifie` ; aucune donnée client sans code ; reprise du numéro par le titulaire ; jetons révoqués (`CHECK_REVOKE_TOKEN`) — `comptes/verification.py` |
+| 2 | **Photos** : data URL dans un champ de 255 caractères | Décodage, réencodage JPEG sans EXIF, stockage fichier — `collectes/photos.py` ; affichage cloisonné par ville |
+| 3 | **Tournées** : un collecteur pouvait clôturer celle d'un autre | Prise et clôture réservées au collecteur concerné |
+| 4 | **Paiements** : appel CamPay dans une transaction | Trace validée avant l'appel ; `PaiementRefuse` / `PaiementIncertain` ; récupération par webhook avec contrôle de référence ; anti-doublon 15 min — `paiements/services.py` |
+| 5 | **QR / 2FA** : désactivation d'un QR d'une autre ville ; 2FA non appliquée | Cloisonnement ; TOTP obligatoire (`EXIGER_2FA`) pour back-office et `/admin/` |
+| 6 | **Dépendances** : `packaging` absent (Celery plantait) ; migration sans `btree_gist` | Déclarées |
+
+### 4.3 Vérification du téléphone par WhatsApp (2026-11-24, déployée, inactive)
+- Choix du propriétaire : **WhatsApp Cloud API (Meta)**, API `v26.0`, modèle `ecocity_code` (fr, catégorie *authentication*).
+- Code : `integrations/adaptateurs/whatsapp.py`, port `PasserelleCode`, nom logique `code`.
+- Limites : code 10 min, 5 essais, 20 essais/jour, 3 envois/h par compte, `CODES_MAX_JOUR` = 1000 au total.
+- Écran : `mobile-client/src/components/VerifierTelephone.tsx`.
+- Secours : `/admin/` → Utilisateurs → « Générer un code de vérification » (24 h). **Donner ce code uniquement en appelant ce numéro ou en personne.**
+- Un envoi accepté par Meta ne prouve pas la remise (numéro sans WhatsApp).
+
+### 4.4 Mesures de charge (2026-11-23, **avant** les correctifs, base presque vide, depuis le VPS)
+
+| Test | Résultat |
+|---|---|
+| 10 000 connexions PgBouncer | 0 erreur, 40 connexions PostgreSQL réelles |
+| 10 000 connexions sur chaque Redis | 0 erreur |
+| 10 000 connexions HTTPS, 1 requête chacune | 10 000 × 200 ; médiane 8,4 s, p95 14,2 s |
+| API avec base, 100 clients | 123 req/s, p95 2,2 s |
+
+➡️ Le VPS **tient 10 000 connexions, pas 10 000 requêtes rapides simultanées**.
+
+## 5. Procédures
+
+Toutes depuis `/opt/ecocity/deploy`, sauf mention contraire.
+
+**Voir l'état / les journaux**
+```bash
+docker compose ps
+docker compose logs --since 10m web worker-critique worker-lourd beat
+```
+
+**Tester** (base jetable ; n'utilise pas la production)
+```bash
+docker build -t ecocity-test --build-context src=../app/backend .
+MM="--check --dry-run" bin/test.sh     # attendu : « N passed », « All checks passed! », « No changes detected »
+```
+
+**Déployer** — **seulement après l'étape du §7**
+```bash
+cd /opt/ecocity/app && git status && git checkout main && git pull --ff-only
+cd /opt/ecocity/deploy          # puis lancer les tests ci-dessus
+systemctl start ecocity-backup && journalctl -u ecocity-backup -n 5
+docker tag ecocity-app:latest ecocity-app:precedente
+docker compose build migrate && docker compose up -d
+docker compose ps && curl -I https://ecocity.city/connexion/
+```
+
+**Changer un réglage** : `nano .env.app` puis `docker compose up -d`.
+
+**Nouvelle dépendance Python** : l'ajouter à `pyproject.toml`, puis à `requirements.lock` avec une version exacte (sinon elle n'est pas figée).
+
+**Revenir en arrière** : ⚠️ ne pas simplement relancer une ancienne image. La migration `comptes.0003` ajoute une colonne obligatoire que le code `ecocity-app:avant-correctifs` ignore (créations de comptes en échec), et les failles reviendraient. Préférer un correctif en avant ; sinon restaurer aussi la base.
+
+**Sauvegarder / restaurer** : `systemctl start ecocity-backup`. Vérifier une restauration dans une base **temporaire** :
+```bash
+F=$(ls -t /var/backups/ecocity/db-*.dump | head -1)
+docker compose exec -T postgres psql -U postgres -c 'create database restore_test'
+docker compose exec -T postgres pg_restore -U postgres -d restore_test < "$F"
+docker compose exec -T postgres psql -U postgres -c 'drop database restore_test'
+```
+
+**2FA perdue** : `docker compose exec web python manage.py reinitialiser_2fa +237XXXXXXXXX`
+
+## 6. Pièges rencontrés
+
+- **`packaging` manquant** : les tests passaient (pytest l'installe), mais Celery plantait. Toujours vérifier les workers après un déploiement.
+- **`btree_gist`** : 213 tests en erreur sur une base neuve avant la déclaration de dépendance.
+- **CORS** : les apps Capacitor appellent l'API depuis `https://localhost` ; l'origine doit rester dans `CORS_ALLOWED_ORIGINS`.
+- **Commandes `seed_*`** : données de démonstration. Ne pas les lancer en production.
+
+## 7. ⚠️ Synchroniser GitHub (bloquant)
+
+Clé du VPS en lecture seule : un développeur ayant le droit d'écriture doit appliquer les patchs, **dans l'ordre**, depuis son ordinateur :
+```bash
+git checkout main && git pull
+scp root@161.97.182.101:/root/ecocity-correctifs.patch root@161.97.182.101:/root/ecocity-whatsapp.patch root@161.97.182.101:/root/ecocity-cahier.patch .
+git am ecocity-correctifs.patch ecocity-whatsapp.patch ecocity-cahier.patch
+git push
+```
+Si un patch est déjà sur `main`, ne pas le rejouer.
+
+## 8. Reste à faire
+
+### 🔴 Avant l'ouverture au public
+- [ ] Appliquer les patchs sur GitHub (§7) — *propriétaire / développeur*
+- [ ] Créer l'administrateur (`docker compose exec web python manage.py createsuperuser`), puis **se connecter aussitôt** pour activer la 2FA — *propriétaire*
+- [ ] Redémarrer le VPS et vérifier que tout remonte — *propriétaire / développeur*
+- [ ] **Sauvegardes chiffrées hors du VPS** : choisir la destination — *propriétaire*
+- [ ] Sauvegarder aussi `/opt/ecocity/deploy` (dont les secrets, chiffrés) et la configuration Nginx — *développeur*
+- [ ] Tester la restauration des **photos** (seule la base l'a été) — *développeur*
+- [ ] WhatsApp : identifiants Meta, vérification de l'entreprise, `manage.py whatsapp creer-modele`, approbation, `manage.py whatsapp tester +237…` — *propriétaire*
+- [ ] CamPay : identifiants et clé webhook (≥ 16 caractères), URL `https://ecocity.city/api/v1/paiements/webhook/campay/`, paiement réel de test — *propriétaire / développeur*
+- [ ] SMTP (Private Email) — *propriétaire*
+- [ ] Firebase (push) — *propriétaire*
+- [ ] Recompiler les deux apps avec `VITE_API_BASE_URL=https://ecocity.city`, tester sur téléphone (photos, QR, GPS, hors ligne, code) — *développeur*
+- [ ] Supervision et alertes (site, disque, RAM, workers, sauvegardes, paiements sans référence) — *développeur*
+
+### 🟠 Ensuite
+- [ ] Vérification des passages et incidents : seule la ville est contrôlée (pas l'affectation) ; le scan QR ne contrôle pas la ville — attention à ne pas perdre de passage hors ligne
+- [ ] Paiement incertain sans webhook : écran de traitement (aujourd'hui : journal `worker-lourd` pendant 24 h)
+- [ ] Webhook WhatsApp de statut pour détecter les codes non remis
+- [ ] Nouveau test de charge après correctifs, avec données réalistes ; améliorer le débit
+- [ ] Versionner `/opt/ecocity/deploy` **sans secrets**
+- [ ] Remplacer ou corriger `infra/` (Compose et procédure obsolètes)
+
+### 🟡 Améliorations
+- [ ] `zones/nouvelle.html` : scripts chargés depuis unpkg sans contrôle d'intégrité → les héberger
+- [ ] Content-Security-Policy
+- [ ] Tuiles de carte : les conditions d'OpenStreetMap interdisent le téléchargement en masse
+- [ ] Figer les images Docker par empreinte ; supprimer les images `avant-*` devenues inutiles
+- [ ] Choisir un fournisseur SMS si les avis de suspension doivent partir
+- [ ] IPv6 (AAAA) après test
+
+## 9. Décisions du propriétaire
+
+| Date | Décision |
+|---|---|
+| 2026-11-23 | PostgreSQL et Redis dimensionnés pour 10 000 connexions |
+| 2026-11-23 | Conserver la connexion SSH par mot de passe |
+| 2026-11-23 | Pas de données existantes à migrer |
+| 2026-11-23 | Corriger les six points de l'audit |
+| 2026-11-24 | Vérification du téléphone par WhatsApp |
+| 2026-11-24 | Ce cahier est la mémoire obligatoire du projet |
+
+## 10. Journal des interventions
+
+> Ajouter une ligne **en bas** à chaque intervention : date, auteur, action, vérification, suite.
+
+| Date | Auteur | Action | Vérification |
+|---|---|---|---|
+| 2026-11-23 | Claude Code | Sécurisation du VPS, déploiement, HTTPS, sauvegardes | 256 tests, restauration base, charge 10 000 connexions |
+| 2026-11-23 | Claude Code | Correctifs 1 à 6 | 278 tests, verrouillage testé en production |
+| 2026-11-24 | Claude Code | Vérification WhatsApp | 287 tests, patchs rejoués sur `main` ; aucun envoi réel |
+| 2026-11-24 | Claude Code | Création de ce cahier | Document seulement, aucun changement en production |

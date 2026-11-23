@@ -1,5 +1,7 @@
 # Déploiement & sauvegardes — EcoCity (Étape 6, pilote)
 
+> ⛔ **Procédure non utilisée sur le VPS de production.** Voir [CAHIER_DE_BORD.md](../CAHIER_DE_BORD.md).
+
 Préproduction puis **production minimale** sur une machine (plan §1 : 4 vCPU / 8 Go), avec
 des **sauvegardes testées**. Tant que le pilote n'est pas franchi, aucun argent réel : CamPay
 reste en démo (Étape 7).
