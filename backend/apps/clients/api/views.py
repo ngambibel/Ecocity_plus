@@ -32,6 +32,11 @@ from apps.planification.models import CollectePlanifiee
 DUREES = (1, 3, 6)
 
 
+def _telephone_prouve(utilisateur) -> str:
+    """Téléphone du compte s'il est vérifié ; sinon une valeur qui ne correspond à aucun client."""
+    return utilisateur.telephone if utilisateur.telephone_verifie else "\x1fnon-verifie"
+
+
 def _domicile_du_compte(utilisateur, pk):
     """Domicile du compte par id, ou `ErreurIntrouvable` (jamais celui d'un autre)."""
     domicile = domiciles_du_compte(utilisateur).filter(pk=pk).first()
@@ -115,7 +120,7 @@ class HistoriquePaiementsView(APIView):
 
     def get(self, request):
         paiements = (
-            Paiement.objects.filter(client__telephone=request.user.telephone)
+            Paiement.objects.filter(client__telephone=_telephone_prouve(request.user))
             .order_by("-cree_le")[:100]
         )
         return Response([paiement_resume(p) for p in paiements])
@@ -128,7 +133,7 @@ class StatutPaiementView(APIView):
 
     def get(self, request, reference):
         paiement = Paiement.objects.filter(
-            reference_interne=reference, client__telephone=request.user.telephone
+            reference_interne=reference, client__telephone=_telephone_prouve(request.user)
         ).select_related("abonnement").first()
         if paiement is None:
             raise ErreurIntrouvable("Paiement introuvable.")
@@ -221,7 +226,7 @@ class ReclamationsView(APIView):
         from apps.reclamations.models import Reclamation
 
         reclamations = (
-            Reclamation.objects.filter(client__telephone=request.user.telephone)
+            Reclamation.objects.filter(client__telephone=_telephone_prouve(request.user))
             .select_related("collecte")
             .order_by("-cree_le")[:50]
         )
@@ -297,6 +302,39 @@ class AbsencesView(APIView):
             motif=(request.data.get("motif") or "").strip(), par=request.user,
         )
         return Response({"id": str(absence.pk), "statut": "signalee"}, status=201)
+
+
+class TelephoneView(APIView):
+    """GET /api/v1/moi/telephone/ — le numéro du compte est-il vérifié ?"""
+
+    permission_classes = [EstClient]
+
+    def get(self, request):
+        return Response({"verifie": request.user.telephone_verifie})
+
+
+class TelephoneCodeView(APIView):
+    """POST /api/v1/moi/telephone/code/ — envoie un code par SMS au numéro du compte."""
+
+    permission_classes = [EstClient]
+
+    def post(self, request):
+        from apps.comptes.verification import envoyer_code
+
+        envoyer_code(request.user)
+        return Response({"envoye": True})
+
+
+class TelephoneVerifierView(APIView):
+    """POST /api/v1/moi/telephone/verifier/ — confirme le numéro avec le code reçu."""
+
+    permission_classes = [EstClient]
+
+    def post(self, request):
+        from apps.comptes.verification import verifier_code
+
+        verifier_code(request.user, str(request.data.get("code") or ""))
+        return Response({"verifie": True})
 
 
 class RenouvelerView(APIView):

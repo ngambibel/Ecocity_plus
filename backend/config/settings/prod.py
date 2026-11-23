@@ -4,6 +4,7 @@ from .base import *  # noqa: F401,F403
 from .base import INTEGRATIONS, env
 
 DEBUG = False
+EXIGER_2FA = True
 
 # En production, on branche les adaptateurs réels (le garde-fou apps/integrations/checks.py
 # refuse le démarrage si l'URL CamPay de démo reste configurée). L'e-mail passe par le backend

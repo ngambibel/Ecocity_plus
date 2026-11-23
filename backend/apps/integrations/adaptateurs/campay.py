@@ -20,7 +20,13 @@ from django.conf import settings
 from django.core.cache import cache
 
 from apps.core.money import valider_fcfa
-from apps.integrations.ports import PasserellePaiement, ResultatPaiement, StatutPaiement
+from apps.integrations.ports import (
+    PaiementIncertain,
+    PaiementRefuse,
+    PasserellePaiement,
+    ResultatPaiement,
+    StatutPaiement,
+)
 
 logger = logging.getLogger("ecocity.integrations.campay")
 
@@ -71,10 +77,28 @@ class AdaptateurCamPay(PasserellePaiement):
             "description": description,
             "external_reference": reference,
         }
-        with self._client() as c:
-            r = c.post("/collect/", json=charge, headers=self._entetes())
+        try:
+            entetes = self._entetes()
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            raise PaiementRefuse("Authentification CamPay impossible.") from exc
+        try:
+            with self._client() as c:
+                r = c.post("/collect/", json=charge, headers=entetes)
             r.raise_for_status()
             d = r.json()
+            if not d.get("reference"):
+                raise ValueError("référence absente")
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            raise PaiementRefuse("CamPay injoignable.") from exc
+        except httpx.HTTPStatusError as exc:
+            code = exc.response.status_code
+            if code == 401:
+                cache.delete(_CLE_CACHE_JETON)
+            if 400 <= code < 500 and code not in (408, 409, 429):
+                raise PaiementRefuse(f"CamPay a refusé la collecte (HTTP {code}).") from exc
+            raise PaiementIncertain(f"CamPay HTTP {code}.") from exc
+        except (httpx.HTTPError, ValueError, AttributeError) as exc:
+            raise PaiementIncertain("Réponse CamPay non reçue.") from exc
         logger.info("CamPay collect %s -> %s", reference, d.get("reference"))
         return ResultatPaiement(
             reference=reference,

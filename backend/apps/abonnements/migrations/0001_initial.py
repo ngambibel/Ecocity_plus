@@ -15,6 +15,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
+        ('core', '0001_extensions'),  # btree_gist (ExclusionConstraint)
         ('clients', '0002_absence_historicalabsence'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

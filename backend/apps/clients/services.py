@@ -129,7 +129,9 @@ def demenager(
 def domiciles_du_compte(utilisateur):
     """Domiciles rattachés au compte client. Le lien compte↔client est le **téléphone**
     Mobile Money (il n'y a pas de FK) : un compte voit les domiciles des clients qui
-    portent son numéro."""
+    portent son numéro, **si la possession du numéro est prouvée**."""
+    if not utilisateur.telephone_verifie:
+        return Domicile.objects.none()
     return (
         Domicile.objects.filter(client__telephone=utilisateur.telephone)
         .select_related("client", "zone")
@@ -153,6 +155,7 @@ def resoudre_qr_pour_compte(jeton: str, utilisateur) -> Domicile:
         qr is None
         or qr.statut != StatutQr.ATTRIBUE
         or qr.domicile is None
+        or not utilisateur.telephone_verifie
         or qr.domicile.client.telephone != utilisateur.telephone
     ):
         raise ErreurIntrouvable("QR inconnu.")
@@ -236,7 +239,8 @@ def inscrire_compte_client(
     from apps.notifications.models import Evenement
     from apps.notifications.services import notifier_administrateurs
 
-    if Utilisateur.objects.filter(telephone=telephone).exists():
+    existant = Utilisateur.objects.select_for_update().filter(telephone=telephone).first()
+    if existant is not None and (existant.role != Role.CLIENT or existant.telephone_verifie):
         raise ErreurValidation("Un compte existe déjà pour ce numéro.")
     # Garde-fou minimal, indépendant des validators de settings (désactivés en dev).
     if len(mot_de_passe) < 6:
@@ -246,8 +250,25 @@ def inscrire_compte_client(
     except ErreurDjango as exc:
         raise ErreurValidation(" ".join(exc.messages)) from exc
 
-    utilisateur = Utilisateur.objects.create_user(
-        telephone=telephone, password=mot_de_passe, role=Role.CLIENT, nom=nom, email=email
+    if existant is not None:
+        # Numéro occupé par un compte jamais vérifié : il ne doit pas bloquer le titulaire. Le
+        # code en cours est annulé ; sans code reçu sur ce numéro, aucun accès aux données.
+        from apps.comptes.verification import annuler_code
+
+        existant.set_password(mot_de_passe)
+        existant.nom, existant.email = nom, email
+        existant.save(update_fields=["password", "nom", "email", "modifie_le"])
+        annuler_code(existant)
+        # Uniquement une auto-inscription antérieure : jamais un domicile enrôlé par un agent.
+        domicile = Domicile.objects.filter(
+            client__telephone=telephone, statut=StatutCycleVie.PROSPECT, precision_gps__isnull=True
+        ).order_by("-cree_le").first()
+        if domicile is not None:
+            return existant, domicile
+
+    utilisateur = existant or Utilisateur.objects.create_user(
+        telephone=telephone, password=mot_de_passe, role=Role.CLIENT, nom=nom, email=email,
+        telephone_verifie=False,
     )
     domicile = inscrire_prospect(
         nom=nom, telephone=telephone, position=position, email=email,

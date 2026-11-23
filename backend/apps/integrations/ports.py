@@ -21,6 +21,14 @@ class StatutPaiement(enum.StrEnum):
     ECHEC = "echec"
 
 
+class PaiementRefuse(Exception):
+    """La collecte n'a **certainement pas** été initiée (refus, ou fournisseur non joint)."""
+
+
+class PaiementIncertain(Exception):
+    """Issue inconnue (délai dépassé, 5xx) : le client a peut-être été sollicité ou débité."""
+
+
 @dataclass(frozen=True)
 class ResultatPaiement:
     """Réponse normalisée d'une passerelle de paiement."""

@@ -285,6 +285,22 @@ export class EcoCityClient {
 
   // --- Compte client (/api/v1/moi/) ----------------------------------------
 
+  /** Le numéro du compte est-il vérifié ? (sinon aucune donnée client n'est visible) */
+  async telephoneVerifie(): Promise<boolean> {
+    return (await this.requete<{ verifie: boolean }>("/api/v1/moi/telephone/")).verifie;
+  }
+
+  /** Demande l'envoi d'un code par SMS au numéro du compte. */
+  async envoyerCodeTelephone(): Promise<void> {
+    await this.requete("/api/v1/moi/telephone/code/", { methode: "POST", corps: {} });
+  }
+
+  /** Confirme le numéro avec le code reçu. */
+  async verifierTelephone(code: string): Promise<void> {
+    await this.requete("/api/v1/moi/telephone/verifier/", { methode: "POST", corps: { code } });
+  }
+
+
   /** Résout un QR scanné vers un domicile du compte (pour renouveler). */
   resoudreQr(jeton: string): Promise<DomicileRenouvellement> {
     return this.requete<DomicileRenouvellement>("/api/v1/moi/qr/resoudre/", {

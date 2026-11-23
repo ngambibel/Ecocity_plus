@@ -208,3 +208,20 @@ def decision_trancher(request, pk):
         # La ligne disparaît de la file (décision prise) : on renvoie un fragment vide.
         return render(request, "decisions/_vide.html", {"d": decision, "choix": choix})
     return redirect("collectes_web:decisions")
+
+
+def passage_photo(request, pk):
+    """Photo de preuve d'un passage — cloisonnée à la ville du gérant."""
+    from django.core.files.storage import default_storage
+    from django.http import FileResponse, Http404
+
+    from apps.collectes.models import Passage
+
+    passage = get_object_or_404(Passage.objects.select_related("collecte__domicile__client"), pk=pk)
+    assert_meme_ville(acteur_courant(request), passage, chemin="collecte.domicile.client.ville")
+    if not passage.photo.startswith("photos/") or not default_storage.exists(passage.photo):
+        raise Http404("Photo absente.")
+    return FileResponse(
+        default_storage.open(passage.photo, "rb"), content_type="image/jpeg",
+        headers={"Cache-Control": "private, no-store"},
+    )

@@ -23,7 +23,7 @@ def _destinataire(client):
     """Compte utilisateur (rôle client) correspondant au téléphone du client, ou None."""
     from apps.comptes.models import Role, Utilisateur
 
-    return Utilisateur.objects.filter(telephone=client.telephone, role=Role.CLIENT).first()
+    return Utilisateur.objects.filter(telephone=client.telephone, role=Role.CLIENT, telephone_verifie=True).first()
 
 
 def _contexte(abonnement) -> dict:

@@ -39,6 +39,10 @@ class ExigerConnexionBackOffice:
 
     def __call__(self, request):
         chemin = request.path
+        if chemin.startswith("/admin") and settings.EXIGER_2FA:
+            u = getattr(request, "user", None)
+            if u is None or not u.is_authenticated or not u.is_verified():
+                return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
         if any(chemin == p or chemin.startswith(p) for p in _PREFIXES_PUBLICS):
             return self.get_response(request)
 
@@ -50,5 +54,8 @@ class ExigerConnexionBackOffice:
             return HttpResponseForbidden(
                 "Accès réservé au personnel de gestion (administrateur ou superviseur)."
             )
+
+        if settings.EXIGER_2FA and not user.is_verified():
+            return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
 
         return self.get_response(request)

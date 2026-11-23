@@ -161,7 +161,10 @@ def qr_generer_lot(request):
 @require_POST
 def qr_desactiver(request, pk):
     """Désactive un QR (abîmé/perdu) : il sera refusé au scan."""
-    desactiver_qr(get_object_or_404(QrCode, pk=pk))
+    qr = get_object_or_404(QrCode.objects.select_related("domicile__client"), pk=pk)
+    if qr.domicile_id:  # les QR libres sont un stock partagé entre villes
+        assert_meme_ville(acteur_courant(request), qr, chemin="domicile.client.ville")
+    desactiver_qr(qr)
     return redirect("clients:qrcodes")
 
 

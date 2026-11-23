@@ -30,6 +30,7 @@ import { QrModal } from "../components/QrModal";
 import { type CibleRenouvellement, RenouvelerModal } from "../components/RenouvelerModal";
 import { chargerDomiciles } from "../data/domiciles";
 import { ScanIndisponible, scannerQr } from "../native/qr";
+import { VerifierTelephone } from "../components/VerifierTelephone";
 import { useAuth } from "../state/AuthContext";
 
 export function AccueilPage() {
@@ -109,6 +110,8 @@ export function AccueilPage() {
           )}
           {erreur && <IonNote color="danger" style={{ display: "block", marginTop: 8 }}>{erreur}</IonNote>}
         </div>
+
+        <VerifierTelephone onVerifie={() => void charger()} />
 
         {chargement ? (
           <div style={{ textAlign: "center", marginTop: 40 }}><IonSpinner name="crescent" /></div>

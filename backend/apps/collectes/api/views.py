@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 
 from django.contrib.gis.geos import Point
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -22,6 +23,7 @@ from apps.collectes.api.serializers import (
     ValiderPassageIn,
 )
 from apps.collectes.models import DecisionAbsence, PriseService
+from apps.collectes.photos import photo_stockee
 from apps.collectes.services import (
     cloturer_service,
     decider_absence,
@@ -79,7 +81,9 @@ class PassageView(APIView):
         else:
             collecte = get_object_or_404(CollectePlanifiee, pk=d["collecte"])
             assert_meme_ville(request.user, collecte, chemin="domicile.client.ville")
-            passage = valider_passage(collecte, methode=d["methode"], photo=d.get("photo", ""), **commun)
+            with photo_stockee(d.get("photo", ""), "passages") as depot:
+                passage = valider_passage(collecte, methode=d["methode"], photo=depot.cle, **commun)
+                depot.conserver_si(passage.photo)
         return Response(
             {"passage_id": str(passage.pk), "statut": passage.statut,
              "distance_m": round(passage.distance_domicile or 0, 1)},
@@ -98,12 +102,14 @@ class IncidentView(APIView):
         d = s.validated_data
         collecte = get_object_or_404(CollectePlanifiee, pk=d["collecte"])
         assert_meme_ville(request.user, collecte, chemin="domicile.client.ville")
-        passage, decision = declarer_incident(
-            collecte, collecteur=request.user, identifiant=d["identifiant"],
-            horodatage_appareil=d["horodatage"], position=Point(d["lng"], d["lat"]),
-            statut=d["statut"], photo=d["photo"], precision_gps=d.get("precision"),
-            appareil=_appareil_actif(request.user),
-        )
+        with photo_stockee(d["photo"], "incidents") as depot:
+            passage, decision = declarer_incident(
+                collecte, collecteur=request.user, identifiant=d["identifiant"],
+                horodatage_appareil=d["horodatage"], position=Point(d["lng"], d["lat"]),
+                statut=d["statut"], photo=depot.cle, precision_gps=d.get("precision"),
+                appareil=_appareil_actif(request.user),
+            )
+            depot.conserver_si(passage.photo)
         return Response(
             {"passage_id": str(passage.pk), "statut": passage.statut,
              "decision_id": str(decision.pk) if decision else None},
@@ -122,10 +128,14 @@ class PriseServiceView(APIView):
         d = s.validated_data
         tournee = get_object_or_404(Tournee, pk=d["tournee"])
         assert_meme_ville(request.user, tournee, chemin="zone.ville")
-        prise = prendre_service(
-            tournee=tournee, collecteur=request.user, km_depart=d["km_depart"],
-            checklist=d.get("checklist") or {}, photo_jauge=d.get("photo_jauge", ""),
-        )
+        if tournee.collecteur_id != request.user.pk:
+            raise Http404("Ressource introuvable.")  # tournée d'un autre collecteur
+        with photo_stockee(d.get("photo_jauge", ""), "jauges") as depot:
+            prise = prendre_service(
+                tournee=tournee, collecteur=request.user, km_depart=d["km_depart"],
+                checklist=d.get("checklist") or {}, photo_jauge=depot.cle,
+            )
+            depot.conserver_si(prise.photo_jauge)
         return Response({"prise_id": str(prise.pk)}, status=201)
 
 
@@ -137,7 +147,9 @@ class CloturerServiceView(APIView):
     def post(self, request):
         s = CloturerIn(data=request.data)
         s.is_valid(raise_exception=True)
-        prise = get_object_or_404(PriseService, pk=s.validated_data["prise"])
+        prise = get_object_or_404(
+            PriseService, pk=s.validated_data["prise"], collecteur=request.user
+        )
         n = cloturer_service(prise, km_arrivee=s.validated_data["km_arrivee"])
         return Response({"manquees": n})
 

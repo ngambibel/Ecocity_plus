@@ -59,6 +59,10 @@ class Utilisateur(ModeleBase, AbstractBaseUser, PermissionsMixin):
         related_name="personnel", verbose_name="ville",
     )
 
+    #: Possession du numéro prouvée (code). Faux après auto-inscription : le lien compte↔client
+    #: étant le téléphone, un compte non vérifié ne voit aucune donnée client.
+    telephone_verifie = models.BooleanField("téléphone vérifié", default=True)
+
     is_active = models.BooleanField("actif", default=True)
     is_staff = models.BooleanField("accès admin Django", default=False)
 

@@ -84,6 +84,10 @@ LOCAL_APPS = [
 AUTH_USER_MODEL = "comptes.Utilisateur"
 
 # Connexion web du back-office (gérants : administrateur / superviseur).
+#: 2FA (TOTP) exigée des gérants ; activée en production.
+EXIGER_2FA = False
+OTP_TOTP_ISSUER = "EcoCity"
+
 LOGIN_URL = "/connexion/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/connexion/"
@@ -219,6 +223,9 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
 }
+
+#: Un changement de mot de passe révoque les jetons déjà émis.
+SIMPLE_JWT = {"CHECK_REVOKE_TOKEN": True}
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "EcoCity API",

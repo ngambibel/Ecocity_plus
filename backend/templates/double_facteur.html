@@ -1,0 +1,52 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion — EcoCity</title>
+<link rel="stylesheet" href="{% static 'assets/eco.css' %}">
+<style>
+@font-face{font-family:'Sora';src:url({% static 'assets/sora-latin-wght-normal.woff2' %}) format('woff2');font-weight:100 900}
+@font-face{font-family:'Inter';src:url({% static 'assets/inter-latin-wght-normal.woff2' %}) format('woff2');font-weight:100 900}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+     font-family:'Inter',system-ui,sans-serif;background:#141016;color:#F3EEF6}
+.auth{width:min(92vw,380px)}
+.auth .brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:22px}
+.auth .brand img{width:40px;height:40px}
+.auth .brand b{font-family:'Sora',sans-serif;font-size:20px}
+.auth form{background:#1E1822;border:1px solid #2E2633;border-radius:16px;padding:24px}
+.auth h1{font-family:'Sora',sans-serif;font-size:18px;margin:0 0 4px}
+.auth p.sub{margin:0 0 18px;opacity:.6;font-size:13px}
+.auth label{display:block;font-size:13px;margin:12px 0 6px;opacity:.85}
+.auth input{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;
+     border:1px solid #37303E;background:#15111A;color:#F3EEF6;font-size:15px}
+.auth input:focus{outline:none;border-color:#FF8A3D}
+.auth button{width:100%;margin-top:20px;padding:12px;border:0;border-radius:10px;cursor:pointer;
+     background:#FF8A3D;color:#1a1118;font-weight:700;font-size:15px}
+.auth button:hover{background:#FFB547}
+.auth .err{margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:13px;
+     background:#3a1d22;border:1px solid #7a2e38;color:#ffd7dc}
+.auth .foot{text-align:center;margin-top:16px;font-size:12px;opacity:.5}
+</style>
+</head>
+<body>
+  <div class="auth">
+    <div class="brand"><img src="{% static 'assets/emblem.png' %}" alt="EcoCity"><b>EcoCity</b></div>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      <h1>Vérification en deux étapes</h1>
+      {% if enrolement %}
+      <p class="sub">Scanne ce QR avec une application d'authentification (Google Authenticator, Aegis…), puis saisis le code affiché.</p>
+      <p style="text-align:center"><img src="data:image/png;base64,{{ qr }}" alt="QR d'enrôlement" style="background:#fff;padding:8px;border-radius:10px;max-width:100%"></p>
+      <p class="sub" style="word-break:break-all">Saisie manuelle : {{ cle }}</p>
+      {% else %}<p class="sub">Saisis le code de ton application d'authentification.</p>{% endif %}
+      <label for="code">Code à 6 chiffres</label>
+      <input id="code" name="code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" autofocus required>
+      {% if erreur %}<div class="err">{{ erreur }}</div>{% endif %}
+      <button type="submit">Valider</button>
+    </form>
+    <p class="foot">EcoCity — collecte &amp; recyclage · Douala</p>
+  </div>
+</body>
+</html>

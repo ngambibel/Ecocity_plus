@@ -8,6 +8,7 @@ journalise (`paiement_especes`, §11). Le déclenchement par Mobile Money réel 
 from __future__ import annotations
 
 import datetime as dt
+import logging
 
 from django.db import connection, transaction
 from django.utils import timezone
@@ -16,8 +17,14 @@ from apps.audit.models import Action
 from apps.audit.services import journaliser
 from apps.comptes.models import Role
 from apps.core.dates import aujourdhui
-from apps.core.exceptions import ErreurAutorisation, ErreurConflit, ErreurValidation
+from apps.core.exceptions import (
+    ErreurAutorisation,
+    ErreurConflit,
+    ErreurMetier,
+    ErreurValidation,
+)
 from apps.integrations import registry
+from apps.integrations.ports import PaiementIncertain, PaiementRefuse, ResultatPaiement
 from apps.integrations.ports import StatutPaiement as StatutPasserelle
 from apps.paiements.models import (
     SEQUENCE_RECU,
@@ -30,6 +37,11 @@ from apps.paiements.models import (
 from apps.paiements.references import nouvelle_reference
 from apps.planification.services import souscrire
 from apps.tarification.services import fiche_en_vigueur
+
+logger = logging.getLogger("ecocity.paiements")
+
+#: Pendant ce délai, un second paiement mobile sur le même domicile est refusé (double débit).
+DELAI_DOUBLON_MINUTES = 15
 
 #: Rôles autorisés à encaisser un paiement espèces (§4 : superviseur ; admin inclus).
 _ROLES_ENCAISSEMENT = frozenset({Role.SUPERVISEUR, Role.ADMINISTRATEUR})
@@ -129,7 +141,6 @@ def montant_du(domicile, duree_mois: int = 1, *, le: dt.date | None = None) -> i
     return max(0, montant_theorique(fiche, duree_mois) - avoirs_disponibles(domicile.client))
 
 
-@transaction.atomic
 def initier_paiement_mobile(
     *,
     domicile,
@@ -145,35 +156,69 @@ def initier_paiement_mobile(
     Ne souscrit pas encore : la souscription a lieu au **crédit** (webhook/réconciliation),
     une seule fois. Retourne `(paiement, resultat_passerelle)`.
     """
-    montant = montant_du(domicile, duree_mois)
-    if montant <= 0:
-        raise ErreurValidation("Montant dû nul (avoirs suffisants) — rien à encaisser.")
+    # 1) La trace est **validée en base avant** l'appel réseau : un débit a toujours son paiement,
+    #    et aucune connexion n'est retenue pendant que le fournisseur répond.
+    with transaction.atomic():
+        type(domicile).objects.select_for_update(of=("self",)).get(pk=domicile.pk)
+        recent = timezone.now() - dt.timedelta(minutes=DELAI_DOUBLON_MINUTES)
+        if Paiement.objects.filter(
+            domicile=domicile, moyen=MoyenPaiement.MOBILE_MONEY,
+            statut=StatutPaiement.EN_ATTENTE, cree_le__gte=recent,
+        ).exists():
+            raise ErreurConflit("Un paiement est déjà en cours pour ce domicile. Patiente quelques minutes.")
+        montant = montant_du(domicile, duree_mois)
+        if montant <= 0:
+            raise ErreurValidation("Montant dû nul (avoirs suffisants) — rien à encaisser.")
+        paiement = Paiement.objects.create(
+            client=domicile.client,
+            domicile=domicile,
+            montant=montant,
+            duree_mois=duree_mois,
+            moyen=MoyenPaiement.MOBILE_MONEY,
+            statut=StatutPaiement.EN_ATTENTE,
+            reference_interne=nouvelle_reference("PAY"),
+            operateur=operateur,
+            origine=origine,
+            payeur=payeur,
+            encaisse_par=acteur if origine == OriginePaiement.SUPERVISEUR else None,
+        )
 
-    paiement = Paiement.objects.create(
-        client=domicile.client,
-        domicile=domicile,
-        montant=montant,
-        duree_mois=duree_mois,
-        moyen=MoyenPaiement.MOBILE_MONEY,
-        statut=StatutPaiement.EN_ATTENTE,
-        reference_interne=nouvelle_reference("PAY"),
-        operateur=operateur,
-        origine=origine,
-        payeur=payeur,
-        encaisse_par=acteur if origine == OriginePaiement.SUPERVISEUR else None,
-    )
+    # 2) Appel du fournisseur, hors transaction.
+    try:
+        resultat = registry.passerelle("paiement").collecter(
+            reference=paiement.reference_interne,
+            telephone=payeur,
+            montant=montant,
+            description=f"Abonnement {duree_mois} mois — {domicile.repere or domicile.client.nom}",
+        )
+    except PaiementIncertain:
+        # Peut-être débité : reste « en attente » ; le webhook apportera la référence fournisseur.
+        logger.error("Paiement %s : issue incertaine chez le fournisseur.", paiement.reference_interne)
+        return paiement, ResultatPaiement(
+            reference=paiement.reference_interne, statut=StatutPasserelle.EN_ATTENTE, montant=montant
+        )
+    except (PaiementRefuse, ErreurMetier) as exc:
+        _marquer_echoue(paiement)
+        if isinstance(exc, ErreurMetier):
+            raise
+        raise ErreurConflit("Le paiement n'a pas pu être lancé. Vérifie le numéro et réessaie.") from exc
 
-    resultat = registry.passerelle("paiement").collecter(
-        reference=paiement.reference_interne,
-        telephone=payeur,
-        montant=montant,
-        description=f"Abonnement {duree_mois} mois — {domicile.repere or domicile.client.nom}",
+    # 3) Écritures conditionnelles : le webhook a pu créditer entre-temps.
+    Paiement.objects.filter(pk=paiement.pk, reference="").update(
+        reference=resultat.reference_externe, modifie_le=timezone.now()
     )
-    paiement.reference = resultat.reference_externe
     if resultat.statut == StatutPasserelle.ECHEC:
-        paiement.statut = StatutPaiement.ECHOUE
-    paiement.save(update_fields=["reference", "statut", "modifie_le"])
+        _marquer_echoue(paiement)
+    paiement.refresh_from_db()
     return paiement, resultat
+
+
+def _marquer_echoue(paiement: Paiement) -> None:
+    """Passe « en attente » → « échoué » sans jamais écraser un crédit concurrent."""
+    Paiement.objects.filter(pk=paiement.pk, statut=StatutPaiement.EN_ATTENTE).update(
+        statut=StatutPaiement.ECHOUE, modifie_le=timezone.now()
+    )
+    paiement.refresh_from_db(fields=["statut"])
 
 
 def _consommer_avoirs(client) -> None:
@@ -261,6 +306,16 @@ def traiter_evenement(evenement: EvenementWebhook) -> str:
         evenement.save(update_fields=["traite", "resultat", "modifie_le"])
         return "paiement_introuvable"
 
+    # Référence fournisseur jamais reçue (issue incertaine) : celle du webhook, **si** la relecture
+    # chez le fournisseur confirme qu'elle vise bien ce paiement.
+    if not paiement.reference:
+        externe = str(evenement.payload.get("reference") or "")
+        if externe:
+            releve = registry.passerelle("paiement").statut(reference=externe)
+            if releve.reference == paiement.reference_interne:
+                Paiement.objects.filter(pk=paiement.pk, reference="").update(reference=externe)
+                paiement.refresh_from_db()
+
     resultat = _appliquer_statut_fournisseur(paiement)
     evenement.traite = True
     evenement.resultat = resultat
@@ -276,6 +331,9 @@ def _appliquer_statut_fournisseur(paiement: Paiement, *, alerte_si_tardif: bool 
 
     releve = registry.passerelle("paiement").statut(reference=paiement.reference)
     if releve.statut == StatutPasserelle.REUSSI:
+        if releve.reference != paiement.reference_interne:
+            logger.error("Référence incohérente pour le paiement %s.", paiement.reference_interne)
+            return "reference_incoherente"
         try:
             _abo, cree = crediter_paiement(
                 paiement, montant_confirme=releve.montant, reference_externe=paiement.reference
@@ -294,9 +352,7 @@ def _appliquer_statut_fournisseur(paiement: Paiement, *, alerte_si_tardif: bool 
         return "credite" if cree else "deja_credite"
 
     if releve.statut == StatutPasserelle.ECHEC:
-        if paiement.statut != StatutPaiement.CONFIRME:
-            paiement.statut = StatutPaiement.ECHOUE
-            paiement.save(update_fields=["statut", "modifie_le"])
+        _marquer_echoue(paiement)
         return "echoue"
 
     return "en_attente"
@@ -321,11 +377,16 @@ def reconcilier_en_attente(*, limite_echec_minutes: int = 15, fenetre_heures: in
                 "sans_reference": 0}
     for paiement in paiements:
         tardif = paiement.cree_le < limite
-        resultat = _appliquer_statut_fournisseur(paiement, alerte_si_tardif=tardif)
+        try:
+            resultat = _appliquer_statut_fournisseur(paiement, alerte_si_tardif=tardif)
+        except Exception:  # noqa: BLE001 — un paiement en erreur ne bloque pas les suivants
+            logger.exception("Réconciliation impossible : %s", paiement.reference_interne)
+            resultat = "erreur"
+        if resultat == "sans_reference" and tardif and paiement.statut == StatutPaiement.EN_ATTENTE:
+            logger.error("À vérifier chez CamPay (débit possible) : %s", paiement.reference_interne)
         # Un paiement en attente trop vieux et toujours non payé bascule en échec.
         if resultat == "en_attente" and tardif and paiement.statut == StatutPaiement.EN_ATTENTE:
-            paiement.statut = StatutPaiement.ECHOUE
-            paiement.save(update_fields=["statut", "modifie_le"])
+            _marquer_echoue(paiement)
             resultat = "echoue"
         compteur[resultat] = compteur.get(resultat, 0) + 1
     return compteur
