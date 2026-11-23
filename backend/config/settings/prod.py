@@ -22,6 +22,16 @@ FCM_PROJECT_ID = env("FCM_PROJECT_ID", default="")
 FCM_CREDENTIALS_FILE = env("FCM_CREDENTIALS_FILE", default="")
 FCM_CREDENTIALS_JSON = env("FCM_CREDENTIALS_JSON", default="")
 
+# E-mail réel (relances, confirmations). Par défaut SMTP ; configurable par variables
+# d'environnement. Mettre EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
+# pour désactiver l'envoi (les e-mails s'affichent alors dans les logs).
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", default="")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
