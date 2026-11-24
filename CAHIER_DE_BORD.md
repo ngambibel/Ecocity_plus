@@ -31,11 +31,12 @@ Dernière mise à jour : **2026-11-24**
 |---|---|
 | https://ecocity.city | ✅ En ligne, **pas ouvert au public** |
 | Base de données | Vide : 0 compte, **aucun administrateur** |
-| Tests | ✅ 287 réussis (backend) ; compilation de l'app Client vérifiée |
+| Tests | ✅ 289 réussis (backend) ; compilation de l'app Client vérifiée |
 | Code déployé | `main` **locale au VPS** ; à pousser sur GitHub par le propriétaire (§7) |
-| Mobile Money (CamPay) | ⛔ Non configuré : refus propre, rien n'est encaissé |
+| Mobile Money (CamPay) | 🟡 **Production, actif** : authentification validée ; aucun paiement réel ni webhook testé. ⚠️ Argent réel |
 | Envoi du code de vérification | ⏸️ **En pause.** WhatsApp codé mais inactif ; Orange Cameroun prévu. Protection des comptes **maintenue** ; secours : code généré dans `/admin/` |
-| E-mail / push (FCM) / Sentry | ⛔ Non configurés |
+| Push (FCM) | 🟡 Authentification validée ; aucun envoi réel (apps à recompiler avec `google-services.json`) |
+| E-mail / Sentry | ⛔ Non configurés |
 | SMS | ⛔ Volontairement désactivés |
 | Sauvegardes | ✅ Locales, chaque nuit. ⛔ **Aucune copie hors du VPS** |
 | Redémarrage du VPS | ⛔ En attente (mises à jour), jamais testé |
@@ -160,6 +161,7 @@ docker compose exec -T postgres psql -U postgres -c 'drop database restore_test'
 - **`btree_gist`** : 213 tests en erreur sur une base neuve avant la déclaration de dépendance.
 - **CORS** : les apps Capacitor appellent l'API depuis `https://localhost` ; l'origine doit rester dans `CORS_ALLOWED_ORIGINS`.
 - **Commandes `seed_*`** : données de démonstration. Ne pas les lancer en production.
+- **`requests` manquant** : `google-auth` en a besoin ; sans lui tous les push échouaient. Même famille que `packaging` (`tests/test_dependances.py`).
 
 ## 7. Échanges avec GitHub (sans clé sur le VPS)
 
@@ -192,9 +194,10 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 - [ ] Sauvegarder les **secrets** de `/opt/ecocity/deploy` (chiffrés, hors du VPS) — *développeur*
 - [ ] Tester la restauration des **photos** (seule la base l'a été) — *développeur*
 - [ ] ⏸️ Vérification du téléphone par **Orange Cameroun** : attendre les informations du propriétaire, puis écrire l'adaptateur (port `code`), adapter le bouton de l'app Client et tester un envoi réel. **Ne pas désactiver `telephone_verifie`** — *propriétaire puis développeur*
-- [ ] CamPay : identifiants et clé webhook (≥ 16 caractères), URL `https://ecocity.city/api/v1/paiements/webhook/campay/`, paiement réel de test — *propriétaire / développeur*
+- [ ] CamPay : déclarer le webhook `https://ecocity.city/api/v1/paiements/webhook/campay/` et tester un petit paiement réel **avec l'accord du propriétaire** — *propriétaire / développeur*
 - [ ] SMTP (Private Email) — *propriétaire*
-- [ ] Firebase (push) — *propriétaire*
+- [ ] Firebase : `google-services.json` dans chaque app Android, puis push réel sur téléphone — *développeur*
+- [ ] Renouveler CamPay (mot de passe, clé webhook) et Firebase une fois le VPS prêt (demande du propriétaire) — *propriétaire*
 - [ ] Recompiler les deux apps avec `VITE_API_BASE_URL=https://ecocity.city`, tester sur téléphone (photos, QR, GPS, hors ligne, code) — *développeur*
 - [ ] Supervision et alertes (site, disque, RAM, workers, sauvegardes, paiements sans référence) — *développeur*
 
@@ -241,3 +244,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Claude Code | Échanges GitHub par bundle ; dépôt constaté public puis rendu privé par le propriétaire | Bundle vérifié et appliqué sur une copie de `main` |
 | 2026-11-24 | Claude Code | Pause de l'envoi des codes notée, Orange Cameroun prévu | Document seulement, aucun changement en production |
 | 2026-11-24 | Claude Code | CamPay (identifiant, clé webhook) et `FCM_PROJECT_ID` installés ; **manquent** mot de passe CamPay, `fcm.json`, e-mail | Services relancés, site en ligne ; identifiants CamPay **non validés**, Mobile Money toujours bloqué |
+| 2026-11-24 | Claude Code | CamPay production et Firebase installés ; `requests` ajouté | 289 tests ; authentification CamPay et FCM réussie depuis web et worker ; aucun paiement ni push |

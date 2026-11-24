@@ -27,6 +27,7 @@ dependencies = [
     "openpyxl>=3.1",
     "fpdf2>=2.7",
     "google-auth>=2.30",
+    "requests>=2.32",  # transport de google-auth (push FCM)
     "segno>=1.6",
     "pillow>=10.3",
     "packaging>=24.0",  # requis par kombu (transport Redis)
