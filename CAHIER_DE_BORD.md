@@ -36,6 +36,7 @@ Dernière mise à jour : **2026-11-24**
 | Mobile Money (CamPay) | 🟡 **Production, actif** : authentification validée ; aucun paiement réel ni webhook testé. ⚠️ Argent réel |
 | Envoi du code de vérification | ⏸️ **En pause.** WhatsApp codé mais inactif ; Orange Cameroun prévu. Protection des comptes **maintenue** ; secours : code généré dans `/admin/` |
 | Push (FCM) | 🟡 Authentification validée ; aucun envoi réel (apps à recompiler avec `google-services.json`) |
+| Fond de carte | ✅ **Auto-hébergé** : tileserver-gl + `cameroun.mbtiles` (OpenMapTiles), servi par Nginx sous `/tiles/`. Remplace le serveur public OSM (accès bloqué). Apps mobiles **à recompiler** pour la nouvelle URL |
 | E-mail / Sentry | ⛔ Non configurés |
 | SMS | ⛔ Volontairement désactivés |
 | Sauvegardes | ✅ Locales, chaque nuit, et sauvegardes régulières du **fournisseur VPS** (payées par le propriétaire ; fréquence et restauration **non vérifiées**) |
@@ -49,6 +50,7 @@ Dernière mise à jour : **2026-11-24**
 
 ```
 Internet → Nginx (hôte, 80/443, TLS, limites de débit)
+             → tileserver-gl (127.0.0.1:8080) : fond de carte /tiles/ (proxy + cache Nginx)
              → web : gunicorn 8 processus × 12 threads (127.0.0.1:8000)
                  → PgBouncer (12 000 clients max) → PostgreSQL 16 + PostGIS
                  → redis        (broker Celery, persistant, noeviction)
@@ -69,6 +71,7 @@ Celery : worker-critique, worker-lourd, beat
 | `/etc/sysctl.d/90-ecocity.conf`, `/etc/fail2ban/jail.d/sshd.local` | Noyau, fail2ban |
 | `/var/backups/ecocity` | Sauvegardes (14 jours) |
 | Volume Docker `ecocity_media` | Photos et exports. **MinIO n'est pas utilisé** |
+| `/opt/ecocity/deploy/tiles` | Fond de carte auto-hébergé : `serve/cameroun.mbtiles` (servi), `data/` + `planetiler.jar` (build). **Non versionné** (volumineux). Procédure : `infra/vps/tiles/README.md` |
 
 Décisions à connaître :
 - **PgBouncer** plutôt que `max_connections=10000` : PostgreSQL crée un processus par connexion.
@@ -213,7 +216,7 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 ### 🟡 Améliorations
 - [ ] `zones/nouvelle.html` : scripts chargés depuis unpkg sans contrôle d'intégrité → les héberger
 - [ ] Content-Security-Policy
-- [ ] Tuiles de carte : les conditions d'OpenStreetMap interdisent le téléchargement en masse
+- [x] Tuiles de carte **auto-hébergées** (tileserver-gl + mbtiles Cameroun, servi sous `/tiles/`) : on n'utilise plus le serveur public OSM (qui bloquait l'accès). Voir `infra/vps/tiles/README.md`. **Reste** : recompiler les apps mobiles pour prendre la nouvelle URL (inclus dans l'item « Recompiler les deux apps » ci-dessus)
 - [ ] Figer les images Docker par empreinte ; supprimer les images `avant-*` devenues inutiles
 - [ ] Choisir un fournisseur SMS si les avis de suspension doivent partir
 - [ ] IPv6 (AAAA) après test
@@ -250,3 +253,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Claude Code | Compte administrateur créé à la demande du propriétaire ; redémarrage programmé | Connexion et redémarrage à vérifier |
 | 2026-11-24 | Claude Code | Barre de recherche d'abonnements (gérant, cloisonnée ville) ; ajout tricycle/collecteur + tricycle attitré (back-office + API agent cadrée ville) ; `flotte.Tricycle.collecteur_attitre` (migrations flotte 0004, audit 0003) | 311 tests (base jetable), ruff OK, `makemigrations --check` propre. **Déployé** : sauvegarde `db-20261124-135638.dump`, image `ecocity-app:precedente` (rollback), migrations appliquées, web healthy, `/connexion/` 200, `/recherche/` et `/flotte/tricycles/nouveau/` → login, API agent sans auth → 401. Front à recompiler côté développeur (node absent du VPS) |
 | 2026-11-24 | Claude Code | Recherche d'abonnements rendue **instantanée** (HTMX, au fil de la frappe, anti-rebond 250 ms, partiel `_resultats_recherche.html`) | 5 tests recherche OK, ruff OK ; **déployé** (image rebâtie, pas de migration — « No migrations to apply »), web healthy, `/connexion/` 200, `/recherche/` → login |
+| 2026-11-24 | Claude Code | **Tuiles de carte auto-hébergées** (accès OSM public bloqué) : extrait Geofabrik Cameroun → planetiler → `cameroun.mbtiles` ; service Docker `tileserver-gl` (127.0.0.1:8080, pas de port public) ; Nginx `/tiles/` (proxy + cache 30 j) ; 3 cartes repointées (`zones/nouvelle.html`, `CartePin.tsx`, `CarteTournee.tsx` via `TILES_URL`) ; `telecharger-tuiles.sh` puise désormais dans notre serveur ; compose + Nginx mirrorés dans `infra/vps`, doc `infra/vps/tiles/README.md` | Sauvegarde `db-20261124-164212.dump`, image `ecocity-app:precedente` (rollback) ; **311 tests** OK ; déployé (pas de migration) ; web + tileserver healthy ; `https://ecocity.city/tiles/{z}/{x}/{y}.png` 200 z12→19 (surzoom), cache MISS→HIT ; `/connexion/` 200 ; workers sans erreur. **Apps mobiles à recompiler** côté développeur (node absent du VPS) pour prendre `TILES_URL` |

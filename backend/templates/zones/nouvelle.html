@@ -73,8 +73,11 @@
 <script>
 (function(){
   var carte = L.map('carte').setView([4.05, 9.70], 13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(carte);
+  // Fond auto-heberge sur le VPS (tuiles OpenMapTiles rendues par tileserver-gl,
+  // servies par Nginx sous /tiles/). On n'utilise plus tile.openstreetmap.org :
+  // sa politique d'usage interdit la production et bloquait l'acces (cahier §8).
+  L.tileLayer('/tiles/{z}/{x}/{y}.png',
+    {maxZoom:19, attribution:'© OpenMapTiles © OpenStreetMap contributors'}).addTo(carte);
   var dessine = new L.FeatureGroup().addTo(carte);
   var controle = new L.Control.Draw({
     draw: {polygon:true, marker:false, circle:false, circlemarker:false, polyline:false, rectangle:true},

@@ -2,6 +2,7 @@ import type { LeafletMouseEvent } from "leaflet";
 import { useMemo } from "react";
 import { CircleMarker, MapContainer, TileLayer, useMapEvents } from "react-leaflet";
 
+import { TILES_ATTRIBUTION, TILES_URL } from "../config";
 import type { Position } from "../native/geo";
 
 /** Centre par défaut : Douala. */
@@ -35,11 +36,7 @@ export function CartePin({
         zoom={valeur ? 16 : 13}
         style={{ height: "100%", width: "100%" }}
       >
-        <TileLayer
-          attribution='&copy; OpenStreetMap'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-        />
+        <TileLayer attribution={TILES_ATTRIBUTION} url={TILES_URL} maxZoom={19} />
         <Clics onChange={onChange} />
         {valeur && (
           <CircleMarker

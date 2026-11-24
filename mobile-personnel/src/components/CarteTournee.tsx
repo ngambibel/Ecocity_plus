@@ -3,6 +3,7 @@ import type { LatLngBoundsExpression, LatLngExpression } from "leaflet";
 import { useEffect, useMemo } from "react";
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
 
+import { TILES_ATTRIBUTION, TILES_URL } from "../config";
 import { type ArretCarto, arretCliquable, couleurArret } from "../data/carte";
 import type { PositionAppareil } from "../native/geo";
 
@@ -72,8 +73,8 @@ export function CarteTournee({
         visibles hors ligne), car on n'embarque pas au-delà du zoom 16.
       */}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution={TILES_ATTRIBUTION}
+        url={TILES_URL}
         maxZoom={19}
         errorTileUrl={PIXEL_TRANSPARENT}
       />

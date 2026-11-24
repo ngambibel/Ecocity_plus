@@ -85,6 +85,14 @@ services:
   beat:
     <<: *app
     command: celery -A config beat -l info --pidfile= --scheduler django_celery_beat.schedulers:DatabaseScheduler
+  tileserver:
+    <<: *sec
+    image: maptiler/tileserver-gl:latest
+    command: ["--mbtiles", "cameroun.mbtiles"]
+    volumes: ["./tiles/serve:/data:ro"]
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [sortie]
+    mem_limit: 2g
 networks:
   interne: {internal: true}
   sortie: {}
