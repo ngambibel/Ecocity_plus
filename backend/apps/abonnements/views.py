@@ -1,14 +1,50 @@
-"""Écrans back-office des abonnements : suivi des relances / reconquête (§7.6, maquette Relances)."""
+"""Écrans back-office des abonnements : recherche + suivi des relances / reconquête (§7.6)."""
 
 from __future__ import annotations
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import render
 
+from apps.abonnements.models import Abonnement, StatutAbonnement
 from apps.abonnements.selectors import suivi_relance
 from apps.clients.models import Domicile, StatutCycleVie
 from apps.comptes.acces import restreindre, ville_de
 from apps.core.backoffice import acteur_courant
+
+#: Classe CSS de chip par statut d'abonnement (thème eco.css).
+_CHIP_ABO = {
+    StatutAbonnement.ACTIF: "ok",
+    StatutAbonnement.EXPIRE: "warn",
+    StatutAbonnement.ANNULE: "mute nd",
+}
+
+
+def recherche_abonnements(request):
+    """Barre de recherche du dashboard : abonnements des clients par nom ou téléphone.
+
+    Cloisonné à la ville du gérant (administrateur global = toutes les villes). La recherche
+    porte sur le nom et le téléphone du client ; vide, la page invite à saisir un terme.
+    """
+    acteur = acteur_courant(request)
+    q = (request.GET.get("q") or "").strip()
+    resultats = []
+    total = 0
+    if q:
+        qs = restreindre(
+            Abonnement.objects.select_related("client", "domicile__zone").order_by("-cree_le"),
+            acteur,
+            chemin="client__ville",
+        ).filter(Q(client__nom__icontains=q) | Q(client__telephone__icontains=q))
+        total = qs.count()
+        for abo in qs[:100]:
+            resultats.append({
+                "abo": abo,
+                "statut_label": StatutAbonnement(abo.statut).label,
+                "chip": _CHIP_ABO.get(abo.statut, "mute"),
+            })
+    return render(request, "abonnements/recherche.html", {
+        "q": q, "resultats": resultats, "total": total,
+    })
 
 
 def relances_liste(request):

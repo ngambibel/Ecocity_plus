@@ -3,6 +3,8 @@ import { IonReactRouter } from "@ionic/react-router";
 import { Redirect, Route } from "react-router-dom";
 
 import { VersionGate } from "./components/VersionGate";
+import { AjoutCollecteurPage } from "./pages/AjoutCollecteurPage";
+import { AjoutTricyclePage } from "./pages/AjoutTricyclePage";
 import { ConnexionPage } from "./pages/ConnexionPage";
 import { EnrolementPage } from "./pages/EnrolementPage";
 import { MaTourneePage } from "./pages/MaTourneePage";
@@ -34,6 +36,12 @@ function Routes() {
         </Route>
         <Route exact path="/enroler">
           {connecte ? <EnrolementPage /> : <Redirect to="/connexion" />}
+        </Route>
+        <Route exact path="/flotte">
+          {connecte && claims?.role === "agent" ? <AjoutTricyclePage /> : <Redirect to={accueil} />}
+        </Route>
+        <Route exact path="/collecteurs">
+          {connecte && claims?.role === "agent" ? <AjoutCollecteurPage /> : <Redirect to={accueil} />}
         </Route>
         <Route exact path="/">
           <Redirect to={connecte ? accueil : "/connexion"} />

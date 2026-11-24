@@ -13,6 +13,8 @@ import type {
   AbsenceResume,
   ChoixAbsence,
   CloturerServiceEntree,
+  CollecteurEntree,
+  CollecteurResultat,
   DecisionAbsence,
   DomicileRenouvellement,
   DomicileResume,
@@ -31,6 +33,9 @@ import type {
   RenouvellementResultat,
   SignalementAbsenceEntree,
   Tournee,
+  TricycleEntree,
+  TricycleResultat,
+  TricycleResume,
   VerifierVersionEntree,
   VersionGate,
   ValiderPassageEntree,
@@ -366,5 +371,26 @@ export class EcoCityClient {
    */
   telechargerQrPdfDomicile(domicileId: string): Promise<ArrayBuffer> {
     return this.telechargerBinaire(`/api/v1/agent/domiciles/${domicileId}/qr.pdf`);
+  }
+
+  /** Liste les tricycles de la ville de l'agent (sélecteur d'affectation). */
+  listerTricycles(): Promise<TricycleResume[]> {
+    return this.requete<TricycleResume[]>("/api/v1/agent/tricycles/");
+  }
+
+  /** Ajoute un tricycle dans la ville de l'agent (ville forcée côté serveur). */
+  creerTricycle(e: TricycleEntree): Promise<TricycleResultat> {
+    return this.requete<TricycleResultat>("/api/v1/agent/tricycles/", {
+      methode: "POST",
+      corps: e,
+    });
+  }
+
+  /** Ajoute un collecteur dans la ville de l'agent (+ tricycle attitré optionnel). */
+  creerCollecteur(e: CollecteurEntree): Promise<CollecteurResultat> {
+    return this.requete<CollecteurResultat>("/api/v1/agent/collecteurs/", {
+      methode: "POST",
+      corps: e,
+    });
   }
 }

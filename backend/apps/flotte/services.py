@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import datetime as dt
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from apps.audit.models import Action
 from apps.audit.services import journaliser
+from apps.comptes.models import Role
 from apps.core.dates import aujourdhui, maintenant
 from apps.core.exceptions import ErreurConflit, ErreurValidation
 from apps.flotte.models import (
@@ -59,6 +61,73 @@ def affecter_tricycle(tournee: Tournee, tricycle: Tricycle, *, acteur=None, adre
         avant={"tricycle": avant}, apres={"tricycle": tricycle.code}, adresse_ip=adresse_ip,
     )
     return tournee
+
+
+@transaction.atomic
+def creer_tricycle(
+    *, ville, code: str, immatriculation: str = "", zone=None,
+    cout_acquisition: int = 0, amortissement_mois: int = 36, mis_en_service=None,
+    acteur=None, adresse_ip=None,
+) -> Tricycle:
+    """Crée un tricycle rattaché à une ville (back-office gérant ou API agent).
+
+    `ville` est obligatoire (cloisonnement) ; le code est unique en base. La zone, si fournie,
+    doit appartenir à la même ville. Journalise la création.
+    """
+    if ville is None:
+        raise ErreurValidation("Une ville est obligatoire pour créer un tricycle.")
+    code = (code or "").strip()
+    if not code:
+        raise ErreurValidation("Le code du tricycle est obligatoire.")
+    if zone is not None and zone.ville_id != ville.pk:
+        raise ErreurValidation("La zone choisie n'appartient pas à cette ville.")
+    if Tricycle.objects.filter(code=code).exists():
+        raise ErreurConflit(f"Un tricycle porte déjà le code {code}.")
+    tricycle = Tricycle(
+        ville=ville, code=code, immatriculation=(immatriculation or "").strip(), zone=zone,
+        cout_acquisition=cout_acquisition or 0, amortissement_mois=amortissement_mois or 36,
+        mis_en_service=mis_en_service,
+    )
+    try:
+        tricycle.full_clean()
+    except ValidationError as exc:
+        raise ErreurValidation("; ".join(f"{k} : {' '.join(v)}" for k, v in exc.message_dict.items())) from exc
+    tricycle.save()
+    journaliser(
+        acteur=acteur, action=Action.CREATION_TRICYCLE, objet=tricycle,
+        apres={"code": tricycle.code, "ville": ville.code}, adresse_ip=adresse_ip,
+    )
+    return tricycle
+
+
+@transaction.atomic
+def affecter_tricycle_attitre(tricycle: Tricycle, collecteur, *, acteur=None, adresse_ip=None) -> Tricycle:
+    """Attitre un tricycle à un collecteur (son engin par défaut à la planification).
+
+    Garde-fous : le compte doit être un **collecteur** de la **même ville** que le tricycle ;
+    un collecteur ne peut être attitré qu'à **un seul** tricycle (l'ancien est libéré).
+    `collecteur=None` retire l'affectation. Journalise.
+    """
+    avant = tricycle.collecteur_attitre_id
+    if collecteur is not None:
+        if getattr(collecteur, "role", None) != Role.COLLECTEUR:
+            raise ErreurValidation("Seul un collecteur peut se voir attitrer un tricycle.")
+        if not collecteur.is_active:
+            raise ErreurValidation("Ce collecteur est désactivé.")
+        if collecteur.ville_id != tricycle.ville_id:
+            raise ErreurValidation("Le collecteur et le tricycle doivent être dans la même ville.")
+        # Libère l'éventuel autre tricycle de ce collecteur (unicité « un tricycle par collecteur »).
+        Tricycle.objects.filter(collecteur_attitre=collecteur).exclude(pk=tricycle.pk).update(
+            collecteur_attitre=None
+        )
+    tricycle.collecteur_attitre = collecteur
+    tricycle.save(update_fields=["collecteur_attitre", "modifie_le"])
+    journaliser(
+        acteur=acteur, action=Action.AFFECTATION_TRICYCLE, objet=tricycle,
+        avant={"collecteur": str(avant) if avant else None},
+        apres={"collecteur": str(collecteur.pk) if collecteur else None}, adresse_ip=adresse_ip,
+    )
+    return tricycle
 
 
 def enregistrer_plein(

@@ -222,6 +222,47 @@ export interface EnrolementResultat {
   statut: string;
 }
 
+/** Entrée de création d'un tricycle par l'agent (ville forcée à celle de l'agent, côté serveur). */
+export interface TricycleEntree {
+  code: string;
+  immatriculation?: string;
+  cout_acquisition?: number;
+}
+
+/** Un tricycle de la ville de l'agent (sélecteur d'affectation). */
+export interface TricycleResume {
+  id: string;
+  code: string;
+  immatriculation: string;
+  statut: string;
+  disponible: boolean;
+  collecteur_attitre: string | null;
+}
+
+/** Résultat de création d'un tricycle. */
+export interface TricycleResultat {
+  id: string;
+  code: string;
+  statut: string;
+}
+
+/** Entrée de création d'un collecteur par l'agent (le créateur fournit le mot de passe). */
+export interface CollecteurEntree {
+  nom: string;
+  telephone: string;
+  mot_de_passe: string;
+  /** Tricycle à attitrer (facultatif), de la même ville. */
+  tricycle_id?: string;
+}
+
+/** Résultat de création d'un collecteur. */
+export interface CollecteurResultat {
+  id: string;
+  nom: string;
+  telephone: string;
+  tricycle_attitre: string | null;
+}
+
 /** Paramètres d'interrogation du version-gating au démarrage de l'app. */
 export interface VerifierVersionEntree {
   app: "ecocity-personnel" | "ecocity-client";

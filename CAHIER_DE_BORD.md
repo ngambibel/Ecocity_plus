@@ -31,7 +31,7 @@ Dernière mise à jour : **2026-11-24**
 |---|---|
 | https://ecocity.city | ✅ En ligne, **pas ouvert au public** |
 | Base de données | 1 compte : l'administrateur. ⚠️ Mot de passe provisoire à changer, 2FA à activer |
-| Tests | ✅ 289 réussis (backend) ; compilation de l'app Client vérifiée |
+| Tests | ✅ 311 réussis (backend), ruff OK, migrations cohérentes ; **compilation front non refaite** (node absent du VPS → machine du développeur) |
 | Code déployé | `main` **locale au VPS** ; à pousser sur GitHub par le propriétaire (§7) |
 | Mobile Money (CamPay) | 🟡 **Production, actif** : authentification validée ; aucun paiement réel ni webhook testé. ⚠️ Argent réel |
 | Envoi du code de vérification | ⏸️ **En pause.** WhatsApp codé mais inactif ; Orange Cameroun prévu. Protection des comptes **maintenue** ; secours : code généré dans `/admin/` |
@@ -248,3 +248,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Claude Code | CamPay (identifiant, clé webhook) et `FCM_PROJECT_ID` installés ; **manquent** mot de passe CamPay, `fcm.json`, e-mail | Services relancés, site en ligne ; identifiants CamPay **non validés**, Mobile Money toujours bloqué |
 | 2026-11-24 | Claude Code | CamPay production et Firebase installés ; `requests` ajouté | 289 tests ; authentification CamPay et FCM réussie depuis web et worker ; aucun paiement ni push |
 | 2026-11-24 | Claude Code | Compte administrateur créé à la demande du propriétaire ; redémarrage programmé | Connexion et redémarrage à vérifier |
+| 2026-11-24 | Claude Code | Barre de recherche d'abonnements (gérant, cloisonnée ville) ; ajout tricycle/collecteur + tricycle attitré (back-office + API agent cadrée ville) ; `flotte.Tricycle.collecteur_attitre` (migrations flotte 0004, audit 0003) | 311 tests (base jetable), ruff OK, `makemigrations --check` propre. **Déployé** : sauvegarde `db-20261124-135638.dump`, image `ecocity-app:precedente` (rollback), migrations appliquées, web healthy, `/connexion/` 200, `/recherche/` et `/flotte/tricycles/nouveau/` → login, API agent sans auth → 401. Front à recompiler côté développeur (node absent du VPS) |

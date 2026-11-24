@@ -14,6 +14,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from apps.clients.api.views import AgentEnrolerView, AgentQrPdfView
 from apps.comptes.api import EnregistrerAppareilView, ObtenirJetonView
 from apps.core.version_api import VersionAppView
+from apps.flotte.api import AgentCollecteursView, AgentTricyclesView
 from apps.paiements.api import WebhookCamPayView as PaiementsWebhookCamPayView
 
 urlpatterns = [
@@ -52,6 +53,9 @@ urlpatterns = [
     # API agent (Étape 9) : enrôlement d'un domicile sur le terrain + fiche QR en PDF
     path("api/v1/agent/enroler/", AgentEnrolerView.as_view(), name="agent-enroler"),
     path("api/v1/agent/domiciles/<uuid:pk>/qr.pdf", AgentQrPdfView.as_view(), name="agent-qr-pdf"),
+    # API agent : ajout de tricycles et de collecteurs (cadré à la ville de l'agent)
+    path("api/v1/agent/tricycles/", AgentTricyclesView.as_view(), name="agent-tricycles"),
+    path("api/v1/agent/collecteurs/", AgentCollecteursView.as_view(), name="agent-collecteurs"),
     # Webhook paiement CamPay (Étape 7).
     path("api/v1/paiements/webhook/campay/", PaiementsWebhookCamPayView.as_view(), name="webhook-campay"),
     # Version-gating des apps mobiles (Étape 9) : public, interrogé au démarrage.

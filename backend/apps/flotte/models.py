@@ -31,6 +31,12 @@ class Tricycle(ModeleBase):
     zone = models.ForeignKey(
         "zones.Zone", on_delete=models.SET_NULL, null=True, blank=True, related_name="tricycles"
     )
+    #: Collecteur attitré : son engin par défaut, repris à la planification de ses tournées.
+    #: Un collecteur n'est attitré qu'à un seul tricycle (contrainte d'unicité partielle ci-dessous).
+    collecteur_attitre = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="tricycles_attitres", verbose_name="collecteur attitré",
+    )
     statut = models.CharField(max_length=12, choices=StatutTricycle.choices, default=StatutTricycle.DISPONIBLE)
     actif = models.BooleanField("actif", default=True)
     km = models.PositiveIntegerField("kilométrage actuel", default=0)
@@ -42,6 +48,14 @@ class Tricycle(ModeleBase):
     class Meta:
         verbose_name = "tricycle"
         ordering = ["code"]
+        constraints = [
+            # Un collecteur conduit au plus un tricycle attitré (lien quasi 1-1).
+            models.UniqueConstraint(
+                fields=["collecteur_attitre"],
+                condition=models.Q(collecteur_attitre__isnull=False),
+                name="un_tricycle_attitre_par_collecteur",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.code} ({self.get_statut_display()})"

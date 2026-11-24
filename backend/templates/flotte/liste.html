@@ -10,7 +10,13 @@
     <h1>Flotte</h1>
     <p>Kilométrage, carburant et durée remontent de l'app collecteur. Les entretiens se planifient le dimanche pour ne perdre aucune journée de collecte.</p>
   </div>
+  <div class="acts">
+    <a class="btn" href="{% url 'flotte_web:collecteur-nouveau' %}"><i class="ic i-users"></i>Collecteur</a>
+    <a class="btn pri" href="{% url 'flotte_web:tricycle-nouveau' %}"><i class="ic i-trike"></i>Tricycle</a>
+  </div>
 </div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
 
 <div class="g c4 stg">
   {% for c in cartes %}
@@ -78,6 +84,34 @@
       <tr><td class="num">{{ pl.date|date:"d/m" }}</td><td>{{ pl.tricycle.code }}</td><td>{{ pl.par.nom|default:"—" }}</td><td class="r num">{{ pl.litres }}</td><td class="r num">{{ pl.cout }}</td><td class="r num">{{ pl.km|default:"—" }}</td></tr>
       {% empty %}
       <tr><td colspan="6" class="t3" style="padding:24px;text-align:center">Aucun plein enregistré.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card tight rise">
+  <div class="hd" style="padding:18px 20px 0"><h3>Collecteurs &amp; tricycle attitré</h3><a class="btn sm" href="{% url 'flotte_web:collecteur-nouveau' %}"><i class="ic i-users"></i>Ajouter</a></div>
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Collecteur</th><th>Tricycle attitré</th><th>Modifier</th></tr></thead>
+    <tbody class="stg">
+      {% for l in collecteurs %}
+      <tr>
+        <td><div class="who"><span class="av sm">{{ l.c.nom|default:l.c.telephone|slice:":2"|upper }}</span><div><b>{{ l.c.nom|default:l.c.telephone }}</b><small class="mono">{{ l.c.telephone }}</small></div></div></td>
+        <td>{% if l.attitre %}<span class="chip ok">{{ l.attitre.code }}</span>{% else %}<span class="t3">aucun</span>{% endif %}</td>
+        <td>
+          <form method="post" action="{% url 'flotte_web:collecteur-affecter' %}" class="row" style="gap:8px">
+            {% csrf_token %}
+            <input type="hidden" name="collecteur" value="{{ l.c.pk }}">
+            <select class="inp" name="tricycle" style="height:36px;min-width:160px">
+              <option value="">— Aucun —</option>
+              {% for t in tricycles %}<option value="{{ t.pk }}" {% if l.attitre and l.attitre.pk == t.pk %}selected{% endif %}>{{ t.code }}</option>{% endfor %}
+            </select>
+            <button class="btn sm" type="submit">Affecter</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3" class="t3" style="padding:24px;text-align:center">Aucun collecteur. Ajoutez-en un.</td></tr>
       {% endfor %}
     </tbody>
   </table></div>

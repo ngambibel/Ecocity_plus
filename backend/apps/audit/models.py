@@ -25,6 +25,9 @@ class Action(models.TextChoices):
     DECISION_ABSENT = "decision_absent", "Décision sur un client absent"
     REAFFECTATION = "reaffectation", "Réaffectation de tournée"
     DESACTIVATION_UTILISATEUR = "desactivation_utilisateur", "Désactivation d'utilisateur"
+    CREATION_UTILISATEUR = "creation_utilisateur", "Création d'utilisateur"
+    CREATION_TRICYCLE = "creation_tricycle", "Création de tricycle"
+    AFFECTATION_TRICYCLE = "affectation_tricycle", "Affectation de tricycle attitré"
 
 
 class JournalAudit(ModeleBase):

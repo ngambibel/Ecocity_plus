@@ -18,7 +18,7 @@ from apps.audit.services import journaliser
 from apps.clients.models import Absence, StatutCycleVie
 from apps.comptes.models import Role
 from apps.core.dates import aujourdhui, maintenant
-from apps.core.exceptions import ErreurConflit, ErreurValidation
+from apps.core.exceptions import ErreurConflit, ErreurMetier, ErreurValidation
 from apps.planification.models import (
     CollectePlanifiee,
     StatutCollecte,
@@ -324,7 +324,28 @@ def affecter_collecteur(tournee: Tournee, collecteur, *, acteur=None, adresse_ip
         apres={"collecteur": str(collecteur.pk), "zone": tournee.zone.code, "date": str(tournee.date)},
         adresse_ip=adresse_ip,
     )
+    _reprendre_tricycle_attitre(tournee, collecteur, acteur=acteur, adresse_ip=adresse_ip)
     return tournee
+
+
+def _reprendre_tricycle_attitre(tournee, collecteur, *, acteur=None, adresse_ip=None) -> None:
+    """Reprend le tricycle attitré du collecteur comme engin par défaut de la tournée.
+
+    Sans effet si la tournée a déjà un tricycle, si le collecteur n'a pas de tricycle attitré,
+    ou si cet engin n'est pas affectable (indisponible, déjà pris ailleurs ce jour-là) : dans
+    tous ces cas l'affectation du collecteur reste valide, le superviseur choisira l'engin.
+    """
+    from apps.flotte.services import affecter_tricycle
+
+    if tournee.tricycle_id is not None:
+        return
+    attitre = collecteur.tricycles_attitres.filter(actif=True).first()
+    if attitre is None:
+        return
+    try:
+        affecter_tricycle(tournee, attitre, acteur=acteur, adresse_ip=adresse_ip)
+    except ErreurMetier:
+        pass  # engin indisponible ou déjà pris : on laisse la tournée sans tricycle
 
 
 @transaction.atomic

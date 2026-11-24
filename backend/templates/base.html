@@ -86,7 +86,7 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
   <main class="main">
     <header class="top">
       <div class="crumb">{% block crumb %}<b>EcoCity</b>{% endblock %}</div>
-      <label class="search"><i class="ic i-search"></i><input placeholder="Rechercher…" aria-label="Recherche"><span class="kbd">⌘K</span></label>
+      <form class="search" method="get" action="{% url 'abonnements_web:recherche' %}" role="search"><i class="ic i-search"></i><input name="q" value="{{ request.GET.q|default:'' }}" placeholder="Rechercher un abonnement (nom, téléphone)…" aria-label="Recherche"><button type="submit" class="kbd" style="cursor:pointer;border:0" aria-label="Rechercher">↵</button></form>
       <a class="ibtn" href="{% url 'notifications_web:liste' %}" aria-label="Notifications{% if notifs_non_lues %} ({{ notifs_non_lues }} non lues){% endif %}" style="position:relative">
         <i class="ic i-bell"></i>
         {% if notifs_non_lues %}<span style="position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#F26A1B;color:#fff;font:600 10px/16px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #141016">{{ notifs_non_lues }}</span>{% endif %}

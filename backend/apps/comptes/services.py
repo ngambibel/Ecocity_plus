@@ -1,9 +1,13 @@
 """Services métier des comptes (jamais de règle métier dans les vues)."""
 
-from django.db import transaction
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 
-from apps.comptes.models import Appareil, Plateforme, Utilisateur
+from apps.audit.models import Action
+from apps.audit.services import journaliser
+from apps.comptes.models import Appareil, Plateforme, Role, Utilisateur
 from apps.core.dates import maintenant
+from apps.core.exceptions import ErreurConflit, ErreurValidation
 
 
 @transaction.atomic
@@ -38,3 +42,41 @@ def enregistrer_appareil(
         },
     )
     return appareil
+
+
+@transaction.atomic
+def creer_collecteur(
+    *, ville, telephone: str, nom: str, mot_de_passe: str, acteur=None, adresse_ip=None
+) -> Utilisateur:
+    """Crée un compte collecteur rattaché à une ville (back-office gérant ou API agent).
+
+    Le créateur fournit le mot de passe (pas de SMS/WhatsApp actifs). Le téléphone est
+    l'identifiant de connexion, unique et au format E.164 (validé par le modèle). La ville
+    est obligatoire : un collecteur sans ville ne verrait aucune donnée (cloisonnement).
+    Journalise la création.
+    """
+    if ville is None:
+        raise ErreurValidation("Une ville est obligatoire pour créer un collecteur.")
+    telephone = (telephone or "").strip()
+    nom = (nom or "").strip()
+    if not telephone:
+        raise ErreurValidation("Le téléphone du collecteur est obligatoire.")
+    if not mot_de_passe:
+        raise ErreurValidation("Un mot de passe est obligatoire.")
+    if Utilisateur.objects.filter(telephone=telephone).exists():
+        raise ErreurConflit("Un compte utilise déjà ce téléphone.")
+    try:
+        collecteur = Utilisateur.objects.create_user(
+            telephone=telephone, password=mot_de_passe, role=Role.COLLECTEUR,
+            nom=nom, ville=ville, telephone_verifie=True,
+        )
+    except ValidationError as exc:
+        raise ErreurValidation("; ".join(f"{k} : {' '.join(v)}" for k, v in exc.message_dict.items())) from exc
+    except IntegrityError as exc:
+        raise ErreurConflit("Un compte utilise déjà ce téléphone.") from exc
+    journaliser(
+        acteur=acteur, action=Action.CREATION_UTILISATEUR, objet=collecteur,
+        apres={"role": Role.COLLECTEUR.value, "ville": ville.code, "telephone": telephone},
+        adresse_ip=adresse_ip,
+    )
+    return collecteur

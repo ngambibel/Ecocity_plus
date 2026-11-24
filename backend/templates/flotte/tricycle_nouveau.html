@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Nouveau tricycle{% endblock %}
+{% block nav_flotte %}on{% endblock %}
+{% block crumb %}<a href="{% url 'flotte_web:liste' %}" style="color:var(--tx3)">Flotte</a><i class="ic i-chev"></i><b>Nouveau tricycle</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">Finance &amp; flotte</div><h1>Ajouter un tricycle</h1>
+  <p>Chaque tricycle est rattaché à une ville et suivi comme centre de coût. Le code doit être unique.</p></div>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<form method="post" style="max-width:560px">
+  {% csrf_token %}
+  <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">
+    {% if multi_villes %}
+    <label><small class="t3">Ville</small>
+      <select class="inp" name="ville" required style="width:100%;height:40px">
+        <option value="">— Choisir une ville —</option>
+        {% for v in villes %}<option value="{{ v.pk }}" {% if d.ville == v.pk|stringformat:'s' %}selected{% endif %}>{{ v.nom }}</option>{% endfor %}
+      </select></label>
+    {% endif %}
+    <label><small class="t3">Code</small><input class="inp" name="code" value="{{ d.code }}" required placeholder="TRI-4" style="width:100%;height:40px"></label>
+    <label><small class="t3">Immatriculation (facultatif)</small><input class="inp" name="immatriculation" value="{{ d.immatriculation }}" placeholder="LT-123-AB" style="width:100%;height:40px"></label>
+    <label><small class="t3">Zone principale (facultatif)</small>
+      <select class="inp" name="zone" style="width:100%;height:40px">
+        <option value="">— Aucune —</option>
+        {% for z in zones %}<option value="{{ z.pk }}" {% if d.zone == z.pk|stringformat:'s' %}selected{% endif %}>{{ z.code }} {{ z.nom }}</option>{% endfor %}
+      </select></label>
+    <label><small class="t3">Coût d'acquisition (FCFA, facultatif)</small><input class="inp" type="number" name="cout_acquisition" value="{{ d.cout_acquisition }}" min="0" style="width:100%;height:40px"></label>
+    <div class="row" style="gap:8px"><button class="btn pri" type="submit"><i class="ic i-check"></i>Créer le tricycle</button>
+      <a class="btn" href="{% url 'flotte_web:liste' %}">Annuler</a></div>
+  </div>
+</form>
+{% endblock %}

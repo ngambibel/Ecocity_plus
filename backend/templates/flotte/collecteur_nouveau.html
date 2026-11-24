@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Nouveau collecteur{% endblock %}
+{% block nav_flotte %}on{% endblock %}
+{% block crumb %}<a href="{% url 'flotte_web:liste' %}" style="color:var(--tx3)">Flotte</a><i class="ic i-chev"></i><b>Nouveau collecteur</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">Finance &amp; flotte</div><h1>Ajouter un collecteur</h1>
+  <p>Le collecteur se connecte à l'app mobile avec son téléphone et le mot de passe que vous saisissez ici.
+     Communiquez-le-lui de vive voix ; il pourra le changer ensuite.</p></div>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<form method="post" style="max-width:560px">
+  {% csrf_token %}
+  <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">
+    {% if multi_villes %}
+    <label><small class="t3">Ville</small>
+      <select class="inp" name="ville" required style="width:100%;height:40px">
+        <option value="">— Choisir une ville —</option>
+        {% for v in villes %}<option value="{{ v.pk }}" {% if d.ville == v.pk|stringformat:'s' %}selected{% endif %}>{{ v.nom }}</option>{% endfor %}
+      </select></label>
+    {% endif %}
+    <label><small class="t3">Nom</small><input class="inp" name="nom" value="{{ d.nom }}" required placeholder="Jean Mballa" style="width:100%;height:40px"></label>
+    <label><small class="t3">Téléphone (connexion)</small><input class="inp" name="telephone" value="{{ d.telephone }}" required placeholder="+2376XXXXXXXX" style="width:100%;height:40px"></label>
+    <label><small class="t3">Mot de passe</small><input class="inp" type="password" name="mot_de_passe" required autocomplete="new-password" style="width:100%;height:40px"></label>
+    <label><small class="t3">Tricycle attitré (facultatif)</small>
+      <select class="inp" name="tricycle" style="width:100%;height:40px">
+        <option value="">— Aucun —</option>
+        {% for t in tricycles %}<option value="{{ t.pk }}" {% if d.tricycle == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.code }}{% if t.immatriculation %} · {{ t.immatriculation }}{% endif %}</option>{% endfor %}
+      </select></label>
+    <div class="row" style="gap:8px"><button class="btn pri" type="submit"><i class="ic i-check"></i>Créer le collecteur</button>
+      <a class="btn" href="{% url 'flotte_web:liste' %}">Annuler</a></div>
+  </div>
+</form>
+{% endblock %}

@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.comptes.acces import restreindre
-from apps.core.backoffice import acteur_courant
+from apps.comptes.acces import acces_global, assert_meme_ville, restreindre, ville_de
+from apps.comptes.models import Role, Utilisateur
+from apps.comptes.services import creer_collecteur
+from apps.core.backoffice import acteur_courant, adresse_ip
 from apps.core.dates import aujourdhui
+from apps.core.exceptions import ErreurMetier
 from apps.flotte.models import Maintenance, Panne, PleinCarburant, StatutTricycle, Tricycle
+from apps.flotte.services import affecter_tricycle_attitre, creer_tricycle
 from apps.rapports.models import FaitTricycleMois
+from apps.zones.models import Ville, Zone
 
 _ACCENTS = ["", "cy", "mint"]
 
@@ -88,6 +95,21 @@ def flotte_liste(request):
     if cible:
         fiche = {"t": cible, "fait": faits.get(cible.id), "plans": _plans_progres(cible)}
 
+    # Collecteurs de la ville et leur tricycle attitré (section affectation).
+    collecteurs = list(
+        restreindre(
+            Utilisateur.objects.filter(role=Role.COLLECTEUR, is_active=True)
+            .prefetch_related("tricycles_attitres")
+            .order_by("nom", "telephone"),
+            acteur,
+            chemin="ville",
+        )
+    )
+    lignes_collecteurs = [
+        {"c": c, "attitre": c.tricycles_attitres.all()[0] if c.tricycles_attitres.all() else None}
+        for c in collecteurs
+    ]
+
     return render(request, "flotte/liste.html", {
         "cartes": cartes,
         "total": len(cartes),
@@ -95,4 +117,118 @@ def flotte_liste(request):
         "pannes": pannes,
         "pleins": pleins,
         "fiche": fiche,
+        "collecteurs": lignes_collecteurs,
+        "tricycles": tricycles,
     })
+
+
+# --- Création et affectation (back-office gérant) ------------------------------------------
+
+
+def _villes_pour(acteur):
+    """Villes où le gérant peut créer : toutes (admin global) ou sa seule ville."""
+    if acces_global(acteur):
+        return list(Ville.objects.order_by("nom"))
+    ville = ville_de(acteur)
+    return [ville] if ville is not None else []
+
+
+def _ville_choisie(request, acteur):
+    """Ville retenue pour une création : celle du superviseur, ou celle choisie par l'admin."""
+    if not acces_global(acteur):
+        return ville_de(acteur)
+    vid = request.POST.get("ville") or request.GET.get("ville")
+    return Ville.objects.filter(pk=vid).first() if vid else None
+
+
+@require_http_methods(["GET", "POST"])
+def tricycle_nouveau(request):
+    """Ajoute un tricycle (gérant). Ville = celle du superviseur, ou choisie par l'admin."""
+    acteur = acteur_courant(request)
+    villes = _villes_pour(acteur)
+    d = {"code": "", "immatriculation": "", "zone": "", "cout_acquisition": "", "ville": ""}
+    if request.method == "POST":
+        d |= {k: (request.POST.get(k) or "").strip() for k in d}
+        ville = _ville_choisie(request, acteur)
+        zone = None
+        try:
+            if ville is None:
+                raise ErreurMetier("Choisis une ville.")
+            if d["zone"]:
+                zone = get_object_or_404(Zone, pk=d["zone"])
+                assert_meme_ville(acteur, zone, chemin="ville")
+            tricycle = creer_tricycle(
+                ville=ville, code=d["code"], immatriculation=d["immatriculation"], zone=zone,
+                cout_acquisition=int(d["cout_acquisition"] or 0),
+                acteur=acteur, adresse_ip=adresse_ip(request),
+            )
+        except (ErreurMetier, ValueError) as exc:
+            messages.error(request, getattr(exc, "message", None) or str(exc))
+        else:
+            messages.success(request, f"Tricycle {tricycle.code} créé.")
+            return redirect("flotte_web:liste")
+    zones = restreindre(Zone.objects.order_by("code"), acteur, chemin="ville")
+    return render(request, "flotte/tricycle_nouveau.html", {
+        "d": d, "villes": villes, "multi_villes": acces_global(acteur), "zones": zones,
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def collecteur_nouveau(request):
+    """Ajoute un collecteur (gérant) et, au choix, lui attitre un tricycle de sa ville."""
+    acteur = acteur_courant(request)
+    villes = _villes_pour(acteur)
+    d = {"nom": "", "telephone": "", "ville": "", "tricycle": ""}
+    if request.method == "POST":
+        d |= {k: (request.POST.get(k) or "").strip() for k in d}
+        mot_de_passe = request.POST.get("mot_de_passe") or ""
+        ville = _ville_choisie(request, acteur)
+        try:
+            if ville is None:
+                raise ErreurMetier("Choisis une ville.")
+            collecteur = creer_collecteur(
+                ville=ville, telephone=d["telephone"], nom=d["nom"], mot_de_passe=mot_de_passe,
+                acteur=acteur, adresse_ip=adresse_ip(request),
+            )
+            if d["tricycle"]:
+                tricycle = get_object_or_404(Tricycle, pk=d["tricycle"])
+                assert_meme_ville(acteur, tricycle, chemin="ville")
+                affecter_tricycle_attitre(
+                    tricycle, collecteur, acteur=acteur, adresse_ip=adresse_ip(request)
+                )
+        except (ErreurMetier, ValueError) as exc:
+            messages.error(request, getattr(exc, "message", None) or str(exc))
+        else:
+            messages.success(request, f"Collecteur {collecteur.nom or collecteur.telephone} créé.")
+            return redirect("flotte_web:liste")
+    tricycles = restreindre(
+        Tricycle.objects.filter(actif=True, collecteur_attitre__isnull=True).order_by("code"),
+        acteur, chemin="ville",
+    )
+    return render(request, "flotte/collecteur_nouveau.html", {
+        "d": d, "villes": villes, "multi_villes": acces_global(acteur), "tricycles": tricycles,
+    })
+
+
+@require_POST
+def collecteur_affecter_tricycle(request):
+    """(Ré)affecte un tricycle attitré à un collecteur existant (ou le retire si tricycle vide)."""
+    acteur = acteur_courant(request)
+    collecteur = get_object_or_404(Utilisateur, pk=request.POST.get("collecteur"), role=Role.COLLECTEUR)
+    assert_meme_ville(acteur, collecteur, chemin="ville")
+    tid = request.POST.get("tricycle") or ""
+    try:
+        if tid:
+            tricycle = get_object_or_404(Tricycle, pk=tid)
+            assert_meme_ville(acteur, tricycle, chemin="ville")
+            affecter_tricycle_attitre(tricycle, collecteur, acteur=acteur, adresse_ip=adresse_ip(request))
+            messages.success(request, f"{tricycle.code} attitré à {collecteur.nom or collecteur.telephone}.")
+        else:
+            # Retirer : libérer le tricycle actuellement attitré à ce collecteur.
+            actuel = Tricycle.objects.filter(collecteur_attitre=collecteur).first()
+            if actuel is not None:
+                affecter_tricycle_attitre(actuel, None, acteur=acteur, adresse_ip=adresse_ip(request))
+            messages.success(request, "Affectation retirée.")
+    except ErreurMetier as exc:
+        messages.error(request, exc.message)
+    return redirect("flotte_web:liste")

@@ -19,7 +19,14 @@ import {
   IonTitle,
   IonToolbar,
 } from "@ionic/react";
-import { checkmarkCircle, downloadOutline, locateOutline, logOutOutline } from "ionicons/icons";
+import {
+  buildOutline,
+  checkmarkCircle,
+  downloadOutline,
+  locateOutline,
+  logOutOutline,
+  peopleOutline,
+} from "ionicons/icons";
 import { useState } from "react";
 
 import { positionActuelle, type PositionAppareil } from "../native/geo";
@@ -118,6 +125,12 @@ export function EnrolementPage() {
         <IonToolbar>
           <IonTitle>Enrôler un domicile</IonTitle>
           <IonButtons slot="end">
+            <IonButton routerLink="/flotte" aria-label="Ajouter un tricycle">
+              <IonIcon slot="icon-only" icon={buildOutline} />
+            </IonButton>
+            <IonButton routerLink="/collecteurs" aria-label="Ajouter un collecteur">
+              <IonIcon slot="icon-only" icon={peopleOutline} />
+            </IonButton>
             <IonButton onClick={() => void seDeconnecter()} aria-label="Se déconnecter">
               <IonIcon slot="icon-only" icon={logOutOutline} />
             </IonButton>
