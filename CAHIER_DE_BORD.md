@@ -240,3 +240,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Claude Code | Configuration serveur versionnée sans secret dans `infra/vps` | Recherche des valeurs secrètes réelles dans les fichiers et l'historique |
 | 2026-11-24 | Claude Code | Échanges GitHub par bundle ; dépôt constaté public puis rendu privé par le propriétaire | Bundle vérifié et appliqué sur une copie de `main` |
 | 2026-11-24 | Claude Code | Pause de l'envoi des codes notée, Orange Cameroun prévu | Document seulement, aucun changement en production |
+| 2026-11-24 | Claude Code | CamPay (identifiant, clé webhook) et `FCM_PROJECT_ID` installés ; **manquent** mot de passe CamPay, `fcm.json`, e-mail | Services relancés, site en ligne ; identifiants CamPay **non validés**, Mobile Money toujours bloqué |
