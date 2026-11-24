@@ -30,7 +30,7 @@ Dernière mise à jour : **2026-11-24**
 | Élément | État au 2026-11-24 |
 |---|---|
 | https://ecocity.city | ✅ En ligne, **pas ouvert au public** |
-| Base de données | Vide : 0 compte, **aucun administrateur** |
+| Base de données | 1 compte : l'administrateur. ⚠️ Mot de passe provisoire à changer, 2FA à activer |
 | Tests | ✅ 289 réussis (backend) ; compilation de l'app Client vérifiée |
 | Code déployé | `main` **locale au VPS** ; à pousser sur GitHub par le propriétaire (§7) |
 | Mobile Money (CamPay) | 🟡 **Production, actif** : authentification validée ; aucun paiement réel ni webhook testé. ⚠️ Argent réel |
@@ -38,7 +38,7 @@ Dernière mise à jour : **2026-11-24**
 | Push (FCM) | 🟡 Authentification validée ; aucun envoi réel (apps à recompiler avec `google-services.json`) |
 | E-mail / Sentry | ⛔ Non configurés |
 | SMS | ⛔ Volontairement désactivés |
-| Sauvegardes | ✅ Locales, chaque nuit. ⛔ **Aucune copie hors du VPS** |
+| Sauvegardes | ✅ Locales, chaque nuit, et sauvegardes régulières du **fournisseur VPS** (payées par le propriétaire ; fréquence et restauration **non vérifiées**) |
 | Redémarrage du VPS | ⛔ En attente (mises à jour), jamais testé |
 
 ## 3. Infrastructure
@@ -188,9 +188,10 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 
 ### 🔴 Avant l'ouverture au public
 - [ ] Pousser le bundle du VPS sur GitHub (§7) — *propriétaire / développeur*
-- [ ] Créer l'administrateur (`docker compose exec web python manage.py createsuperuser`), puis **se connecter aussitôt** pour activer la 2FA — *propriétaire*
+- [x] Créer l'administrateur
+- [ ] **Première connexion : activer la 2FA et changer le mot de passe provisoire** (`/admin/password_change/`) — *propriétaire*
 - [ ] Redémarrer le VPS et vérifier que tout remonte — *propriétaire / développeur*
-- [ ] **Sauvegardes chiffrées hors du VPS** : choisir la destination — *propriétaire*
+- [ ] Sauvegardes du fournisseur : vérifier fréquence, rétention et tester une restauration — *propriétaire*
 - [ ] Sauvegarder les **secrets** de `/opt/ecocity/deploy` (chiffrés, hors du VPS) — *développeur*
 - [ ] Tester la restauration des **photos** (seule la base l'a été) — *développeur*
 - [ ] ⏸️ Vérification du téléphone par **Orange Cameroun** : attendre les informations du propriétaire, puis écrire l'adaptateur (port `code`), adapter le bouton de l'app Client et tester un envoi réel. **Ne pas désactiver `telephone_verifie`** — *propriétaire puis développeur*
@@ -226,6 +227,7 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-23 | Pas de données existantes à migrer |
 | 2026-11-23 | Corriger les six points de l'audit |
 | 2026-11-24 | Vérification du téléphone par WhatsApp |
+| 2026-11-24 | Sauvegardes externes assurées par le fournisseur VPS |
 | 2026-11-24 | Ce cahier est la mémoire obligatoire du projet |
 | 2026-11-24 | Vérification en pause (accès Meta impossible) ; Orange Cameroun plus tard, à la place de WhatsApp |
 | 2026-11-24 | Dépôt GitHub privé, sans clé de déploiement sur le VPS |
@@ -245,3 +247,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Claude Code | Pause de l'envoi des codes notée, Orange Cameroun prévu | Document seulement, aucun changement en production |
 | 2026-11-24 | Claude Code | CamPay (identifiant, clé webhook) et `FCM_PROJECT_ID` installés ; **manquent** mot de passe CamPay, `fcm.json`, e-mail | Services relancés, site en ligne ; identifiants CamPay **non validés**, Mobile Money toujours bloqué |
 | 2026-11-24 | Claude Code | CamPay production et Firebase installés ; `requests` ajouté | 289 tests ; authentification CamPay et FCM réussie depuis web et worker ; aucun paiement ni push |
+| 2026-11-24 | Claude Code | Compte administrateur créé à la demande du propriétaire ; redémarrage programmé | Connexion et redémarrage à vérifier |
