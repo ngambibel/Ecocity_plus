@@ -42,9 +42,11 @@ def recherche_abonnements(request):
                 "statut_label": StatutAbonnement(abo.statut).label,
                 "chip": _CHIP_ABO.get(abo.statut, "mute"),
             })
-    return render(request, "abonnements/recherche.html", {
-        "q": q, "resultats": resultats, "total": total,
-    })
+    contexte = {"q": q, "resultats": resultats, "total": total}
+    # Recherche instantanée (HTMX) : on ne renvoie que la zone des résultats pendant la frappe.
+    if request.headers.get("HX-Request"):
+        return render(request, "abonnements/_resultats_recherche.html", contexte)
+    return render(request, "abonnements/recherche.html", contexte)
 
 
 def relances_liste(request):

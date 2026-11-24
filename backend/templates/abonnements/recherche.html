@@ -5,45 +5,36 @@
 {% block content %}
 <div class="phead rise">
   <div>
-    <div class="eyebrow">{% if q %}{{ total }} abonnement{{ total|pluralize }} trouvé{{ total|pluralize }}{% else %}Recherche{% endif %}</div>
+    <div class="eyebrow">Recherche instantanée</div>
     <h1>Rechercher un abonnement</h1>
-    <p>Par nom ou numéro de téléphone du client. Seuls les abonnements de votre ville apparaissent.</p>
+    <p>Par nom ou numéro de téléphone du client. Les résultats s'affichent au fil de la frappe ; seuls les abonnements de votre ville apparaissent.</p>
   </div>
 </div>
 
 <div class="card" style="padding:16px 18px;margin-bottom:18px">
-  <form method="get" action="{% url 'abonnements_web:recherche' %}" class="row" style="gap:10px">
+  <form method="get" action="{% url 'abonnements_web:recherche' %}" class="row" style="gap:10px"
+        onsubmit="return false">
     <label class="search grow" style="max-width:none">
       <i class="ic i-search"></i>
-      <input name="q" value="{{ q }}" placeholder="Nom ou téléphone du client…" aria-label="Recherche" autofocus>
+      <input name="q" value="{{ q }}" placeholder="Nom ou téléphone du client…" aria-label="Recherche"
+             autofocus autocomplete="off"
+             hx-get="{% url 'abonnements_web:recherche' %}"
+             hx-trigger="keyup changed delay:250ms, search"
+             hx-target="#resultats" hx-swap="innerHTML" hx-push-url="true"
+             hx-indicator="#rech-spin">
+      <span id="rech-spin" class="htmx-indicator" aria-hidden="true"
+            style="width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--or,#F26A1B);border-radius:50%;display:inline-block;animation:rech-rot .6s linear infinite"></span>
     </label>
-    <button class="btn pri" type="submit"><i class="ic i-search"></i>Rechercher</button>
   </form>
 </div>
 
-{% if q %}
-<div class="card tight rise">
-  <div class="hd" style="padding:18px 20px 0"><h3>Résultats pour « {{ q }} »</h3><span class="chip mute nd">{{ total }}</span></div>
-  <div class="tw"><table class="tb">
-    <thead><tr><th>Client</th><th>Domicile · zone</th><th>Période</th><th>Durée</th><th class="r">Montant</th><th>Statut</th><th></th></tr></thead>
-    <tbody class="stg">
-      {% for r in resultats %}
-      <tr>
-        <td><a class="who" href="{% url 'clients:fiche' r.abo.client.id %}" style="color:var(--tx)"><span class="av sm">{{ r.abo.client.nom|slice:":2"|upper }}</span><div><b>{{ r.abo.client.nom }}</b><small class="mono">{{ r.abo.client.telephone }}</small></div></a></td>
-        <td>{{ r.abo.domicile.repere|default:"(sans repère)" }}{% if r.abo.domicile.zone %} · <span class="t2">{{ r.abo.domicile.zone.code }}</span>{% endif %}</td>
-        <td class="num">{{ r.abo.debut|date:"d/m/Y" }} → {{ r.abo.fin|date:"d/m/Y" }}</td>
-        <td class="num">{{ r.abo.duree_mois }} mois</td>
-        <td class="r num">{{ r.abo.montant }} F</td>
-        <td><span class="chip {{ r.chip }}">{{ r.statut_label }}</span></td>
-        <td><a class="ibtn" href="{% url 'clients:fiche' r.abo.client.id %}" aria-label="Ouvrir la fiche" style="width:32px;height:32px"><i class="ic i-chev" style="width:14px;height:14px"></i></a></td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="7" class="t3" style="padding:28px;text-align:center">Aucun abonnement ne correspond à « {{ q }} » dans votre ville.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
+<div id="resultats">
+  {% include "abonnements/_resultats_recherche.html" %}
 </div>
-{% else %}
-<div class="card t3" style="padding:28px;text-align:center">Saisissez un nom ou un numéro de téléphone pour rechercher les abonnements des clients.</div>
-{% endif %}
+
+<style>
+@keyframes rech-rot{to{transform:rotate(360deg)}}
+.htmx-indicator{opacity:0;transition:opacity .15s}
+.htmx-request .htmx-indicator,.htmx-request.htmx-indicator{opacity:1}
+</style>
 {% endblock %}
