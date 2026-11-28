@@ -29,6 +29,10 @@ server {
   add_header X-Cache $upstream_cache_status; expires 30d; access_log off;
  }
 
+ # Courtoisie : anciens favoris du back-office à la racine → /gestion/.
+ location = /connexion/ { return 301 /gestion/connexion/; }
+ location = /deconnexion/ { return 301 /gestion/connexion/; }
+
  # Back-office gérant, admin Django, API, fichiers statiques Django → application.
  location /gestion/ { limit_req zone=gen burst=200 nodelay; include snippets/ecocity-proxy.conf; }
  location /admin/   { limit_req zone=gen burst=200 nodelay; include snippets/ecocity-proxy.conf; }
