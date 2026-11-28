@@ -6,6 +6,7 @@ app_name = "clients"
 
 urlpatterns = [
     path("clients/", views.clients_liste, name="liste"),
+    path("clients/tarif/", views.tarif_proposer, name="tarif-proposer"),
     path("clients/<uuid:pk>/", views.client_fiche, name="fiche"),
     path("qr-codes/", views.qrcodes_liste, name="qrcodes"),
     path("qr-codes/generer/", views.qr_generer_lot, name="qr-generer"),

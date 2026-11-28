@@ -33,6 +33,34 @@ def test_liste_et_fiche_clients(client, domicile):
     assert b"Awa" in resp.content
 
 
+def test_tarif_par_client_depuis_la_fiche(client, domicile):
+    """Le gérant fixe un tarif mensuel propre au client (au-dessus du plancher → validé)."""
+    from apps.tarification.services import fiche_en_vigueur
+
+    resp = client.post(
+        reverse("clients:tarif-proposer"),
+        {"domicile_id": str(domicile.pk), "montant_mensuel": "5000", "remise_pct": "0"},
+    )
+    assert resp.status_code == 302  # redirection vers la fiche
+    fiche = fiche_en_vigueur(domicile)
+    assert fiche is not None and fiche.montant_mensuel == 5000  # prix propre au client, en vigueur
+
+
+def test_deux_clients_deux_prix(client, domicile):
+    """Deux domiciles de la même zone peuvent avoir des tarifs différents."""
+    from apps.tarification.services import fiche_en_vigueur
+
+    autre = enroler_domicile(
+        nom="Bina", telephone="+237655000222", position=Point(9.705, 4.055), precision_gps=5.0,
+    )
+    client.post(reverse("clients:tarif-proposer"),
+                {"domicile_id": str(domicile.pk), "montant_mensuel": "5000"})
+    client.post(reverse("clients:tarif-proposer"),
+                {"domicile_id": str(autre.pk), "montant_mensuel": "8000"})
+    assert fiche_en_vigueur(domicile).montant_mensuel == 5000
+    assert fiche_en_vigueur(autre).montant_mensuel == 8000
+
+
 def test_qr_generer_lot(client):
     resp = client.post(reverse("clients:qr-generer"), {"n": 5})
     assert resp.status_code == 302

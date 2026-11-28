@@ -15,8 +15,9 @@ from django.views.decorators.http import require_POST
 from apps.clients.models import Client, Domicile, QrCode, StatutCycleVie, StatutQr
 from apps.clients.services import desactiver_qr, generer_qr
 from apps.comptes.acces import acces_global, assert_meme_ville, restreindre
-from apps.core.backoffice import acteur_courant
-from apps.tarification.services import fiche_en_vigueur
+from apps.core.backoffice import acteur_courant, adresse_ip
+from apps.core.exceptions import ErreurMetier
+from apps.tarification.services import fiche_en_vigueur, proposer_tarif
 from apps.zones.views import _libelle_jours
 
 #: Classe CSS de chip par statut de domicile (thème eco.css).
@@ -121,6 +122,41 @@ def client_fiche(request, pk):
         "paiements": paiements,
     }
     return render(request, "clients/fiche.html", ctx)
+
+
+@require_POST
+def tarif_proposer(request):
+    """Fixe/négocie le tarif mensuel **propre à un client** (par domicile), depuis sa fiche.
+
+    Au-dessus du plancher de zone : validé d'emblée ; en dessous (ou hors zone) : part en
+    validation chez l'administrateur (règle existante de `proposer_tarif`). C'est le levier
+    pour que le prix d'abonnement varie d'un client à l'autre.
+    """
+    acteur = acteur_courant(request)
+    domicile = get_object_or_404(
+        Domicile.objects.select_related("client", "zone"), pk=request.POST.get("domicile_id")
+    )
+    assert_meme_ville(acteur, domicile, chemin="client.ville")
+    try:
+        montant = int(request.POST.get("montant_mensuel") or 0)
+        remise = int(request.POST.get("remise_pct") or 0)
+    except (TypeError, ValueError):
+        messages.error(request, "Montant ou remise invalide.")
+        return redirect("clients:fiche", pk=domicile.client_id)
+    try:
+        fiche = proposer_tarif(
+            domicile=domicile, montant_mensuel=montant, auteur=acteur,
+            remise_pct=remise, motif=(request.POST.get("motif") or "").strip(),
+            adresse_ip=adresse_ip(request),
+        )
+    except ErreurMetier as exc:
+        messages.error(request, exc.message)
+    else:
+        if fiche.statut == "validee":
+            messages.success(request, f"Tarif fixé à {montant} FCFA/mois (validé).")
+        else:
+            messages.success(request, f"Tarif à {montant} FCFA/mois proposé — en attente de validation administrateur.")
+    return redirect("clients:fiche", pk=domicile.client_id)
 
 
 def qrcodes_liste(request):
