@@ -88,9 +88,10 @@ AUTH_USER_MODEL = "comptes.Utilisateur"
 EXIGER_2FA = False
 OTP_TOTP_ISSUER = "EcoCity"
 
-LOGIN_URL = "/connexion/"
-LOGIN_REDIRECT_URL = "/"
-LOGOUT_REDIRECT_URL = "/connexion/"
+# Back-office servi sous /gestion/ ; la racine « / » est l'interface client (SPA, via Nginx).
+LOGIN_URL = "/gestion/connexion/"
+LOGIN_REDIRECT_URL = "/gestion/"
+LOGOUT_REDIRECT_URL = "/gestion/connexion/"
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 

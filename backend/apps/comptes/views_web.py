@@ -21,8 +21,13 @@ from django.views.decorators.http import require_http_methods
 from apps.comptes.models import ROLES_WEB
 
 
-def _destination(request, defaut: str = "/") -> str:
-    """URL de redirection après connexion : `next` si sûr (même hôte), sinon l'accueil."""
+def _destination(request, defaut: str | None = None) -> str:
+    """URL de redirection après connexion : `next` si sûr (même hôte), sinon l'accueil gérant.
+
+    L'accueil par défaut est `LOGIN_REDIRECT_URL` (= /gestion/) : la racine « / » sert
+    désormais l'interface client (SPA), pas le back-office.
+    """
+    defaut = defaut or settings.LOGIN_REDIRECT_URL
     cible = request.POST.get("next") or request.GET.get("next") or ""
     if cible and url_has_allowed_host_and_scheme(
         cible, allowed_hosts={request.get_host()}, require_https=request.is_secure()

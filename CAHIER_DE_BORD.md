@@ -7,7 +7,7 @@
 > **Aucun secret ici** : ni mot de passe, ni token, ni clé, ni contenu de `.env*`.
 > Construction fonctionnelle de l'application : voir `CAHIER_DE_CONSTRUCTION.md`.
 
-Dernière mise à jour : **2026-11-24**
+Dernière mise à jour : **2026-11-28**
 
 ---
 
@@ -29,7 +29,7 @@ Dernière mise à jour : **2026-11-24**
 
 | Élément | État au 2026-11-24 |
 |---|---|
-| https://ecocity.city | ✅ En ligne, **pas ouvert au public** |
+| https://ecocity.city | ✅ En ligne, **pas ouvert au public**. **Racine `/` = interface client** (SPA Ionic/React servi par Nginx) ; back-office gérant sous **`/gestion/`** ; `/admin/` inchangé |
 | Base de données | 1 compte : l'administrateur. ⚠️ Mot de passe provisoire à changer, 2FA à activer |
 | Tests | ✅ 311 réussis (backend), ruff OK, migrations cohérentes ; **compilation front non refaite** (node absent du VPS → machine du développeur) |
 | Code déployé | `main` **locale au VPS** ; à pousser sur GitHub par le propriétaire (§7) |
@@ -50,8 +50,9 @@ Dernière mise à jour : **2026-11-24**
 
 ```
 Internet → Nginx (hôte, 80/443, TLS, limites de débit)
+             → `/` + routes SPA : interface client statique (/var/www/ecocity-client)
              → tileserver-gl (127.0.0.1:8080) : fond de carte /tiles/ (proxy + cache Nginx)
-             → web : gunicorn 8 processus × 12 threads (127.0.0.1:8000)
+             → `/gestion/`, `/admin/`, `/api/`, `/static/` → web : gunicorn 8 processus × 12 threads (127.0.0.1:8000)
                  → PgBouncer (12 000 clients max) → PostgreSQL 16 + PostGIS
                  → redis        (broker Celery, persistant, noeviction)
                  → redis-cache  (cache, verrous, codes ; LRU)
@@ -68,6 +69,7 @@ Celery : worker-critique, worker-lourd, beat
 | `deploy/.env.app`, `.env.db`, `.env.migrate` | **Secrets** (root, mode 600) |
 | `deploy/requirements.lock` | Versions Python figées |
 | `/etc/nginx/sites-available/ecocity`, `/etc/nginx/conf.d/ecocity-limits.conf`, `/etc/nginx/snippets/ecocity-*` | Nginx |
+| `/var/www/ecocity-client` | **Interface client web** : build statique du SPA `mobile-client` (Vite). Servi par Nginx à la racine `/` avec repli SPA. **Non versionné** (régénéré, voir §5 « Reconstruire le front client ») |
 | `/etc/sysctl.d/90-ecocity.conf`, `/etc/fail2ban/jail.d/sshd.local` | Noyau, fail2ban |
 | `/var/backups/ecocity` | Sauvegardes (14 jours) |
 | Volume Docker `ecocity_media` | Photos et exports. **MinIO n'est pas utilisé** |
@@ -139,10 +141,21 @@ cd /opt/ecocity/deploy          # puis lancer les tests ci-dessus
 systemctl start ecocity-backup && journalctl -u ecocity-backup -n 5
 docker tag ecocity-app:latest ecocity-app:precedente
 docker compose build migrate && docker compose up -d
-docker compose ps && curl -I https://ecocity.city/connexion/
+docker compose ps && curl -I https://ecocity.city/gestion/connexion/ && curl -sI https://ecocity.city/ | head -1  # back-office + accueil client
 ```
 
 **Changer un réglage** : `nano .env.app` puis `docker compose up -d`.
+
+**Reconstruire le front client (interface web à la racine)** — node absent du VPS, on passe par un conteneur jetable. `VITE_API_BASE_URL` met l'API et les tuiles en *same-origin* (pas de CORS).
+```bash
+docker run --rm -v /opt/ecocity/app:/app -w /app/mobile-client \
+  -e VITE_API_BASE_URL=https://ecocity.city node:20-bookworm \
+  bash -lc "npm install --no-audit --no-fund && npm run build"
+cp -r /opt/ecocity/app/mobile-client/dist/. /var/www/ecocity-client/   # déploie
+chmod -R a+rX /var/www/ecocity-client
+git checkout -- mobile-client/package-lock.json   # ne pas committer la dérive du lock
+```
+Rien à recharger côté Nginx (fichiers statiques). `dist/` et `node_modules/` sont gitignorés.
 
 **Nouvelle dépendance Python** : l'ajouter à `pyproject.toml`, puis à `requirements.lock` avec une version exacte (sinon elle n'est pas figée).
 
@@ -234,6 +247,7 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Ce cahier est la mémoire obligatoire du projet |
 | 2026-11-24 | Vérification en pause (accès Meta impossible) ; Orange Cameroun plus tard, à la place de WhatsApp |
 | 2026-11-24 | Dépôt GitHub privé, sans clé de déploiement sur le VPS |
+| 2026-11-28 | **Interface client = page d'accueil** (`/`) ; back-office déplacé sous `/gestion/` ; front web construit sur le VPS via conteneur Docker node |
 
 ## 10. Journal des interventions
 
@@ -254,3 +268,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Claude Code | Barre de recherche d'abonnements (gérant, cloisonnée ville) ; ajout tricycle/collecteur + tricycle attitré (back-office + API agent cadrée ville) ; `flotte.Tricycle.collecteur_attitre` (migrations flotte 0004, audit 0003) | 311 tests (base jetable), ruff OK, `makemigrations --check` propre. **Déployé** : sauvegarde `db-20261124-135638.dump`, image `ecocity-app:precedente` (rollback), migrations appliquées, web healthy, `/connexion/` 200, `/recherche/` et `/flotte/tricycles/nouveau/` → login, API agent sans auth → 401. Front à recompiler côté développeur (node absent du VPS) |
 | 2026-11-24 | Claude Code | Recherche d'abonnements rendue **instantanée** (HTMX, au fil de la frappe, anti-rebond 250 ms, partiel `_resultats_recherche.html`) | 5 tests recherche OK, ruff OK ; **déployé** (image rebâtie, pas de migration — « No migrations to apply »), web healthy, `/connexion/` 200, `/recherche/` → login |
 | 2026-11-24 | Claude Code | **Tuiles de carte auto-hébergées** (accès OSM public bloqué) : extrait Geofabrik Cameroun → planetiler → `cameroun.mbtiles` ; service Docker `tileserver-gl` (127.0.0.1:8080, pas de port public) ; Nginx `/tiles/` (proxy + cache 30 j) ; 3 cartes repointées (`zones/nouvelle.html`, `CartePin.tsx`, `CarteTournee.tsx` via `TILES_URL`) ; `telecharger-tuiles.sh` puise désormais dans notre serveur ; compose + Nginx mirrorés dans `infra/vps`, doc `infra/vps/tiles/README.md` | Sauvegarde `db-20261124-164212.dump`, image `ecocity-app:precedente` (rollback) ; **311 tests** OK ; déployé (pas de migration) ; web + tileserver healthy ; `https://ecocity.city/tiles/{z}/{x}/{y}.png` 200 z12→19 (surzoom), cache MISS→HIT ; `/connexion/` 200 ; workers sans erreur. **Apps mobiles à recompiler** côté développeur (node absent du VPS) pour prendre `TILES_URL` |
+| 2026-11-28 | Claude Code | **Interface client en page d'accueil** : back-office regroupé sous `/gestion/` (urls, `LOGIN_*`, middleware `ExigerConnexionBackOffice`, redirection post-connexion, lien de notif via `reverse`), SPA `mobile-client` construit (Docker node, `VITE_API_BASE_URL=https://ecocity.city`, same-origin) et servi par Nginx à la racine avec repli SPA ; `/var/www/ecocity-client` ; miroir `infra/vps` à jour | Sauvegarde `db-20261128-114315.dump`, image `ecocity-app:precedente` (rollback) ; **311 tests** OK, `makemigrations --check` propre, ruff OK ; déployé (aucune migration) ; web + tileserver healthy, workers sans erreur ; fumée en ligne : `/` 200 (SPA), `/accueil` 200 (repli), `/gestion/` → `/gestion/connexion/`, `/gestion/connexion/` 200, `/admin/` → login gérant, API version 200, tuile 200. **Apps mobiles inchangées** (même API) |

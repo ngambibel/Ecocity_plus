@@ -11,11 +11,11 @@ from apps.comptes.models import ROLES_WEB
 #: Préfixes d'URL accessibles **sans** session gérant : connexion, admin Django (auth propre),
 #: API mobile (auth JWT/DRF), pages publiques, et assets. Tout le reste = back-office protégé.
 _PREFIXES_PUBLICS = (
-    "/connexion",
-    "/deconnexion",
+    "/gestion/connexion",
+    "/gestion/deconnexion",
     "/admin",
     "/api/",
-    "/rejoindre",          # auto-inscription publique d'un prospect
+    "/gestion/rejoindre",   # auto-inscription publique d'un prospect
     "/static/",
     "/media/",
     "/healthz",

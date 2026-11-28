@@ -16,7 +16,8 @@ from apps.zones.services import creer_zone
 
 pytestmark = pytest.mark.django_db
 
-URL_CONNEXION = "/connexion/"
+URL_CONNEXION = "/gestion/connexion/"
+URL_ACCUEIL = "/gestion/"
 
 
 def _carre(x0, y0, cote=0.02):
@@ -30,7 +31,7 @@ def test_ecran_connexion_affiche(client):
 
 
 def test_backoffice_exige_une_connexion(client):
-    r = client.get("/")
+    r = client.get(URL_ACCUEIL)
     assert r.status_code == 302
     assert URL_CONNEXION in r.headers["Location"]
 
@@ -38,9 +39,9 @@ def test_backoffice_exige_une_connexion(client):
 def test_connexion_valide_redirige_vers_accueil(client):
     Utilisateur.objects.create_user(telephone="+237600000001", role=Role.ADMINISTRATEUR, password="ecocity")
     r = client.post(URL_CONNEXION, {"telephone": "+237600000001", "password": "ecocity"})
-    assert r.status_code == 302 and r.headers["Location"] == "/"
+    assert r.status_code == 302 and r.headers["Location"] == URL_ACCUEIL
     # La session est ouverte : l'accueil répond maintenant 200.
-    assert client.get("/").status_code == 200
+    assert client.get(URL_ACCUEIL).status_code == 200
 
 
 def test_connexion_mauvais_mot_de_passe_refuse(client):
@@ -48,7 +49,7 @@ def test_connexion_mauvais_mot_de_passe_refuse(client):
     r = client.post(URL_CONNEXION, {"telephone": "+237600000001", "password": "faux"})
     assert r.status_code == 200
     assert b"incorrect" in r.content
-    assert client.get("/").status_code == 302  # toujours pas connecté
+    assert client.get(URL_ACCUEIL).status_code == 302  # toujours pas connecté
 
 
 def test_role_non_habilite_refuse(client):
@@ -57,22 +58,22 @@ def test_role_non_habilite_refuse(client):
     r = client.post(URL_CONNEXION, {"telephone": "+237655000111", "password": "ecocity"})
     assert r.status_code == 200
     assert b"gestion" in r.content  # message « réservé au personnel de gestion »
-    assert client.get("/").status_code == 302
+    assert client.get(URL_ACCUEIL).status_code == 302
 
 
 def test_role_terrain_authentifie_recoit_403(client):
     """Un collecteur authentifié (session forcée) n'accède pas au back-office."""
     collecteur = Utilisateur.objects.create_user(telephone="+237600000002", role=Role.COLLECTEUR)
     client.force_login(collecteur)
-    assert client.get("/").status_code == 403
+    assert client.get(URL_ACCUEIL).status_code == 403
 
 
 def test_deconnexion_ferme_la_session(client):
     gerant = Utilisateur.objects.create_user(telephone="+237600000001", role=Role.ADMINISTRATEUR)
     client.force_login(gerant)
-    assert client.get("/").status_code == 200
+    assert client.get(URL_ACCUEIL).status_code == 200
     client.get(reverse("comptes_web:deconnexion"))
-    assert client.get("/").status_code == 302  # redirigé vers la connexion
+    assert client.get(URL_ACCUEIL).status_code == 302  # redirigé vers la connexion
 
 
 def test_superviseur_connecte_ne_voit_que_sa_ville(client):

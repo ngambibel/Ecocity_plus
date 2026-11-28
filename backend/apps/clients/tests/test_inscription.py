@@ -123,8 +123,8 @@ def test_inscrire_prospect_cree_client_et_domicile(zone):
 
 
 def test_page_publique_rejoindre_cree_un_prospect(client, zone):
-    assert client.get("/rejoindre/").status_code == 200
-    r = client.post("/rejoindre/", {
+    assert client.get("/gestion/rejoindre/").status_code == 200
+    r = client.post("/gestion/rejoindre/", {
         "nom": "Rosine Kamga", "telephone": "+237691112233", "email": "r@k.cm",
         "repere": "Carrefour", "volume": "gros", "nb_personnes": 6, "lat": "4.055", "lng": "9.705",
     })
@@ -135,7 +135,7 @@ def test_page_publique_rejoindre_cree_un_prospect(client, zone):
 
 
 def test_page_publique_telephone_invalide_affiche_erreur(client, zone):
-    r = client.post("/rejoindre/", {"nom": "X", "telephone": "pas-un-numero", "lat": "4.05", "lng": "9.70"})
+    r = client.post("/gestion/rejoindre/", {"nom": "X", "telephone": "pas-un-numero", "lat": "4.05", "lng": "9.70"})
     assert r.status_code == 200
     assert Domicile.objects.count() == 0
 
@@ -172,7 +172,7 @@ def test_inscription_cree_compte_prospect_et_notifie_admin(zone):
 
     notif = NotificationInterne.objects.filter(destinataire=admin).get()
     assert notif.evenement == Evenement.PROSPECT_INSCRIT
-    assert "Nina Eyenga" in notif.titre and notif.lien.startswith("/clients/")
+    assert "Nina Eyenga" in notif.titre and notif.lien.startswith("/gestion/clients/")
     assert notif.lue is False
 
 

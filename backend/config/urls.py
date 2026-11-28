@@ -1,8 +1,10 @@
 """Routage racine.
 
-- `/`            : tableau de bord (back-office HTMX, écran vide à l'Étape 1)
+- `/`            : SERVI PAR NGINX — interface client (SPA Ionic/React `mobile-client`).
+                   Django n'a pas de route à la racine ; le front est la page d'accueil.
+- `/gestion/`    : back-office des gérants (tableau de bord HTMX, référentiel, flotte…)
 - `/admin/`      : admin Django
-- `/api/v1/`     : API versionnée (peuplée à partir de l'Étape 2)
+- `/api/v1/`     : API versionnée (utilisée par le SPA client et les apps terrain)
 - `/api/schema/` : schéma OpenAPI (drf-spectacular)
 """
 
@@ -19,26 +21,26 @@ from apps.paiements.api import WebhookCamPayView as PaiementsWebhookCamPayView
 
 urlpatterns = [
     # Connexion / déconnexion du back-office (gérants)
-    path("", include("apps.comptes.urls")),
+    path("gestion/", include("apps.comptes.urls")),
     # Tableau de bord du jour + rentabilité (Étape 8)
-    path("", include("apps.rapports.urls")),
+    path("gestion/", include("apps.rapports.urls")),
     # Flotte & réclamations (Étape 8)
-    path("", include("apps.flotte.urls")),
-    path("", include("apps.reclamations.urls")),
+    path("gestion/", include("apps.flotte.urls")),
+    path("gestion/", include("apps.reclamations.urls")),
     # Back-office Référentiel (Étape 3)
-    path("", include("apps.clients.urls")),
-    path("", include("apps.zones.urls")),
-    path("", include("apps.tarification.urls")),
+    path("gestion/", include("apps.clients.urls")),
+    path("gestion/", include("apps.zones.urls")),
+    path("gestion/", include("apps.tarification.urls")),
     # Back-office live (Étape 5)
-    path("", include("apps.collectes.urls")),
+    path("gestion/", include("apps.collectes.urls")),
     # Paiements espèces (Étape 6)
-    path("", include("apps.paiements.urls")),
+    path("gestion/", include("apps.paiements.urls")),
     # Abonnements : relances / reconquête (Étape 7.6)
-    path("", include("apps.abonnements.urls")),
+    path("gestion/", include("apps.abonnements.urls")),
     # Indicateurs du pilote (Étape 6)
-    path("", include("apps.pilote.urls")),
+    path("gestion/", include("apps.pilote.urls")),
     # Centre de notifications back-office (cloche)
-    path("", include("apps.notifications.urls")),
+    path("gestion/", include("apps.notifications.urls")),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/schema/swagger/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),

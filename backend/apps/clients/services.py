@@ -6,6 +6,7 @@ import secrets
 
 from django.contrib.gis.geos import Point
 from django.db import transaction
+from django.urls import reverse
 
 from apps.clients.models import Absence, Client, Domicile, QrCode, StatutCycleVie, StatutQr, Volume
 from apps.core.dates import aujourdhui, maintenant
@@ -281,7 +282,7 @@ def inscrire_compte_client(
         {"nom": nom, "telephone": telephone, "zone": zone, "repere": repere or "—"},
         titre=f"Nouveau prospect : {nom}",
         corps=f"{nom} ({telephone}) s'est inscrit — zone {zone}. À confirmer sur place.",
-        lien=f"/clients/{domicile.client_id}/",
+        lien=reverse("clients:fiche", kwargs={"pk": domicile.client_id}),
     )
     return utilisateur, domicile
 

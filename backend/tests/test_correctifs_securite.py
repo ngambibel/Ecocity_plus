@@ -299,20 +299,20 @@ def test_2fa_obligatoire(client, settings):
     settings.EXIGER_2FA = True
     u = Utilisateur.objects.create_superuser(telephone="+237600000001", password="EcoCity2026!")
     client.force_login(u, backend="django.contrib.auth.backends.ModelBackend")
-    for url in ("/", "/admin/"):
+    for url in ("/gestion/", "/admin/"):
         assert client.get(url).status_code == 302  # mot de passe seul : refusé
     client.logout()
-    r = client.post("/connexion/", {"telephone": u.telephone, "password": "EcoCity2026!"})
-    assert r["Location"] == "/connexion/code/"
-    assert b"data:image/png" in client.get("/connexion/code/").content
+    r = client.post("/gestion/connexion/", {"telephone": u.telephone, "password": "EcoCity2026!"})
+    assert r["Location"] == "/gestion/connexion/code/"
+    assert b"data:image/png" in client.get("/gestion/connexion/code/").content
     d = TOTPDevice.objects.get(user=u)
-    assert client.post("/connexion/code/", {"code": "abc"}).status_code == 200
-    assert client.get("/").status_code == 302
+    assert client.post("/gestion/connexion/code/", {"code": "abc"}).status_code == 200
+    assert client.get("/gestion/").status_code == 302
     t = TOTP(d.bin_key, d.step, d.t0, d.digits)
     t.time = __import__("time").time()
-    assert client.post("/connexion/code/", {"code": f"{t.token():06d}"}).status_code == 302
-    assert client.get("/").status_code == 200 and client.get("/admin/").status_code == 200
+    assert client.post("/gestion/connexion/code/", {"code": f"{t.token():06d}"}).status_code == 302
+    assert client.get("/gestion/").status_code == 200 and client.get("/admin/").status_code == 200
     # Connexion suivante : le secret n'est plus jamais affiché.
     client.logout()
-    client.post("/connexion/", {"telephone": u.telephone, "password": "EcoCity2026!"})
-    assert b"data:image/png" not in client.get("/connexion/code/").content
+    client.post("/gestion/connexion/", {"telephone": u.telephone, "password": "EcoCity2026!"})
+    assert b"data:image/png" not in client.get("/gestion/connexion/code/").content
