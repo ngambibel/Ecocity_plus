@@ -18,3 +18,25 @@ export const APP_ID = "ecocity-client" as const;
 
 /** Version de repli (web/dev) ; sur mobile, `App.getInfo()` fait foi. */
 export const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? "1.0.0";
+
+/**
+ * Configuration Firebase **Web** (FCM) pour le push de la PWA. Fournie au build par
+ * variables d'environnement (console Firebase → Paramètres → Vos applications → Web).
+ * Ces valeurs sont une configuration publique côté client (pas des secrets).
+ * Vide ⇒ push web inactif (le reste de la PWA fonctionne).
+ */
+export const FIREBASE_CONFIG = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY ?? "",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? "",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID ?? "",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? "",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID ?? "",
+} as const;
+
+/** Clé publique VAPID « Web Push certificates » (console Firebase → Cloud Messaging). */
+export const FCM_VAPID_KEY = import.meta.env.VITE_FCM_VAPID_KEY ?? "";
+
+/** Le push web n'est tenté que si la configuration Firebase minimale est présente. */
+export const PUSH_WEB_ACTIF = Boolean(
+  FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.messagingSenderId && FCM_VAPID_KEY,
+);

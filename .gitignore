@@ -44,3 +44,6 @@ android/
 Thumbs.db
 .idea/
 .vscode/
+
+# Worker push généré au build (depuis les variables VITE_FIREBASE_*)
+mobile-client/public/firebase-messaging-sw.js

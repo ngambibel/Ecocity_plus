@@ -30,12 +30,13 @@ Dernière mise à jour : **2026-11-28**
 | Élément | État au 2026-11-24 |
 |---|---|
 | https://ecocity.city | ✅ En ligne, **pas ouvert au public**. **Racine `/` = interface client** (SPA Ionic/React servi par Nginx) ; back-office gérant sous **`/gestion/`** ; `/admin/` inchangé |
+| Interface client = **PWA installable** | ✅ Installable (Android/Chrome/Edge/Windows via l'invite ; iOS via « Sur l'écran d'accueil ») : manifeste + service worker (Workbox). **Hors ligne** : app précachée, API client en *NetworkFirst*, tuiles en *CacheFirst*. **Scan QR web** (ZXing). **Push web** : code FCM prêt, **inactif tant que la config Firebase Web n'est pas fournie** (§8) |
 | Base de données | 1 compte : l'administrateur. ⚠️ Mot de passe provisoire à changer, 2FA à activer |
 | Tests | ✅ 311 réussis (backend), ruff OK, migrations cohérentes ; **compilation front non refaite** (node absent du VPS → machine du développeur) |
 | Code déployé | `main` **locale au VPS** ; à pousser sur GitHub par le propriétaire (§7) |
 | Mobile Money (CamPay) | 🟡 **Production, actif** : authentification validée ; aucun paiement réel ni webhook testé. ⚠️ Argent réel |
 | Envoi du code de vérification | ⏸️ **En pause.** WhatsApp codé mais inactif ; Orange Cameroun prévu. Protection des comptes **maintenue** ; secours : code généré dans `/admin/` |
-| Push (FCM) | 🟡 Authentification validée ; aucun envoi réel (apps à recompiler avec `google-services.json`) |
+| Push (FCM) | 🟡 Authentification validée ; aucun envoi réel. Natif : apps à recompiler avec `google-services.json`. **Web (PWA)** : intégré (jeton FCM web, `plateforme="web"`, **zéro changement backend**), s'active dès fourniture de la config Firebase Web + clé VAPID (§8) |
 | Fond de carte | ✅ **Auto-hébergé** : tileserver-gl + `cameroun.mbtiles` (OpenMapTiles), servi par Nginx sous `/tiles/`. Remplace le serveur public OSM (accès bloqué). Apps mobiles **à recompiler** pour la nouvelle URL |
 | E-mail / Sentry | ⛔ Non configurés |
 | SMS | ⛔ Volontairement désactivés |
@@ -146,16 +147,22 @@ docker compose ps && curl -I https://ecocity.city/gestion/connexion/ && curl -sI
 
 **Changer un réglage** : `nano .env.app` puis `docker compose up -d`.
 
-**Reconstruire le front client (interface web à la racine)** — node absent du VPS, on passe par un conteneur jetable. `VITE_API_BASE_URL` met l'API et les tuiles en *same-origin* (pas de CORS).
+**Reconstruire la PWA client (interface web à la racine)** — node absent du VPS, on passe par un conteneur jetable. `VITE_API_BASE_URL` met l'API et les tuiles en *same-origin* (pas de CORS). Les `VITE_FIREBASE_*` + `VITE_FCM_VAPID_KEY` (facultatifs, voir `mobile-client/.env.example`) **activent le push web** ; sans eux, la PWA marche sauf le push.
 ```bash
 docker run --rm -v /opt/ecocity/app:/app -w /app/mobile-client \
-  -e VITE_API_BASE_URL=https://ecocity.city node:20-bookworm \
-  bash -lc "npm install --no-audit --no-fund && npm run build"
-cp -r /opt/ecocity/app/mobile-client/dist/. /var/www/ecocity-client/   # déploie
-chmod -R a+rX /var/www/ecocity-client
+  -e VITE_API_BASE_URL=https://ecocity.city \
+  -e VITE_FIREBASE_API_KEY=... -e VITE_FIREBASE_AUTH_DOMAIN=... \
+  -e VITE_FIREBASE_PROJECT_ID=... -e VITE_FIREBASE_MESSAGING_SENDER_ID=... \
+  -e VITE_FIREBASE_APP_ID=... -e VITE_FCM_VAPID_KEY=... \
+  node:20-bookworm bash -lc "npm install --no-audit --no-fund && npm run build"
+# bascule atomique (pas de fichiers périmés, pas de trou de service)
+rm -rf /var/www/ecocity-client.new && cp -r /opt/ecocity/app/mobile-client/dist /var/www/ecocity-client.new
+chmod -R a+rX /var/www/ecocity-client.new
+rm -rf /var/www/ecocity-client.old; mv /var/www/ecocity-client /var/www/ecocity-client.old
+mv /var/www/ecocity-client.new /var/www/ecocity-client
 git checkout -- mobile-client/package-lock.json   # ne pas committer la dérive du lock
 ```
-Rien à recharger côté Nginx (fichiers statiques). `dist/` et `node_modules/` sont gitignorés.
+`npm run build` génère aussi `public/firebase-messaging-sw.js` (worker push, inactif si pas de config). Les **icônes** sont générées une fois (versionnées) : `node scripts/gen-icons.mjs` dans un conteneur avec `sharp`. Nginx sert déjà `sw.js`/`manifest`/`firebase-messaging-sw.js` en `no-cache` et `/assets/` en immuable ; recharger Nginx seulement si la config change. `dist/` et `node_modules/` sont gitignorés.
 
 **Nouvelle dépendance Python** : l'ajouter à `pyproject.toml`, puis à `requirements.lock` avec une version exacte (sinon elle n'est pas figée).
 
@@ -214,6 +221,7 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 - [ ] CamPay : déclarer le webhook `https://ecocity.city/api/v1/paiements/webhook/campay/` et tester un petit paiement réel **avec l'accord du propriétaire** — *propriétaire / développeur*
 - [ ] SMTP (Private Email) — *propriétaire*
 - [ ] Firebase : `google-services.json` dans chaque app Android, puis push réel sur téléphone — *développeur*
+- [ ] **Push web de la PWA** : créer une « Web App » dans la console Firebase, fournir la config (`VITE_FIREBASE_*`) + la clé **VAPID** « Web Push certificates », rebâtir la PWA (§5), puis tester un envoi réel. Code déjà en place, **aucun changement backend** — *propriétaire puis développeur*
 - [ ] Renouveler CamPay (mot de passe, clé webhook) et Firebase une fois le VPS prêt (demande du propriétaire) — *propriétaire*
 - [ ] Recompiler les deux apps avec `VITE_API_BASE_URL=https://ecocity.city`, tester sur téléphone (photos, QR, GPS, hors ligne, code) — *développeur*
 - [ ] Supervision et alertes (site, disque, RAM, workers, sauvegardes, paiements sans référence) — *développeur*
@@ -248,6 +256,7 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Vérification en pause (accès Meta impossible) ; Orange Cameroun plus tard, à la place de WhatsApp |
 | 2026-11-24 | Dépôt GitHub privé, sans clé de déploiement sur le VPS |
 | 2026-11-28 | **Interface client = page d'accueil** (`/`) ; back-office déplacé sous `/gestion/` ; front web construit sur le VPS via conteneur Docker node |
+| 2026-11-28 | **Interface client transformée en PWA installable** (Android/iOS/Windows) : scan QR web, hors ligne, push web par **FCM Web** (réutilise le push FCM existant, zéro backend) |
 
 ## 10. Journal des interventions
 
@@ -269,3 +278,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Claude Code | Recherche d'abonnements rendue **instantanée** (HTMX, au fil de la frappe, anti-rebond 250 ms, partiel `_resultats_recherche.html`) | 5 tests recherche OK, ruff OK ; **déployé** (image rebâtie, pas de migration — « No migrations to apply »), web healthy, `/connexion/` 200, `/recherche/` → login |
 | 2026-11-24 | Claude Code | **Tuiles de carte auto-hébergées** (accès OSM public bloqué) : extrait Geofabrik Cameroun → planetiler → `cameroun.mbtiles` ; service Docker `tileserver-gl` (127.0.0.1:8080, pas de port public) ; Nginx `/tiles/` (proxy + cache 30 j) ; 3 cartes repointées (`zones/nouvelle.html`, `CartePin.tsx`, `CarteTournee.tsx` via `TILES_URL`) ; `telecharger-tuiles.sh` puise désormais dans notre serveur ; compose + Nginx mirrorés dans `infra/vps`, doc `infra/vps/tiles/README.md` | Sauvegarde `db-20261124-164212.dump`, image `ecocity-app:precedente` (rollback) ; **311 tests** OK ; déployé (pas de migration) ; web + tileserver healthy ; `https://ecocity.city/tiles/{z}/{x}/{y}.png` 200 z12→19 (surzoom), cache MISS→HIT ; `/connexion/` 200 ; workers sans erreur. **Apps mobiles à recompiler** côté développeur (node absent du VPS) pour prendre `TILES_URL` |
 | 2026-11-28 | Claude Code | **Interface client en page d'accueil** : back-office regroupé sous `/gestion/` (urls, `LOGIN_*`, middleware `ExigerConnexionBackOffice`, redirection post-connexion, lien de notif via `reverse`), SPA `mobile-client` construit (Docker node, `VITE_API_BASE_URL=https://ecocity.city`, same-origin) et servi par Nginx à la racine avec repli SPA ; `/var/www/ecocity-client` ; redirections de courtoisie `/connexion/` et `/deconnexion/` → `/gestion/connexion/` (301) ; miroir `infra/vps` à jour | Sauvegarde `db-20261128-114315.dump`, image `ecocity-app:precedente` (rollback) ; **311 tests** OK, `makemigrations --check` propre, ruff OK ; déployé (aucune migration) ; web + tileserver healthy, workers sans erreur ; fumée en ligne : `/` 200 (SPA), `/accueil` 200 (repli), `/gestion/` → `/gestion/connexion/`, `/gestion/connexion/` 200, `/admin/` → login gérant, API version 200, tuile 200. **Apps mobiles inchangées** (même API) |
+| 2026-11-28 | Claude Code | **PWA client** : manifeste + service worker Workbox (`vite-plugin-pwa`, précache app shell, API `/api/v1/moi/` en NetworkFirst, tuiles en CacheFirst, repli SPA jamais appliqué à `/gestion`·`/api`·`/admin`·`/tiles`·`/static`) ; **installable** (bannière `beforeinstallprompt` Android/Windows + astuce iOS) ; **scan QR web** (ZXing, caméra arrière) en plus du natif MLKit ; **push web FCM** (`firebase` SDK, jeton `plateforme="web"` → `/api/v1/appareils/`, worker `firebase-messaging-sw.js` généré au build depuis l'env) — zéro changement backend ; icônes générées depuis l'asset de marque ; Nginx `no-cache` sur worker/manifeste, `immutable` sur `/assets/` | Front : **9 tests** OK, `npm run build` OK (tsc + vite) ; déployé par bascule atomique de `/var/www/ecocity-client` (ancien gardé en `.old` pour rollback) ; fumée en ligne : `manifest.webmanifest` 200 `application/manifest+json`, `sw.js`/`firebase-messaging-sw.js` 200 `no-cache`, icônes 200, asset haché `immutable`, SW précache 39 entrées + NavigationRoute, `/` 200, `/gestion/` → login (non-régression). **Push inactif** jusqu'à fourniture de la config Firebase Web + clé VAPID (§8) |

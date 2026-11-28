@@ -25,6 +25,7 @@ import { qrCodeOutline } from "ionicons/icons";
 import { useCallback, useEffect, useState } from "react";
 
 import { type CibleAbsence, AbsenceModal } from "../components/AbsenceModal";
+import { InstallerPWA } from "../components/InstallerPWA";
 import { ProgrammeModal } from "../components/ProgrammeModal";
 import { QrModal } from "../components/QrModal";
 import { type CibleRenouvellement, RenouvelerModal } from "../components/RenouvelerModal";
@@ -74,7 +75,7 @@ export function AccueilPage() {
       const d = await client.resoudreQr(jeton);
       setCible({ domicile_id: d.domicile_id, repere: d.repere, montants: d.montants, origine: "scan_qr" });
     } catch (err) {
-      if (err instanceof ScanIndisponible) setErreur("Scan indisponible sur cet appareil (teste sur mobile).");
+      if (err instanceof ScanIndisponible) setErreur(`${err.message} Tu peux saisir le code à la main.`);
       else if (err instanceof ApiError) setErreur("QR non reconnu.");
       else setErreur("Scan impossible.");
     }
@@ -97,6 +98,8 @@ export function AccueilPage() {
         <IonRefresher slot="fixed" onIonRefresh={rafraichir}>
           <IonRefresherContent />
         </IonRefresher>
+
+        <InstallerPWA />
 
         <div className="ion-padding">
           <IonText>

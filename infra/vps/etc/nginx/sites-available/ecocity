@@ -39,6 +39,13 @@ server {
  location /api/     { limit_req zone=gen burst=200 nodelay; include snippets/ecocity-proxy.conf; }
  location /static/  { limit_req zone=gen burst=200 nodelay; include snippets/ecocity-proxy.conf; }
 
+ # PWA : service workers et manifeste ne doivent pas rester en cache (mises à jour).
+ location = /sw.js { add_header Cache-Control "no-cache"; try_files $uri =404; }
+ location = /firebase-messaging-sw.js { add_header Cache-Control "no-cache"; try_files $uri =404; }
+ location = /manifest.webmanifest { default_type application/manifest+json; add_header Cache-Control "no-cache"; try_files $uri =404; }
+ # Fichiers hachés de l'app (nom unique par version) : cache long immuable.
+ location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; try_files $uri =404; }
+
  # Tout le reste : l'interface client (routage SPA côté navigateur).
  location / {
   limit_req zone=gen burst=200 nodelay;

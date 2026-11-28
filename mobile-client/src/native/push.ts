@@ -1,14 +1,20 @@
 /**
- * Notifications push (FCM via Capacitor).
+ * Notifications push.
  *
- * Au premier lancement connecté : demande la permission, s'enregistre auprès de FCM,
- * et transmet le **jeton** au back-end (`enregistrerAppareil`) pour qu'il puisse pousser
- * les rappels (réabonnement, changement de programme…). No-op sur le web.
+ * - **Natif** (Android/iOS via Capacitor) : FCM via `@capacitor/push-notifications`.
+ * - **Web / PWA** : FCM via le SDK Firebase Web. Le jeton est enregistré côté serveur
+ *   avec `plateforme: "web"` ; le back-end pousse ensuite par FCM, exactement comme pour
+ *   les appareils natifs (aucune route serveur spécifique).
+ *
+ * Dans tous les cas : au premier lancement connecté on demande la permission, on récupère
+ * le jeton et on le transmet au back-end (`enregistrerAppareil`). Idempotent.
+ * Si le push web n'est pas configuré (pas de `VITE_FIREBASE_*`), c'est un no-op silencieux.
  */
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
-import { PushNotifications } from "@capacitor/push-notifications";
 import type { EcoCityClient } from "@ecocity/api-client";
+
+import { FCM_VAPID_KEY, FIREBASE_CONFIG, PUSH_WEB_ACTIF } from "../config";
 
 const CLE_ID_APPAREIL = "ecocity.appareil.id";
 
@@ -25,17 +31,30 @@ async function identifiantAppareil(): Promise<string> {
 
 let initialise = false;
 
-/** Met en place le push et enregistre le jeton (idempotent, natif seulement). */
+/** Met en place le push et enregistre le jeton (idempotent). */
 export async function initialiserPush(client: EcoCityClient): Promise<void> {
-  if (initialise || !Capacitor.isNativePlatform()) return;
-  initialise = true;
+  if (initialise) return;
+  if (Capacitor.isNativePlatform()) {
+    initialise = true;
+    return initialiserPushNatif(client);
+  }
+  if (PUSH_WEB_ACTIF) {
+    initialise = true;
+    return initialiserPushWeb(client);
+  }
+  // Push web non configuré : on ne fait rien (le reste de la PWA fonctionne).
+}
+
+/** Push natif (Capacitor / FCM). */
+async function initialiserPushNatif(client: EcoCityClient): Promise<void> {
+  const { PushNotifications } = await import("@capacitor/push-notifications");
 
   await PushNotifications.addListener("registration", async (token) => {
     try {
       await client.enregistrerAppareil({
         identifiant_appareil: await identifiantAppareil(),
         jeton_fcm: token.value,
-        plateforme: "android",
+        plateforme: Capacitor.getPlatform() === "ios" ? "ios" : "android",
       });
     } catch {
       /* réessaiera à la prochaine connexion */
@@ -53,5 +72,47 @@ export async function initialiserPush(client: EcoCityClient): Promise<void> {
   }
   if (statut === "granted") {
     await PushNotifications.register();
+  }
+}
+
+/** Push web (Firebase Cloud Messaging via le SDK Web). */
+async function initialiserPushWeb(client: EcoCityClient): Promise<void> {
+  try {
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) return;
+
+    const { isSupported, getMessaging, getToken, onMessage } = await import("firebase/messaging");
+    if (!(await isSupported())) return;
+
+    let permission = Notification.permission;
+    if (permission === "default") permission = await Notification.requestPermission();
+    if (permission !== "granted") return;
+
+    const { initializeApp, getApps } = await import("firebase/app");
+    const app = getApps()[0] ?? initializeApp(FIREBASE_CONFIG);
+    const messaging = getMessaging(app);
+
+    // Firebase enregistre lui-même `/firebase-messaging-sw.js` (généré au build) pour
+    // la réception en arrière-plan, sur son propre scope.
+    const token = await getToken(messaging, { vapidKey: FCM_VAPID_KEY });
+    if (!token) return;
+
+    await client.enregistrerAppareil({
+      identifiant_appareil: await identifiantAppareil(),
+      jeton_fcm: token,
+      plateforme: "web",
+    });
+
+    // Message reçu pendant que l'app est au premier plan : on affiche une notification.
+    onMessage(messaging, (payload) => {
+      const titre = payload.notification?.title ?? "EcoCity";
+      const corps = payload.notification?.body ?? "";
+      try {
+        new Notification(titre, { body: corps, icon: "/pwa-192.png", badge: "/pwa-192.png" });
+      } catch {
+        /* l'affichage direct peut échouer selon le navigateur : ignoré */
+      }
+    });
+  } catch {
+    /* push web indisponible : on réessaiera à la prochaine session */
   }
 }
