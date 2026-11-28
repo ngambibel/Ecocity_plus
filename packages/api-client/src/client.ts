@@ -15,7 +15,11 @@ import type {
   CloturerServiceEntree,
   CollecteurEntree,
   CollecteurResultat,
+  CommandeGazEntree,
+  CommandeGazLivreur,
+  CommandeGazResume,
   DecisionAbsence,
+  DepotGaz,
   DomicileRenouvellement,
   DomicileResume,
   EnrolementEntree,
@@ -27,6 +31,7 @@ import type {
   JetonsAuth,
   PaiementResume,
   PassageResultat,
+  PrixFormatGaz,
   PriseServiceEntree,
   ProgrammeDomicile,
   RenouvellementEntree,
@@ -391,6 +396,67 @@ export class EcoCityClient {
     return this.requete<CollecteurResultat>("/api/v1/agent/collecteurs/", {
       methode: "POST",
       corps: e,
+    });
+  }
+
+  // --- Gaz, côté client (/api/v1/moi/gaz/) ---------------------------------
+
+  /** Formats et prix de gaz disponibles dans la ville du domicile. */
+  stockGaz(domicileId: string): Promise<PrixFormatGaz[]> {
+    return this.requete<PrixFormatGaz[]>(
+      `/api/v1/moi/gaz/stock/?domicile_id=${encodeURIComponent(domicileId)}`,
+    );
+  }
+
+  /** Mes commandes de gaz (récentes d'abord). */
+  mesCommandesGaz(): Promise<CommandeGazResume[]> {
+    return this.requete<CommandeGazResume[]>("/api/v1/moi/gaz/commandes/");
+  }
+
+  /**
+   * Passe une commande de gaz. La 1re commande de la période d'abonnement est prépayée par
+   * Mobile Money (`operateur` requis, `paiement` renvoyé) ; les suivantes se règlent en espèces
+   * à la livraison.
+   */
+  commanderGaz(e: CommandeGazEntree): Promise<CommandeGazResume> {
+    return this.requete<CommandeGazResume>("/api/v1/moi/gaz/commandes/", {
+      methode: "POST",
+      corps: e,
+    });
+  }
+
+  // --- Gaz, côté livreur (/api/v1/livreur/) --------------------------------
+
+  /** File des commandes à traiter (triée par proximité si position fournie). */
+  commandesLivreur(position?: { lat: number; lng: number }): Promise<CommandeGazLivreur[]> {
+    const q = position ? `?lat=${position.lat}&lng=${position.lng}` : "";
+    return this.requete<CommandeGazLivreur[]>(`/api/v1/livreur/commandes/${q}`);
+  }
+
+  /** Dépôts partenaires de la ville (position + stock). */
+  depotsLivreur(): Promise<DepotGaz[]> {
+    return this.requete<DepotGaz[]>("/api/v1/livreur/depots/");
+  }
+
+  /** Le livreur prend une commande de sa file. */
+  prendreCommande(id: string): Promise<CommandeGazLivreur> {
+    return this.requete<CommandeGazLivreur>(`/api/v1/livreur/commandes/${id}/prendre/`, {
+      methode: "POST",
+    });
+  }
+
+  /** Le livreur enlève la bouteille au dépôt (décrémente le stock). */
+  enleverAuDepot(id: string, depotId?: string): Promise<CommandeGazLivreur> {
+    return this.requete<CommandeGazLivreur>(`/api/v1/livreur/commandes/${id}/enlever/`, {
+      methode: "POST",
+      corps: depotId ? { depot_id: depotId } : {},
+    });
+  }
+
+  /** Le livreur marque la commande livrée (encaisse en espèces si règlement à la livraison). */
+  livrerCommande(id: string): Promise<CommandeGazLivreur> {
+    return this.requete<CommandeGazLivreur>(`/api/v1/livreur/commandes/${id}/livrer/`, {
+      methode: "POST",
     });
   }
 }

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Commandes de gaz{% endblock %}
+{% block nav_gaz_commandes %}on{% endblock %}
+{% block crumb %}<b>Commandes de gaz</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">Gaz</div><h1>Commandes de gaz</h1>
+  <p>Suivi des commandes et des livraisons. Les livreurs traitent la file depuis leur application.</p></div>
+  <a class="btn" href="{% url 'gaz_web:livreur-nouveau' %}"><i class="ic i-plus"></i>Nouveau livreur</a>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:14px">
+  <span class="chip">À livrer : {{ stats.a_livrer }}</span>
+  <span class="chip">En cours : {{ stats.en_cours }}</span>
+  <span class="chip ok">Livrées : {{ stats.livree }}</span>
+  <span class="chip warn">En attente paiement : {{ stats.en_attente_paiement }}</span>
+  <span class="chip mute">Annulées : {{ stats.annulee }}</span>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden">
+  <table style="width:100%;border-collapse:collapse">
+    <thead><tr class="t3" style="text-align:left"><th style="padding:10px">Client</th><th>Format</th><th>Montant</th><th>Règlement</th><th>Statut</th><th>Livreur</th><th>Dépôt</th><th>Créée</th></tr></thead>
+    <tbody>
+    {% for c in commandes %}
+      <tr style="border-top:1px solid var(--bd)">
+        <td style="padding:10px"><b>{{ c.client.nom }}</b><br><small class="t3">{{ c.domicile.repere }}</small></td>
+        <td>{{ c.get_format_display }} ×{{ c.quantite }}</td>
+        <td>{{ c.montant }} FCFA</td>
+        <td><small>{{ c.get_reglement_display }}</small></td>
+        <td><span class="chip {% if c.statut == 'livree' %}ok{% elif c.statut == 'annulee' %}mute{% elif c.statut == 'en_attente_paiement' %}warn{% endif %}">{{ c.get_statut_display }}</span></td>
+        <td>{{ c.livreur.nom|default:"—" }}</td>
+        <td>{{ c.depot.nom|default:"—" }}</td>
+        <td><small class="t3">{{ c.cree_le|date:"d/m H:i" }}</small></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="t3" style="padding:16px">Aucune commande.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

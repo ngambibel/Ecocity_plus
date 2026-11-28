@@ -41,6 +41,8 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
           <a class="nav {% block nav_tournees %}{% endblock %}" href="{% url 'collectes_web:tournees' %}"><i class="ic i-route"></i>Tournées</a>
           <a class="nav {% block nav_decisions %}{% endblock %}" href="{% url 'collectes_web:decisions' %}"><i class="ic i-scale"></i>Décisions</a>
           <a class="nav {% block nav_reclamations %}{% endblock %}" href="{% url 'reclamations_web:liste' %}"><i class="ic i-msg"></i>Réclamations</a>
+          <a class="nav {% block nav_gaz_commandes %}{% endblock %}" href="{% url 'gaz_web:commandes' %}"><i class="ic i-route"></i>Commandes gaz</a>
+          <a class="nav {% block nav_gaz_depots %}{% endblock %}" href="{% url 'gaz_web:depots' %}"><i class="ic i-map"></i>Dépôts gaz</a>
         </div>
       </div>
       <div class="navg" data-groupe="clients">

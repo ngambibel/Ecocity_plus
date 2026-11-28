@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · {{ depot.nom }}{% endblock %}
+{% block nav_gaz_depots %}on{% endblock %}
+{% block crumb %}<a href="{% url 'gaz_web:depots' %}" style="color:var(--tx3)">Dépôts gaz</a><i class="ic i-chev"></i><b>{{ depot.nom }}</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">Gaz · {{ depot.ville.nom }}</div><h1>{{ depot.nom }}</h1>
+  <p>{{ depot.adresse }}{% if depot.telephone %} · {{ depot.telephone }}{% endif %} · ({{ depot.position.y }}, {{ depot.position.x }})</p></div>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<div class="card" style="padding:16px;margin-bottom:14px">
+  <h3 style="margin-top:0">Stock</h3>
+  <table style="width:100%;border-collapse:collapse">
+    <thead><tr class="t3"><th style="text-align:left">Format</th><th style="text-align:right">Quantité</th><th style="text-align:right">Prix</th><th>Entrée / inventaire</th></tr></thead>
+    <tbody>
+    {% for s in stocks %}
+      <tr style="border-top:1px solid var(--bd)">
+        <td style="padding:8px 0"><b>{{ s.get_format_display }}</b></td>
+        <td style="text-align:right"><span class="chip {% if s.quantite %}ok{% else %}bad{% endif %}">{{ s.quantite }}</span></td>
+        <td style="text-align:right">{{ s.prix_unitaire }} FCFA</td>
+        <td>
+          <form method="post" action="{% url 'gaz_web:stock-mouvement' s.pk %}" class="row" style="gap:6px;justify-content:flex-end">
+            {% csrf_token %}
+            <input class="inp" type="number" name="quantite" min="0" value="0" style="width:80px;height:34px">
+            <button class="btn" name="action" value="entree" title="Ajouter au stock">+ Entrée</button>
+            <button class="btn" name="action" value="inventaire" title="Fixer la quantité réelle">= Inventaire</button>
+          </form>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="t3" style="padding:8px 0">Aucune ligne de stock.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if formats_restants %}
+  <form method="post" action="{% url 'gaz_web:stock-ajouter' depot.pk %}" class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap;align-items:flex-end">
+    {% csrf_token %}
+    <label><small class="t3">Format</small>
+      <select class="inp" name="format" required style="height:38px">
+        {% for val, lbl in formats_restants %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+      </select></label>
+    <label><small class="t3">Quantité initiale</small><input class="inp" type="number" name="quantite" min="0" value="0" style="width:110px;height:38px"></label>
+    <label><small class="t3">Prix unitaire (FCFA)</small><input class="inp" type="number" name="prix_unitaire" min="0" value="0" required style="width:130px;height:38px"></label>
+    <button class="btn pri" type="submit"><i class="ic i-plus"></i>Ajouter le format</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card" style="padding:16px">
+  <h3 style="margin-top:0">Derniers mouvements</h3>
+  {% for m in mouvements %}
+    <div class="row" style="justify-content:space-between;border-top:1px solid var(--bd);padding:6px 0">
+      <span>{{ m.get_type_display }} · {{ m.stock.get_format_display }}</span>
+      <span class="t3">{{ m.delta|stringformat:"+d" }} → {{ m.quantite_apres }} · {{ m.cree_le|date:"d/m H:i" }}</span>
+    </div>
+  {% empty %}<span class="chip mute">Aucun mouvement.</span>{% endfor %}
+</div>
+{% endblock %}

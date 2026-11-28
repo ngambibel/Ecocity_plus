@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Dépôts de gaz{% endblock %}
+{% block nav_gaz_depots %}on{% endblock %}
+{% block crumb %}<b>Dépôts de gaz partenaires</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">Gaz</div><h1>Dépôts partenaires</h1>
+  <p>Points de vente partenaires où les livreurs s'approvisionnent. Le stock est tenu par format.</p></div>
+  <a class="btn pri" href="{% url 'gaz_web:depot-nouveau' %}"><i class="ic i-plus"></i>Nouveau dépôt</a>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">
+  {% for depot in depots %}
+  <div class="card" style="padding:16px">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <a href="{% url 'gaz_web:depot-detail' depot.pk %}"><b>{{ depot.nom }}</b></a>
+      <span class="chip {% if depot.actif %}ok{% else %}mute{% endif %}">{{ depot.ville.code }}</span>
+    </div>
+    {% if depot.adresse %}<p class="t3" style="margin:6px 0">{{ depot.adresse }}</p>{% endif %}
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
+      {% for s in depot.stocks.all %}
+        <span class="chip {% if s.quantite %}ok{% else %}bad{% endif %}">{{ s.get_format_display }} · {{ s.quantite }}</span>
+      {% empty %}<span class="chip mute">Aucun stock</span>{% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="card" style="padding:16px"><span class="chip mute">Aucun dépôt enregistré.</span></div>
+  {% endfor %}
+</div>
+{% endblock %}

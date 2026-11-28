@@ -80,3 +80,40 @@ def creer_collecteur(
         adresse_ip=adresse_ip,
     )
     return collecteur
+
+
+@transaction.atomic
+def creer_livreur(
+    *, ville, telephone: str, nom: str, mot_de_passe: str, acteur=None, adresse_ip=None
+) -> Utilisateur:
+    """Crée un compte livreur de gaz rattaché à une ville (back-office gérant).
+
+    Même règles que le collecteur (téléphone E.164 unique, mot de passe fourni, ville
+    obligatoire pour le cloisonnement). Le livreur opère la PWA livreur (pas de 2FA : rôle
+    terrain). Journalise la création.
+    """
+    if ville is None:
+        raise ErreurValidation("Une ville est obligatoire pour créer un livreur.")
+    telephone = (telephone or "").strip()
+    nom = (nom or "").strip()
+    if not telephone:
+        raise ErreurValidation("Le téléphone du livreur est obligatoire.")
+    if not mot_de_passe:
+        raise ErreurValidation("Un mot de passe est obligatoire.")
+    if Utilisateur.objects.filter(telephone=telephone).exists():
+        raise ErreurConflit("Un compte utilise déjà ce téléphone.")
+    try:
+        livreur = Utilisateur.objects.create_user(
+            telephone=telephone, password=mot_de_passe, role=Role.LIVREUR,
+            nom=nom, ville=ville, telephone_verifie=True,
+        )
+    except ValidationError as exc:
+        raise ErreurValidation("; ".join(f"{k} : {' '.join(v)}" for k, v in exc.message_dict.items())) from exc
+    except IntegrityError as exc:
+        raise ErreurConflit("Un compte utilise déjà ce téléphone.") from exc
+    journaliser(
+        acteur=acteur, action=Action.CREATION_UTILISATEUR, objet=livreur,
+        apres={"role": Role.LIVREUR.value, "ville": ville.code, "telephone": telephone},
+        adresse_ip=adresse_ip,
+    )
+    return livreur

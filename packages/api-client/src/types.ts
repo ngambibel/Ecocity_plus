@@ -321,3 +321,67 @@ export interface InscriptionResultat {
   hors_zone: boolean;
   statut: string;
 }
+
+
+// --- Gaz (/api/v1/moi/gaz/ et /api/v1/livreur/) ------------------------------
+
+export type FormatBouteille = "6kg" | "12.5kg" | "38kg";
+
+/** Prix disponible d'un format dans la ville (écran de commande client). */
+export interface PrixFormatGaz {
+  format: FormatBouteille;
+  format_libelle: string;
+  prix_unitaire: number;
+}
+
+/** Entrée d'une commande de gaz (client). `operateur` requis seulement si prépaiement MM. */
+export interface CommandeGazEntree {
+  domicile_id: string;
+  format: FormatBouteille;
+  quantite?: number;
+  operateur?: Operateur;
+}
+
+/** Commande de gaz vue par le client. */
+export interface CommandeGazResume {
+  id: string;
+  format: FormatBouteille;
+  format_libelle: string;
+  quantite: number;
+  montant: number;
+  reglement: "prepaye_mm" | "a_la_livraison";
+  reglement_libelle: string;
+  statut: string;
+  statut_libelle: string;
+  depot: string | null;
+  paiement_reference: string | null;
+  cree_le: string;
+  livree_le: string | null;
+  /** Présent à la création d'une 1re commande (prépaiement Mobile Money). */
+  paiement?: { reference: string; statut: string; montant: number; lien: string };
+}
+
+/** Commande vue par le livreur : avec position GPS du domicile pour naviguer. */
+export interface CommandeGazLivreur extends CommandeGazResume {
+  client: string;
+  domicile: string;
+  lat: number;
+  lng: number;
+  precision_gps: number | null;
+  depot_id: string | null;
+  /** Montant à encaisser en espèces à la livraison (0 si prépayée). */
+  a_encaisser: number;
+  /** Commande assignée au livreur courant (pilote prendre → enlever → livrer). */
+  a_moi: boolean;
+}
+
+/** Dépôt partenaire (carte du livreur). */
+export interface DepotGaz {
+  id: string;
+  nom: string;
+  adresse: string;
+  telephone: string;
+  lat: number;
+  lng: number;
+  stocks: { format: FormatBouteille; format_libelle: string; quantite: number; prix_unitaire: number }[];
+}

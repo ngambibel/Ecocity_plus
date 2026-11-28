@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Nouveau dépôt de gaz{% endblock %}
+{% block nav_gaz_depots %}on{% endblock %}
+{% block crumb %}<a href="{% url 'gaz_web:depots' %}" style="color:var(--tx3)">Dépôts gaz</a><i class="ic i-chev"></i><b>Nouveau dépôt</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">Gaz</div><h1>Enregistrer un dépôt partenaire</h1>
+  <p>Géolocalise le dépôt (latitude/longitude) : le livreur l'utilise pour s'y rendre.</p></div>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<form method="post" style="max-width:560px">
+  {% csrf_token %}
+  <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">
+    {% if multi_villes %}
+    <label><small class="t3">Ville</small>
+      <select class="inp" name="ville" required style="width:100%;height:40px">
+        <option value="">— Choisir une ville —</option>
+        {% for v in villes %}<option value="{{ v.pk }}" {% if d.ville == v.pk|stringformat:'s' %}selected{% endif %}>{{ v.nom }}</option>{% endfor %}
+      </select></label>
+    {% endif %}
+    <label><small class="t3">Nom</small><input class="inp" name="nom" value="{{ d.nom }}" required placeholder="Dépôt Tradex Akwa" style="width:100%;height:40px"></label>
+    <label><small class="t3">Adresse / repère (facultatif)</small><input class="inp" name="adresse" value="{{ d.adresse }}" style="width:100%;height:40px"></label>
+    <label><small class="t3">Téléphone (facultatif)</small><input class="inp" name="telephone" value="{{ d.telephone }}" placeholder="+2376XXXXXXXX" style="width:100%;height:40px"></label>
+    <div class="row" style="gap:10px">
+      <label style="flex:1"><small class="t3">Latitude</small><input class="inp" name="lat" value="{{ d.lat }}" required placeholder="4.0511" style="width:100%;height:40px"></label>
+      <label style="flex:1"><small class="t3">Longitude</small><input class="inp" name="lng" value="{{ d.lng }}" required placeholder="9.7679" style="width:100%;height:40px"></label>
+    </div>
+    <div class="row" style="gap:8px"><button class="btn pri" type="submit"><i class="ic i-check"></i>Enregistrer le dépôt</button>
+      <a class="btn" href="{% url 'gaz_web:depots' %}">Annuler</a></div>
+  </div>
+</form>
+{% endblock %}

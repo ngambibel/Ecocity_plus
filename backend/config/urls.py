@@ -17,6 +17,8 @@ from apps.clients.api.views import AgentEnrolerView, AgentQrPdfView
 from apps.comptes.api import EnregistrerAppareilView, ObtenirJetonView
 from apps.core.version_api import VersionAppView
 from apps.flotte.api import AgentCollecteursView, AgentTricyclesView
+from apps.gaz.api.urls import client_patterns as gaz_client_patterns
+from apps.gaz.api.urls import livreur_patterns as gaz_livreur_patterns
 from apps.paiements.api import WebhookCamPayView as PaiementsWebhookCamPayView
 
 urlpatterns = [
@@ -41,6 +43,8 @@ urlpatterns = [
     path("gestion/", include("apps.pilote.urls")),
     # Centre de notifications back-office (cloche)
     path("gestion/", include("apps.notifications.urls")),
+    # Back-office gaz (gérants : dépôts partenaires, stock, supervision des commandes)
+    path("gestion/", include("apps.gaz.urls")),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/schema/swagger/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),
@@ -52,6 +56,9 @@ urlpatterns = [
     path("api/v1/", include("apps.collectes.api.urls")),
     # API compte client (Étape 7) : /api/v1/moi/…
     path("api/v1/moi/", include("apps.clients.api.urls")),
+    # API gaz : commandes du client (sous /moi/gaz/) et file du livreur (sous /livreur/)
+    path("api/v1/moi/gaz/", include((gaz_client_patterns, "gaz_client"))),
+    path("api/v1/livreur/", include((gaz_livreur_patterns, "gaz_livreur"))),
     # API agent (Étape 9) : enrôlement d'un domicile sur le terrain + fiche QR en PDF
     path("api/v1/agent/enroler/", AgentEnrolerView.as_view(), name="agent-enroler"),
     path("api/v1/agent/domiciles/<uuid:pk>/qr.pdf", AgentQrPdfView.as_view(), name="agent-qr-pdf"),

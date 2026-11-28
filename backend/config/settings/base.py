@@ -78,6 +78,8 @@ LOCAL_APPS = [
     "apps.reclamations",
     # Rapports & agrégats (Étape 8)
     "apps.rapports",
+    # Livraison de gaz (adossée à l'abonnement de collecte)
+    "apps.gaz",
 ]
 
 # Modèle utilisateur personnalisé : connexion par téléphone (E.164).

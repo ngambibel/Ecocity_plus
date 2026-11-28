@@ -21,10 +21,11 @@ import {
   IonToolbar,
   type RefresherCustomEvent,
 } from "@ionic/react";
-import { qrCodeOutline } from "ionicons/icons";
+import { flameOutline, qrCodeOutline } from "ionicons/icons";
 import { useCallback, useEffect, useState } from "react";
 
 import { type CibleAbsence, AbsenceModal } from "../components/AbsenceModal";
+import { type CibleGaz, CommanderGazModal } from "../components/CommanderGazModal";
 import { InstallerPWA } from "../components/InstallerPWA";
 import { ProgrammeModal } from "../components/ProgrammeModal";
 import { QrModal } from "../components/QrModal";
@@ -42,6 +43,7 @@ export function AccueilPage() {
   const [programme, setProgramme] = useState<{ id: string; repere: string } | null>(null);
   const [cible, setCible] = useState<CibleRenouvellement | null>(null);
   const [absence, setAbsence] = useState<CibleAbsence | null>(null);
+  const [gaz, setGaz] = useState<CibleGaz | null>(null);
   const [qrDomicile, setQrDomicile] = useState<DomicileResume | null>(null);
   const [horsLigne, setHorsLigne] = useState(false);
 
@@ -155,6 +157,13 @@ export function AccueilPage() {
                 </div>
                 <IonButton
                   size="small" fill="outline" expand="block" style={{ marginTop: 8 }}
+                  disabled={d.statut !== "actif"}
+                  onClick={() => setGaz({ domicile_id: d.domicile_id, repere: d.repere })}>
+                  <IonIcon slot="start" icon={flameOutline} />
+                  Commander du gaz
+                </IonButton>
+                <IonButton
+                  size="small" fill="outline" expand="block" style={{ marginTop: 8 }}
                   onClick={() => setQrDomicile(d)}
                 >
                   <IonIcon slot="start" icon={qrCodeOutline} />
@@ -180,6 +189,10 @@ export function AccueilPage() {
         <AbsenceModal
           cible={absence}
           onFermer={() => setAbsence(null)}
+        />
+        <CommanderGazModal
+          cible={gaz}
+          onFermer={() => setGaz(null)}
         />
         <QrModal domicile={qrDomicile} onFermer={() => setQrDomicile(null)} />
       </IonContent>

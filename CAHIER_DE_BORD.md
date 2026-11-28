@@ -7,7 +7,7 @@
 > **Aucun secret ici** : ni mot de passe, ni token, ni clé, ni contenu de `.env*`.
 > Construction fonctionnelle de l'application : voir `CAHIER_DE_CONSTRUCTION.md`.
 
-Dernière mise à jour : **2026-11-28**
+Dernière mise à jour : **2026-11-29**
 
 ---
 
@@ -42,6 +42,7 @@ Dernière mise à jour : **2026-11-28**
 | SMS | ⛔ Volontairement désactivés |
 | Sauvegardes | ✅ Locales, chaque nuit, et sauvegardes régulières du **fournisseur VPS** (payées par le propriétaire ; fréquence et restauration **non vérifiées**) |
 | Redémarrage du VPS | ⛔ En attente (mises à jour), jamais testé |
+| **Livraison de gaz** | ✅ **Déployée** le 2026-11-29. Nouveau rôle `livreur` ; app `apps.gaz` (dépôts partenaires, stock, commandes). Client : **1re commande de la période = Mobile Money (CamPay)**, suivantes = **espèces à la livraison**. Back-office gérant sous `/gestion/gaz/`. Interface **livreur intégrée à la PWA client** (cadrée par rôle), pas d'app séparée ni de route Nginx. ⚠️ La 1re commande prépayée partage la maturité de **CamPay** (aucun paiement réel testé) ; l'espèces à la livraison, non |
 
 ## 3. Infrastructure
 
@@ -224,6 +225,9 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 - [ ] Supervision et alertes (site, disque, RAM, workers, sauvegardes, paiements sans référence) — *développeur*
 
 ### 🟠 Ensuite
+- [ ] **Gaz — 1re commande Mobile Money** : dépend de l'activation réelle de CamPay (§ ci-dessus). Tant que CamPay réel n'est pas validé, une 1re commande reste `en_attente_paiement` (puis `échouée` après 24 h par la réconciliation) ; les commandes suivantes de la période passent en **espèces à la livraison** et fonctionnent sans CamPay — *développeur / propriétaire*
+- [ ] **Gaz — carte du dépôt** : le gérant saisit la position du dépôt en latitude/longitude (pas encore de carte `/tiles/` dans l'écran). Ajouter un sélecteur cartographique comme `zones/nouvelle.html` si besoin — *développeur*
+- [ ] **Gaz — créer les comptes livreurs** : via le back-office `/gestion/gaz/livreurs/nouveau/` (téléphone + mot de passe, cadré ville). Pas de 2FA (rôle terrain) — *propriétaire / développeur*
 - [ ] Vérification des passages et incidents : seule la ville est contrôlée (pas l'affectation) ; le scan QR ne contrôle pas la ville — attention à ne pas perdre de passage hors ligne
 - [ ] Paiement incertain sans webhook : écran de traitement (aujourd'hui : journal `worker-lourd` pendant 24 h)
 - [ ] Webhook WhatsApp de statut pour détecter les codes non remis
@@ -254,6 +258,10 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-24 | Dépôt GitHub privé, sans clé de déploiement sur le VPS |
 | 2026-11-28 | **Interface client = page d'accueil** (`/`) ; back-office déplacé sous `/gestion/` ; front web construit sur le VPS via conteneur Docker node |
 | 2026-11-28 | **Interface client transformée en PWA installable** (Android/iOS/Windows) : scan QR web, hors ligne, push web par **FCM Web** (réutilise le push FCM existant, zéro backend) |
+| 2026-11-29 | **Livraison de gaz** adossée à l'abonnement de collecte |
+| 2026-11-29 | **1re commande de gaz de la période = Mobile Money ; suivantes = espèces à la livraison** (l'abonnement de collecte actif débloque le droit de commander) |
+| 2026-11-29 | **Rôle livreur = interface web dans la PWA client existante** (cadrée par rôle), pas d'app ni de route Nginx séparées ; paiement gaz réutilise le pipeline CamPay durci **sans** créer d'abonnement |
+| 2026-11-29 | **Formats de bouteille standard** (6 / 12,5 / 38 kg), prix par dépôt |
 
 ## 10. Journal des interventions
 
@@ -277,3 +285,4 @@ Les anciens fichiers `/root/ecocity-*.patch` sont remplacés par le bundle : ne 
 | 2026-11-28 | Claude Code | **Interface client en page d'accueil** : back-office regroupé sous `/gestion/` (urls, `LOGIN_*`, middleware `ExigerConnexionBackOffice`, redirection post-connexion, lien de notif via `reverse`), SPA `mobile-client` construit (Docker node, `VITE_API_BASE_URL=https://ecocity.city`, same-origin) et servi par Nginx à la racine avec repli SPA ; `/var/www/ecocity-client` ; redirections de courtoisie `/connexion/` et `/deconnexion/` → `/gestion/connexion/` (301) ; miroir `infra/vps` à jour | Sauvegarde `db-20261128-114315.dump`, image `ecocity-app:precedente` (rollback) ; **311 tests** OK, `makemigrations --check` propre, ruff OK ; déployé (aucune migration) ; web + tileserver healthy, workers sans erreur ; fumée en ligne : `/` 200 (SPA), `/accueil` 200 (repli), `/gestion/` → `/gestion/connexion/`, `/gestion/connexion/` 200, `/admin/` → login gérant, API version 200, tuile 200. **Apps mobiles inchangées** (même API) |
 | 2026-11-28 | Claude Code | **PWA client** : manifeste + service worker Workbox (`vite-plugin-pwa`, précache app shell, API `/api/v1/moi/` en NetworkFirst, tuiles en CacheFirst, repli SPA jamais appliqué à `/gestion`·`/api`·`/admin`·`/tiles`·`/static`) ; **installable** (bannière `beforeinstallprompt` Android/Windows + astuce iOS) ; **scan QR web** (ZXing, caméra arrière) en plus du natif MLKit ; **push web FCM** (`firebase` SDK, jeton `plateforme="web"` → `/api/v1/appareils/`, worker `firebase-messaging-sw.js` généré au build depuis l'env) — zéro changement backend ; icônes générées depuis l'asset de marque ; Nginx `no-cache` sur worker/manifeste, `immutable` sur `/assets/` | Front : **9 tests** OK, `npm run build` OK (tsc + vite) ; déployé par bascule atomique de `/var/www/ecocity-client` (ancien gardé en `.old` pour rollback) ; fumée en ligne : `manifest.webmanifest` 200 `application/manifest+json`, `sw.js`/`firebase-messaging-sw.js` 200 `no-cache`, icônes 200, asset haché `immutable`, SW précache 39 entrées + NavigationRoute, `/` 200, `/gestion/` → login (non-régression). **Push inactif** jusqu'à fourniture de la config Firebase Web + clé VAPID (§8) |
 | 2026-11-28 | Claude Code | **Push web activé** : config Firebase Web `ecocity-ad2d0` + clé VAPID fournies par le propriétaire, rangées dans `/opt/ecocity/deploy/.env.pwa` (hors Git, 600) ; PWA rebâtie (`--env-file`) et redéployée (bascule atomique) ; procédure §5 mise à jour | `firebase-messaging-sw.js` en ligne **configuré** (`no-cache`), clé VAPID présente dans le bundle ; `/`, manifeste, `sw.js` 200, `/gestion/` 302 (non-régression) ; fichier de clés déposé supprimé. **Reste** : test d'envoi réel. Zéro changement backend |
+| 2026-11-29 | Claude Code | **Livraison de gaz** : app `apps.gaz` (modèles `DepotPartenaire`, `StockBouteille`, `MouvementStock`, `CommandeGaz` ; migrations `gaz 0001`, `comptes 0004` rôle livreur, `paiements 0004` champ `nature`, `audit 0004`) ; règle 1re=MM/suivantes=espèces adossée à l'abonnement actif, sérialisée sous verrou ; paiement gaz branché sur le pipeline CamPay durci (`crediter_paiement` polymorphe par `nature`, **sans souscription**) ; reçu espèces `GAZ-NNNNNN` ; stock décrémenté à l'enlèvement sous verrou (restitué à l'annulation) ; API client `/api/v1/moi/gaz/` + livreur `/api/v1/livreur/` (file triée par proximité via port `itineraire`) ; back-office `/gestion/gaz/` (dépôts, stock entrée/inventaire, supervision, création livreur) ; PWA client : bouton « Commander du gaz » + **interface livreur cadrée par rôle** dans la même PWA | Sauvegarde `db-20261129-000934.dump`, image `ecocity-app:precedente` (rollback) ; **321 tests** (dont 10 gaz + non-régression correctif #4), ruff OK, `makemigrations --check` propre ; front : `tsc` OK, `npm run build` OK (39 entrées précache), vitest 9 OK ; déployé (4 migrations appliquées), web healthy, workers sans erreur ; bascule atomique PWA (ancien en `.old`) ; fumée en ligne : `/` 200, `/gestion/connexion/` GET 200, `/gestion/gaz/depots/` → login 302, `/api/v1/livreur/commandes/` et `/api/v1/moi/gaz/stock/` 401 sans auth, tuile 200, version 200 |

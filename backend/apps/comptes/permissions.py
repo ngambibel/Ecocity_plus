@@ -31,3 +31,7 @@ class EstAgent(_RolePermission):
 
 class EstClient(_RolePermission):
     roles = frozenset({Role.CLIENT})
+
+
+class EstLivreur(_RolePermission):
+    roles = frozenset({Role.LIVREUR})

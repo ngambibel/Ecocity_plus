@@ -30,6 +30,7 @@ from apps.paiements.models import (
     SEQUENCE_RECU,
     EvenementWebhook,
     MoyenPaiement,
+    NaturePaiement,
     OriginePaiement,
     Paiement,
     StatutPaiement,
@@ -247,6 +248,18 @@ def crediter_paiement(paiement: Paiement, *, montant_confirme: int, reference_ex
             f"Écart de montant : confirmé {montant_confirme} FCFA ≠ attendu {paiement.montant} FCFA."
         )
 
+    # Conséquence du crédit selon la nature : commande de gaz **ou** abonnement de collecte.
+    # Le contrôle de montant et l'idempotence ci-dessus sont communs aux deux (invariant §7).
+    if paiement.nature == NaturePaiement.GAZ:
+        from apps.gaz.services import confirmer_commande_gaz
+
+        confirmer_commande_gaz(paiement.commande_gaz)
+        paiement.statut = StatutPaiement.CONFIRME
+        if reference_externe:
+            paiement.reference = reference_externe
+        paiement.save(update_fields=["statut", "reference", "modifie_le"])
+        return None, True
+
     abonnement, _collectes = souscrire(domicile=paiement.domicile, duree_mois=paiement.duree_mois)
     _consommer_avoirs(paiement.client)
 
@@ -256,6 +269,97 @@ def crediter_paiement(paiement: Paiement, *, montant_confirme: int, reference_ex
         paiement.reference = reference_externe
     paiement.save(update_fields=["statut", "abonnement", "reference", "modifie_le"])
     return abonnement, True
+
+
+# --- Gaz : Mobile Money (prépaiement) et espèces (à la livraison) -------------
+def initier_paiement_gaz_mobile(*, commande, payeur: str, operateur: str):
+    """Initie le prépaiement Mobile Money d'une **commande de gaz** (1re commande de la période).
+
+    Même structure durcie que `initier_paiement_mobile` : la trace est validée **en base avant**
+    l'appel réseau, aucune connexion n'est retenue pendant que le fournisseur répond, et les
+    écritures après l'appel sont conditionnelles (le webhook a pu créditer entre-temps). Le
+    montant est **celui figé dans la commande** (le prix du dépôt), jamais fourni par le client.
+
+    Anti-doublon **par commande** : on refuse si la commande a déjà un paiement en attente.
+    Retourne `(paiement, resultat_passerelle)`.
+    """
+    from apps.gaz.models import CommandeGaz
+
+    with transaction.atomic():
+        commande = CommandeGaz.objects.select_for_update().get(pk=commande.pk)
+        if (
+            commande.paiement_id is not None
+            and Paiement.objects.filter(
+                pk=commande.paiement_id, statut=StatutPaiement.EN_ATTENTE
+            ).exists()
+        ):
+            raise ErreurConflit("Un paiement est déjà en cours pour cette commande.")
+        montant = commande.montant
+        if montant <= 0:
+            raise ErreurValidation("Montant de la commande nul — rien à encaisser.")
+        paiement = Paiement.objects.create(
+            client=commande.client,
+            domicile=commande.domicile,
+            montant=montant,
+            moyen=MoyenPaiement.MOBILE_MONEY,
+            nature=NaturePaiement.GAZ,
+            statut=StatutPaiement.EN_ATTENTE,
+            reference_interne=nouvelle_reference("GAZ"),
+            operateur=operateur,
+            origine=OriginePaiement.BOUTON,
+            payeur=payeur,
+        )
+        CommandeGaz.objects.filter(pk=commande.pk).update(
+            paiement=paiement, modifie_le=timezone.now()
+        )
+
+    try:
+        resultat = registry.passerelle("paiement").collecter(
+            reference=paiement.reference_interne,
+            telephone=payeur,
+            montant=montant,
+            description=f"Gaz {commande.get_format_display()} — {commande.client.nom}",
+        )
+    except PaiementIncertain:
+        logger.error("Paiement gaz %s : issue incertaine chez le fournisseur.", paiement.reference_interne)
+        return paiement, ResultatPaiement(
+            reference=paiement.reference_interne, statut=StatutPasserelle.EN_ATTENTE, montant=montant
+        )
+    except (PaiementRefuse, ErreurMetier) as exc:
+        _marquer_echoue(paiement)
+        if isinstance(exc, ErreurMetier):
+            raise
+        raise ErreurConflit("Le paiement n'a pas pu être lancé. Vérifie le numéro et réessaie.") from exc
+
+    Paiement.objects.filter(pk=paiement.pk, reference="").update(
+        reference=resultat.reference_externe, modifie_le=timezone.now()
+    )
+    if resultat.statut == StatutPasserelle.ECHEC:
+        _marquer_echoue(paiement)
+    paiement.refresh_from_db()
+    return paiement, resultat
+
+
+def encaisser_gaz_especes(*, commande, encaisse_par) -> Paiement:
+    """Crée le **reçu espèces** d'une livraison de gaz payée à la livraison.
+
+    N'ouvre aucun abonnement (nature = gaz). Alloue un numéro de reçu depuis la séquence
+    PostgreSQL (`GAZ-NNNNNN`). À appeler dans la transaction du service `gaz.services.livrer`,
+    qui rattache le paiement à la commande et la passe « livrée ». Montant = montant figé de la
+    commande. Renvoie le `Paiement` créé.
+    """
+    numero = prochain_numero_recu()
+    return Paiement.objects.create(
+        client=commande.client,
+        domicile=commande.domicile,
+        montant=commande.montant,
+        moyen=MoyenPaiement.ESPECES,
+        nature=NaturePaiement.GAZ,
+        statut=StatutPaiement.CONFIRME,
+        numero_recu=numero,
+        origine=OriginePaiement.SUPERVISEUR,
+        encaisse_par=encaisse_par,
+    )
 
 
 # --- Webhook & réconciliation ------------------------------------------------

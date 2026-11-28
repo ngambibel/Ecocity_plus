@@ -9,15 +9,18 @@ import {
   IonTabs,
 } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
-import { homeOutline, personOutline, walletOutline } from "ionicons/icons";
+import { cubeOutline, homeOutline, mapOutline, personOutline, walletOutline } from "ionicons/icons";
 import { useState } from "react";
 import { Redirect, Route } from "react-router-dom";
 
 import { VersionGate } from "./components/VersionGate";
 import { AccueilPage } from "./pages/AccueilPage";
 import { ConnexionPage } from "./pages/ConnexionPage";
+import { DepotsPage } from "./pages/DepotsPage";
 import { HistoriquePage } from "./pages/HistoriquePage";
 import { InscriptionPage } from "./pages/InscriptionPage";
+import { LivreurPage } from "./pages/LivreurPage";
+import { ProfilLivreurPage } from "./pages/ProfilLivreurPage";
 import { ProfilPage } from "./pages/ProfilPage";
 import { AuthProvider, useAuth } from "./state/AuthContext";
 
@@ -55,8 +58,33 @@ function AppConnectee() {
   );
 }
 
+/** Interface du livreur de gaz (même PWA, écrans dédiés au rôle livreur). */
+function AppLivreur() {
+  return (
+    <IonTabs>
+      <IonRouterOutlet>
+        <Route exact path="/livraisons"><LivreurPage /></Route>
+        <Route exact path="/depots"><DepotsPage /></Route>
+        <Route exact path="/profil"><ProfilLivreurPage /></Route>
+        <Route exact path="/"><Redirect to="/livraisons" /></Route>
+      </IonRouterOutlet>
+      <IonTabBar slot="bottom">
+        <IonTabButton tab="livraisons" href="/livraisons">
+          <IonIcon icon={cubeOutline} /><IonLabel>Livraisons</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="depots" href="/depots">
+          <IonIcon icon={mapOutline} /><IonLabel>Dépôts</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="profil" href="/profil">
+          <IonIcon icon={personOutline} /><IonLabel>Profil</IonLabel>
+        </IonTabButton>
+      </IonTabBar>
+    </IonTabs>
+  );
+}
+
 function Routes() {
-  const { pret, connecte } = useAuth();
+  const { pret, connecte, claims } = useAuth();
   if (!pret) {
     return (
       <div style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center" }}>
@@ -67,7 +95,7 @@ function Routes() {
   return (
     <IonReactRouter>
       {connecte ? (
-        <AppConnectee />
+        claims?.role === "livreur" ? <AppLivreur /> : <AppConnectee />
       ) : (
         <IonRouterOutlet>
           <Route><Accueil /></Route>

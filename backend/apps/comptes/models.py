@@ -28,6 +28,7 @@ class Role(models.TextChoices):
     SUPERVISEUR = "superviseur", "Superviseur"
     AGENT = "agent", "Agent commercial"
     COLLECTEUR = "collecteur", "Collecteur"
+    LIVREUR = "livreur", "Livreur de gaz"
     CLIENT = "client", "Client"
 
 

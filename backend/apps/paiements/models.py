@@ -21,6 +21,17 @@ class MoyenPaiement(models.TextChoices):
     MOBILE_MONEY = "mobile_money", "Mobile Money"  # Étape 7 (CamPay)
 
 
+class NaturePaiement(models.TextChoices):
+    """Ce que paie l'encaissement : un abonnement de collecte, ou une commande de gaz.
+
+    Le pipeline Mobile Money (webhook, réconciliation, crédit idempotent) est **commun** aux deux ;
+    seule la conséquence du crédit diffère (souscrire un abonnement vs confirmer une commande gaz).
+    """
+
+    ABONNEMENT = "abonnement", "Abonnement de collecte"
+    GAZ = "gaz", "Commande de gaz"
+
+
 class StatutPaiement(models.TextChoices):
     EN_ATTENTE = "en_attente", "En attente"  # Mobile Money avant validation opérateur
     CONFIRME = "confirme", "Confirmé"
@@ -57,6 +68,11 @@ class Paiement(ModeleBase):
     montant = MontantFCFAField("montant")
     duree_mois = models.PositiveSmallIntegerField("durée (mois)", default=1)
     moyen = models.CharField(max_length=15, choices=MoyenPaiement.choices, default=MoyenPaiement.ESPECES)
+    #: Nature de l'encaissement : abonnement de collecte (défaut, historique) ou commande de gaz.
+    #: La commande de gaz associée est accessible via le reverse OneToOne `self.commande_gaz`.
+    nature = models.CharField(
+        max_length=12, choices=NaturePaiement.choices, default=NaturePaiement.ABONNEMENT, db_index=True,
+    )
     statut = models.CharField(max_length=12, choices=StatutPaiement.choices, default=StatutPaiement.CONFIRME)
 
     #: Numéro de reçu (séquence PostgreSQL). Nul pour un paiement sans reçu papier.
@@ -90,10 +106,11 @@ class Paiement(ModeleBase):
 
     @property
     def recu(self) -> str:
-        """Référence de reçu lisible, ex. « ESP-000042 »."""
+        """Référence de reçu lisible, ex. « ESP-000042 » (abonnement) ou « GAZ-000042 » (gaz)."""
         if self.numero_recu is None:
             return ""
-        return f"ESP-{self.numero_recu:06d}"
+        prefixe = "GAZ" if self.nature == NaturePaiement.GAZ else "ESP"
+        return f"{prefixe}-{self.numero_recu:06d}"
 
 
 class EvenementWebhook(ModeleBase):

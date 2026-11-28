@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Nouveau livreur{% endblock %}
+{% block nav_gaz_commandes %}on{% endblock %}
+{% block crumb %}<a href="{% url 'gaz_web:commandes' %}" style="color:var(--tx3)">Commandes gaz</a><i class="ic i-chev"></i><b>Nouveau livreur</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div><div class="eyebrow">Gaz</div><h1>Ajouter un livreur</h1>
+  <p>Le livreur se connecte à l'application livreur avec son téléphone et ce mot de passe. Il ne voit que les commandes de sa ville.</p></div>
+</div>
+
+{% if messages %}{% for m in messages %}<div class="card" style="padding:10px 16px;margin-bottom:12px"><span class="chip {% if m.tags == 'error' %}bad{% else %}ok{% endif %}">{{ m }}</span></div>{% endfor %}{% endif %}
+
+<form method="post" style="max-width:560px">
+  {% csrf_token %}
+  <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">
+    {% if multi_villes %}
+    <label><small class="t3">Ville</small>
+      <select class="inp" name="ville" required style="width:100%;height:40px">
+        <option value="">— Choisir une ville —</option>
+        {% for v in villes %}<option value="{{ v.pk }}" {% if d.ville == v.pk|stringformat:'s' %}selected{% endif %}>{{ v.nom }}</option>{% endfor %}
+      </select></label>
+    {% endif %}
+    <label><small class="t3">Nom</small><input class="inp" name="nom" value="{{ d.nom }}" style="width:100%;height:40px"></label>
+    <label><small class="t3">Téléphone</small><input class="inp" name="telephone" value="{{ d.telephone }}" required placeholder="+2376XXXXXXXX" style="width:100%;height:40px"></label>
+    <label><small class="t3">Mot de passe</small><input class="inp" type="password" name="mot_de_passe" required style="width:100%;height:40px"></label>
+    <div class="row" style="gap:8px"><button class="btn pri" type="submit"><i class="ic i-check"></i>Créer le livreur</button>
+      <a class="btn" href="{% url 'gaz_web:commandes' %}">Annuler</a></div>
+  </div>
+</form>
+{% endblock %}
