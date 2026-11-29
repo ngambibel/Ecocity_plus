@@ -21,10 +21,11 @@ import {
   IonToolbar,
   type RefresherCustomEvent,
 } from "@ionic/react";
-import { flameOutline, qrCodeOutline } from "ionicons/icons";
+import { chevronForward, qrCodeOutline } from "ionicons/icons";
 import { useCallback, useEffect, useState } from "react";
 
 import { type CibleAbsence, AbsenceModal } from "../components/AbsenceModal";
+import { BouteilleGaz } from "../components/BouteilleGaz";
 import { type CibleGaz, CommanderGazModal } from "../components/CommanderGazModal";
 import { InstallerPWA } from "../components/InstallerPWA";
 import { ProgrammeModal } from "../components/ProgrammeModal";
@@ -155,13 +156,38 @@ export function AccueilPage() {
                     Absence
                   </IonButton>
                 </div>
-                <IonButton
-                  size="small" fill="outline" expand="block" style={{ marginTop: 8 }}
+                <button
+                  type="button"
                   disabled={d.statut !== "actif"}
-                  onClick={() => setGaz({ domicile_id: d.domicile_id, repere: d.repere })}>
-                  <IonIcon slot="start" icon={flameOutline} />
-                  Commander du gaz
-                </IonButton>
+                  onClick={() => setGaz({ domicile_id: d.domicile_id, repere: d.repere })}
+                  style={{
+                    width: "100%", marginTop: 12, border: "none", borderRadius: 16,
+                    padding: "12px 14px", display: "flex", alignItems: "center", gap: 14,
+                    textAlign: "left", color: "#fff",
+                    cursor: d.statut === "actif" ? "pointer" : "not-allowed",
+                    background: d.statut === "actif"
+                      ? "linear-gradient(135deg,#ff8a3d 0%,#f26a1b 55%,#c2410c 100%)"
+                      : "#2a2430",
+                    boxShadow: d.statut === "actif" ? "0 10px 24px rgba(242,106,27,.38)" : "none",
+                    opacity: d.statut === "actif" ? 1 : 0.55,
+                  }}>
+                  <span style={{
+                    flex: "0 0 auto", width: 58, height: 58, borderRadius: 14,
+                    background: "rgba(255,255,255,.18)", display: "flex",
+                    alignItems: "center", justifyContent: "center",
+                  }}>
+                    <BouteilleGaz size={42} />
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontWeight: 800, fontSize: 18, lineHeight: 1.15 }}>
+                      Commander du gaz
+                    </span>
+                    <span style={{ display: "block", fontSize: 12.5, opacity: 0.9, marginTop: 2 }}>
+                      {d.statut === "actif" ? "Bouteille livrée à domicile" : "Abonnement actif requis"}
+                    </span>
+                  </span>
+                  <IonIcon icon={chevronForward} style={{ fontSize: 22, opacity: 0.9, flex: "0 0 auto" }} />
+                </button>
                 <IonButton
                   size="small" fill="outline" expand="block" style={{ marginTop: 8 }}
                   onClick={() => setQrDomicile(d)}
