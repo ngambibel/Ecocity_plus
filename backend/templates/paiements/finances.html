@@ -9,8 +9,9 @@
     <div class="eyebrow">{% if ville %}{{ ville.nom }}{% else %}Toutes les villes{% endif %}</div>
     <h1>Finances & retraits</h1>
     <p>Le <b>registre de la ville</b> = encaissements Mobile Money confirmés − retraits engagés :
-       c'est le montant retirable. Le <b>solde CamPay</b> est le solde réel du compte (global,
-       partagé entre les villes). Un retrait est sécurisé par votre code Google Authenticator.</p>
+       c'est le montant retirable.{% if peut_voir_campay %} Le <b>solde CamPay</b> est le solde réel
+       du compte (global, partagé entre les villes) — visible des administrateurs.{% endif %}
+       Un retrait est sécurisé par votre code Google Authenticator.</p>
   </div>
 </div>
 
@@ -30,8 +31,9 @@
     <div class="t3">retirable · encaissé {{ registre.encaisse }} − retiré {{ registre.retire }}</div>
   </div>
   {% endif %}
+  {% if peut_voir_campay %}
   <div class="card kpi">
-    <div class="eyebrow">Solde CamPay (global, réel)</div>
+    <div class="eyebrow">Solde CamPay (global, réel) · admin</div>
     {% if campay %}
       <div class="kpi-val">{{ campay.disponible }} <span class="t3">{{ campay.devise }}</span></div>
       <div class="t3">disponible chez le fournisseur</div>
@@ -40,6 +42,7 @@
       <div class="t3">le solde réel n'a pas pu être lu</div>
     {% endif %}
   </div>
+  {% endif %}
 </div>
 
 {% if registres_villes %}

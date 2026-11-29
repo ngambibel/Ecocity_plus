@@ -165,3 +165,25 @@ def test_trois_echecs_bloquent_une_heure():
             gerant=gerant, montant=1000, beneficiaire="+237650000005", code_totp=_code_totp(device),
         )
     assert not Retrait.objects.filter(ville=ville).exists()
+
+
+# --- Visibilité du solde CamPay global (admin uniquement) --------------------
+def test_solde_campay_global_visible_par_admin_seulement(client):
+    from django.urls import reverse
+
+    ville, _ = _ville_et_client(code="ZC", tel="+237655700300")
+    gerant = Utilisateur.objects.create_user(
+        telephone="+237698700020", role=Role.SUPERVISEUR, ville=ville
+    )
+    client.force_login(gerant)
+    r = client.get(reverse("paiements_web:finances"))
+    assert r.status_code == 200
+    assert b"Solde CamPay" not in r.content  # le gérant ne voit pas le solde global
+
+    admin = Utilisateur.objects.create_user(
+        telephone="+237698700021", role=Role.ADMINISTRATEUR
+    )
+    client.force_login(admin)
+    r = client.get(reverse("paiements_web:finances"))
+    assert r.status_code == 200
+    assert b"Solde CamPay" in r.content  # l'administrateur le voit

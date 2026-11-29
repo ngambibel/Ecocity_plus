@@ -223,7 +223,7 @@ def finances(request):
     Un gérant (superviseur) voit **sa** ville et peut lancer un retrait ; l'administrateur global
     voit le registre de **toutes** les villes (lecture seule, sans formulaire de retrait).
     """
-    from apps.comptes.acces import ville_de
+    from apps.comptes.acces import acces_global, ville_de
     from apps.paiements.finances import (
         secondes_avant_deverrouillage,
         solde_campay_global,
@@ -233,6 +233,9 @@ def finances(request):
 
     acteur = acteur_courant(request)
     ville = ville_de(acteur)
+    # Le **solde CamPay global** (compte unique, toutes villes) n'est visible que des
+    # administrateurs ; un gérant de ville ne voit que le registre de sa ville.
+    peut_voir_campay = acces_global(acteur)
 
     registre = solde_ville(ville) if ville is not None else None
     registres_villes = None
@@ -244,7 +247,7 @@ def finances(request):
             for v in Ville.objects.filter(actif=True).order_by("code")
         ]
 
-    campay = solde_campay_global()
+    campay = solde_campay_global() if peut_voir_campay else None
     retraits = list(
         restreindre(
             Retrait.objects.select_related("ville", "demande_par").order_by("-cree_le"),
@@ -265,6 +268,7 @@ def finances(request):
         "registre": registre,
         "registres_villes": registres_villes,
         "campay": campay,
+        "peut_voir_campay": peut_voir_campay,
         "retraits": retraits,
         "total": len(retraits),
         "operateurs": Operateur.choices,
