@@ -30,6 +30,116 @@ from apps.flotte.models import (
 from apps.planification.models import CollectePlanifiee, StatutCollecte, StatutTournee, Tournee
 
 
+# --- Zones & jours de passage d'un tricycle (programme de collecte) -----------------------
+def recomputer_jours_zone(zone) -> list[int]:
+    """Recalcule `Zone.jours` = **union** des jours de passage des tricycles **actifs** couvrant
+    la zone. C'est cette valeur qui génère le programme de collecte des clients. Sauvegarde si
+    elle change. Une zone sans aucun passage n'a **aucun** jour (donc plus de collecte générée)."""
+    from apps.flotte.models import PassageTricycle
+
+    jours: set[int] = set()
+    for passage in PassageTricycle.objects.filter(zone=zone, tricycle__actif=True):
+        jours.update(j for j in passage.jours if 0 <= j <= 6)
+    nouveaux = sorted(jours)
+    if nouveaux != list(zone.jours or []):
+        zone.jours = nouveaux
+        zone.save(update_fields=["jours", "modifie_le"])
+    return nouveaux
+
+
+def _valider_affectations(tricycle, affectations):
+    """Valide/nettoie une liste de (zone, jours) : même ville, jours 0–6, **une zone max par jour**.
+
+    Renvoie la liste nettoyée [(zone, jours triés)], en ignorant les zones sans aucun jour.
+    """
+    jour_vu: dict[int, object] = {}
+    nettoyees: list[tuple[object, list[int]]] = []
+    for zone, jours in affectations:
+        if zone.ville_id != tricycle.ville_id:
+            raise ErreurValidation(f"La zone {zone.code} n'appartient pas à la ville du tricycle.")
+        js = sorted({int(j) for j in jours})
+        for j in js:
+            if not 0 <= j <= 6:
+                raise ErreurValidation("Jour de passage invalide (0 = lundi … 6 = dimanche).")
+            if j in jour_vu and jour_vu[j] is not zone:
+                raise ErreurConflit(
+                    "Un tricycle ne peut pas couvrir deux zones le même jour."
+                )
+            jour_vu[j] = zone
+        if js:
+            nettoyees.append((zone, js))
+    return nettoyees
+
+
+@transaction.atomic
+def definir_passages_tricycle(*, tricycle, affectations, acteur=None, adresse_ip=None) -> dict:
+    """Définit les **zones et jours de passage** d'un tricycle (remplace tous ses passages).
+
+    Effets (dans une transaction) : met à jour les passages, **recalcule `Zone.jours`** des zones
+    touchées (anciennes ∪ nouvelles), puis **régénère le programme de collecte** des abonnements
+    **actifs** de ces zones (idempotent, ne touche pas aux collectes effectuées/manquées). Après
+    commit, **notifie les clients concernés par push**.
+
+    `affectations` : itérable de `(zone, jours)`. Retourne un récapitulatif.
+    """
+    from apps.abonnements.models import Abonnement, StatutAbonnement
+    from apps.flotte.models import PassageTricycle
+    from apps.planification.services import generer_programme
+    from apps.zones.models import Zone
+
+    nettoyees = _valider_affectations(tricycle, list(affectations))
+
+    anciennes = set(
+        PassageTricycle.objects.filter(tricycle=tricycle).values_list("zone_id", flat=True)
+    )
+    PassageTricycle.objects.filter(tricycle=tricycle).delete()
+    nouvelles = set()
+    for zone, js in nettoyees:
+        PassageTricycle.objects.create(tricycle=tricycle, zone=zone, jours=js)
+        nouvelles.add(zone.pk)
+
+    zones_touchees_ids = anciennes | nouvelles
+    for zone in Zone.objects.filter(pk__in=zones_touchees_ids):
+        recomputer_jours_zone(zone)
+
+    # Régénère le programme des abonnements actifs des zones touchées (zone fraîche lue par
+    # generer_programme : on ne précharge PAS domicile__zone pour éviter des jours périmés).
+    abonnements_ids: list[str] = []
+    for abo in Abonnement.objects.filter(
+        domicile__zone_id__in=zones_touchees_ids, statut=StatutAbonnement.ACTIF
+    ):
+        generer_programme(abo)
+        abonnements_ids.append(str(abo.pk))
+
+    journaliser(
+        acteur=acteur, action=Action.PASSAGE_TRICYCLE, objet=tricycle,
+        apres={
+            "zones": {z.code: js for z, js in nettoyees},
+            "abonnements_recalcules": len(abonnements_ids),
+        },
+        adresse_ip=adresse_ip,
+    )
+
+    if abonnements_ids:
+        _planifier_push_programme(abonnements_ids)
+
+    codes = sorted(Zone.objects.filter(pk__in=zones_touchees_ids).values_list("code", flat=True))
+    return {"zones_touchees": codes, "abonnements_recalcules": len(abonnements_ids)}
+
+
+def _planifier_push_programme(abonnement_ids: list[str]) -> None:
+    """Programme l'envoi push « programme modifié » après commit (best-effort)."""
+    from apps.flotte.tasks import notifier_programme_modifie
+
+    def _envoyer():
+        try:
+            notifier_programme_modifie.delay(abonnement_ids)
+        except Exception:  # noqa: BLE001 — un courtier indisponible ne casse pas l'édition
+            pass
+
+    transaction.on_commit(_envoyer)
+
+
 def _prochain_dimanche(apres: dt.date) -> dt.date:
     """Premier dimanche strictement après `apres` (weekday 6)."""
     delta = (6 - apres.weekday()) % 7

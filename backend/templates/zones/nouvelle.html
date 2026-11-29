@@ -50,11 +50,7 @@
     <label><small class="t3">Nom</small><input class="inp" name="nom" value="{{ d.nom }}" required placeholder="Deido" style="width:100%;height:40px"></label>
     <div>
       <small class="t3">Jours de collecte</small>
-      <div class="row w" style="gap:8px;margin-top:6px">
-        {% for i, nom in jours_choix %}
-        <label class="chip mute" style="cursor:pointer"><input type="checkbox" name="jours" value="{{ i }}" {% if i in d.jours %}checked{% endif %} style="margin-right:6px">{{ nom }}</label>
-        {% endfor %}
-      </div>
+      <div class="chip mute" style="margin-top:6px">Définis par les passages des tricycles (écran Flotte → « Zones &amp; jours »). Assigne un tricycle à cette zone après l'avoir créée.</div>
     </div>
     <label><small class="t3">Prix plancher (FCFA / mois)</small><input class="inp" type="number" name="prix_plancher" value="{{ d.prix_plancher }}" required min="0" style="width:100%;height:40px"></label>
     <label><small class="t3">Capacité cible (foyers / jour)</small><input class="inp" type="number" name="capacite_cible" value="{{ d.capacite_cible }}" min="0" style="width:100%;height:40px"></label>

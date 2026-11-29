@@ -59,7 +59,9 @@ def zone_nouvelle(request):
         donnees["nom"] = (request.POST.get("nom") or "").strip()
         donnees["prix_plancher"] = request.POST.get("prix_plancher") or ""
         donnees["capacite_cible"] = request.POST.get("capacite_cible") or ""
-        donnees["jours"] = [int(j) for j in request.POST.getlist("jours")]
+        # Les jours de collecte ne se saisissent plus sur la zone : ils sont définis par les
+        # passages des tricycles (écran Flotte). Une zone neuve démarre donc sans jour.
+        donnees["jours"] = []
         donnees["geojson"] = request.POST.get("geojson") or ""
         try:
             if not donnees["geojson"]:

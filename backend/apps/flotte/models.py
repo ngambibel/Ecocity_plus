@@ -7,6 +7,7 @@ vit ici (évite une dépendance circulaire zones↔flotte : c'est flotte qui poi
 """
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 from apps.core.models import ModeleBase
@@ -149,3 +150,35 @@ class Panne(ModeleBase):
 
     def __str__(self) -> str:
         return f"Panne {self.tricycle.code} ({self.survenue_le:%d/%m %H:%M})"
+
+
+class PassageTricycle(ModeleBase):
+    """Passage programmé d'un **tricycle** dans une **zone**, certains **jours de la semaine**.
+
+    Un tricycle peut couvrir **plusieurs zones** (une ligne par zone), chacune avec ses jours
+    de passage (0 = lundi … 6 = dimanche). Les jours de collecte d'une zone sont **l'union** des
+    jours de passage des tricycles actifs qui la couvrent (recopiés dans `Zone.jours`, qui sert à
+    générer le programme de collecte des clients). Un tricycle ne peut pas être dans **deux zones
+    le même jour** (garanti au service, cohérent avec l'affectation des tournées).
+    """
+
+    tricycle = models.ForeignKey(
+        Tricycle, on_delete=models.CASCADE, related_name="passages", verbose_name="tricycle"
+    )
+    zone = models.ForeignKey(
+        "zones.Zone", on_delete=models.CASCADE, related_name="passages_tricycle", verbose_name="zone"
+    )
+    jours = ArrayField(models.IntegerField(), verbose_name="jours de passage", default=list)
+
+    class Meta:
+        verbose_name = "passage de tricycle"
+        verbose_name_plural = "passages de tricycle"
+        ordering = ["tricycle__code", "zone__code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tricycle", "zone"], name="un_passage_par_tricycle_zone"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.tricycle.code} → {self.zone.code} {self.jours}"

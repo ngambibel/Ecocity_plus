@@ -25,6 +25,7 @@
     <div class="row sp" style="margin-top:16px"><small class="t3">Odomètre</small><b class="num">{{ c.t.km }} km</b></div>
     <div class="row sp"><small class="t3">Prochaine échéance</small><b class="num {% if c.prochain.warn %}tamb{% endif %}">{% if c.prochain %}dans {{ c.prochain.reste }} {{ c.prochain.unite }}{% else %}—{% endif %}</b></div>
     <div class="bar {% if c.t.statut == 'en_panne' %}rose {% elif c.accent == 'mint' %}mint {% endif %}thin" style="margin-top:10px"><i style="width:{% if c.t.statut == 'en_panne' %}100{% elif c.avance %}{{ c.avance.pct }}{% else %}8{% endif %}%{% if c.avance.warn and c.t.statut != 'en_panne' %};background:var(--amber){% endif %}"></i></div>
+    <div style="margin-top:10px"><a class="btn sm" href="{% url 'flotte_web:tricycle-passages' pk=c.t.pk %}"><i class="ic i-map"></i>Zones &amp; jours</a></div>
   </div>
   {% empty %}
   <div class="card t3" style="padding:24px">Aucun tricycle. Ajoute-en depuis l'admin.</div>

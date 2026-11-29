@@ -41,7 +41,8 @@ def test_creation_zone_via_formulaire(client):
     )
     assert resp.status_code == 302
     z = Zone.objects.get(code="Z9")
-    assert z.jours == [1, 4] and z.prix_plancher == 3000
+    # Les jours ne se saisissent plus sur la zone : ils viennent des passages de tricycles.
+    assert z.jours == [] and z.prix_plancher == 3000
 
 
 def test_chevauchement_refuse_dans_le_formulaire(client):

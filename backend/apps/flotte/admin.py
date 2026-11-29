@@ -1,6 +1,20 @@
 from django.contrib import admin
 
-from apps.flotte.models import Maintenance, Panne, PlanMaintenance, PleinCarburant, Tricycle
+from apps.flotte.models import (
+    Maintenance,
+    Panne,
+    PassageTricycle,
+    PlanMaintenance,
+    PleinCarburant,
+    Tricycle,
+)
+
+
+@admin.register(PassageTricycle)
+class PassageTricycleAdmin(admin.ModelAdmin):
+    list_display = ["tricycle", "zone", "jours"]
+    list_filter = ["zone", "tricycle"]
+    list_select_related = ["tricycle", "zone"]
 
 
 @admin.register(Tricycle)

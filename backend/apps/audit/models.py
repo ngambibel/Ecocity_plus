@@ -28,6 +28,7 @@ class Action(models.TextChoices):
     CREATION_UTILISATEUR = "creation_utilisateur", "Création d'utilisateur"
     CREATION_TRICYCLE = "creation_tricycle", "Création de tricycle"
     AFFECTATION_TRICYCLE = "affectation_tricycle", "Affectation de tricycle attitré"
+    PASSAGE_TRICYCLE = "passage_tricycle", "Zones & jours de passage d'un tricycle"
     GAZ_COMMANDE = "gaz_commande", "Commande de gaz passée"
     GAZ_LIVRAISON_ESPECES = "gaz_livraison_especes", "Livraison de gaz payée en espèces"
     GAZ_STOCK_MOUVEMENT = "gaz_stock_mouvement", "Mouvement de stock de gaz"

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Passages {{ tricycle.code }}{% endblock %}
+{% block nav_flotte %}on{% endblock %}
+{% block crumb %}<span>Finance &amp; flotte</span><i class="ic i-chev"></i><a href="{% url 'flotte_web:liste' %}">Flotte</a><i class="ic i-chev"></i><b>Passages {{ tricycle.code }}</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{{ tricycle.code }} · {{ tricycle.ville.nom }}</div>
+    <h1>Zones &amp; jours de passage</h1>
+    <p>Coche, pour chaque zone couverte par ce tricycle, les <b>jours de la semaine</b> où il y
+       passe. Ces jours définissent les <b>jours de collecte</b> des clients de la zone
+       (plusieurs tricycles s'additionnent). Un tricycle ne peut pas couvrir <b>deux zones le
+       même jour</b>. À l'enregistrement, les programmes des abonnements actifs sont
+       <b>recalculés</b> et les clients <b>notifiés</b>.</p>
+  </div>
+</div>
+
+{% if messages %}
+  {% for m in messages %}
+  <div class="card rise" style="margin-bottom:12px;border-left:4px solid {% if m.tags == 'error' %}#F2495C{% else %}#30C98B{% endif %}">
+    <div class="t2">{{ m }}</div>
+  </div>
+  {% endfor %}
+{% endif %}
+
+{% if lignes %}
+<form method="post">
+  {% csrf_token %}
+  <div class="card tight rise">
+    <div class="tw"><table class="tb">
+      <thead><tr><th>Zone</th><th>Lun</th><th>Mar</th><th>Mer</th><th>Jeu</th><th>Ven</th><th>Sam</th><th>Dim</th></tr></thead>
+      <tbody>
+        {% for l in lignes %}
+        <tr>
+          <td><b>{{ l.zone.code }}</b> · {{ l.zone.nom }}</td>
+          {% for j in l.jours %}
+          <td style="text-align:center">
+            <input type="checkbox" name="jours_{{ l.zone.pk }}" value="{{ j.val }}" {% if j.coche %}checked{% endif %}>
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div style="margin-top:12px">
+    <button class="btn" type="submit">Enregistrer les passages</button>
+  </div>
+</form>
+{% else %}
+<div class="card rise"><div class="t3" style="padding:20px;text-align:center">Aucune zone dans cette ville. Crée d'abord une zone.</div></div>
+{% endif %}
+{% endblock %}

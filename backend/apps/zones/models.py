@@ -53,8 +53,11 @@ class Zone(ModeleBase):
     nom = models.CharField("nom", max_length=120)
     polygone = gis.MultiPolygonField("polygone", geography=True, srid=4326)
 
-    #: Jours de collecte (0 = lundi … 6 = dimanche), un ou deux par semaine.
-    jours = ArrayField(models.IntegerField(), verbose_name="jours de collecte", default=list)
+    #: Jours de collecte (0 = lundi … 6 = dimanche). **Dérivés** des passages des tricycles
+    #: (union) ; vides tant qu'aucun tricycle ne couvre la zone (aucune collecte générée alors).
+    jours = ArrayField(
+        models.IntegerField(), verbose_name="jours de collecte", default=list, blank=True
+    )
 
     prix_plancher = MontantFCFAField("prix plancher mensuel")
     capacite_cible = models.PositiveIntegerField(

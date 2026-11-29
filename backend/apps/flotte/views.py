@@ -232,3 +232,59 @@ def collecteur_affecter_tricycle(request):
     except ErreurMetier as exc:
         messages.error(request, exc.message)
     return redirect("flotte_web:liste")
+
+
+_JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+
+
+@require_http_methods(["GET", "POST"])
+def tricycle_passages(request, pk):
+    """Écran « Zones & jours de passage » d'un tricycle (couvre plusieurs zones, un jour par zone).
+
+    À l'enregistrement : recalcule les jours des zones touchées, régénère le programme des
+    abonnements actifs et notifie les clients (service `definir_passages_tricycle`).
+    """
+    from apps.flotte.models import PassageTricycle
+    from apps.flotte.services import definir_passages_tricycle
+
+    acteur = acteur_courant(request)
+    tricycle = get_object_or_404(Tricycle, pk=pk)
+    assert_meme_ville(acteur, tricycle, chemin="ville")
+    zones = list(restreindre(Zone.objects.order_by("code"), acteur, chemin="ville").filter(ville=tricycle.ville))
+
+    if request.method == "POST":
+        # Pour chaque zone, les jours cochés (name="jours_<zone_pk>", valeurs 0..6).
+        affectations = []
+        for zone in zones:
+            jours = [int(j) for j in request.POST.getlist(f"jours_{zone.pk}") if j.isdigit()]
+            if jours:
+                affectations.append((zone, jours))
+        try:
+            resume = definir_passages_tricycle(
+                tricycle=tricycle, affectations=affectations,
+                acteur=acteur, adresse_ip=adresse_ip(request),
+            )
+        except ErreurMetier as exc:
+            messages.error(request, exc.message)
+        else:
+            messages.success(
+                request,
+                f"Passages de {tricycle.code} enregistrés. "
+                f"{resume['abonnements_recalcules']} programme(s) client recalculé(s) et notifié(s).",
+            )
+            return redirect("flotte_web:tricycle-passages", pk=tricycle.pk)
+
+    actuels = {p.zone_id: set(p.jours) for p in PassageTricycle.objects.filter(tricycle=tricycle)}
+    lignes = [
+        {
+            "zone": z,
+            "jours": [
+                {"val": i, "nom": nom, "coche": i in actuels.get(z.pk, set())}
+                for i, nom in enumerate(_JOURS)
+            ],
+        }
+        for z in zones
+    ]
+    return render(request, "flotte/tricycle_passages.html", {
+        "tricycle": tricycle, "lignes": lignes,
+    })
