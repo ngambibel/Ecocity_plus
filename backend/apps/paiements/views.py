@@ -274,7 +274,9 @@ def finances(request):
         "operateurs": Operateur.choices,
         "a_2fa": a_2fa,
         "verrou_minutes": (reste // 60 + 1) if reste > 0 else 0,
-        "peut_retirer": ville is not None,
+        # Le gérant retire pour sa ville ; l'administrateur (sans ville) retire pour une ville
+        # qu'il choisit → le formulaire reste visible pour les deux.
+        "peut_retirer": ville is not None or peut_voir_campay,
     }
     return render(request, "paiements/finances.html", ctx)
 
@@ -282,6 +284,7 @@ def finances(request):
 @require_POST
 def retrait(request):
     """Lance un retrait pour la ville du gérant (protégé par code Google Authenticator)."""
+    from apps.comptes.acces import acces_global
     from apps.paiements.finances import demander_retrait
     from apps.paiements.models import StatutRetrait
 
@@ -290,6 +293,16 @@ def retrait(request):
         montant = int((request.POST.get("montant") or "0").strip() or 0)
     except (TypeError, ValueError):
         montant = 0
+
+    # L'administrateur (sans ville) choisit la ville du retrait ; pour un gérant, le POST `ville`
+    # est ignoré (le service force sa propre ville — pas de retrait d'une autre ville).
+    ville_obj = None
+    ville_id = request.POST.get("ville")
+    if acces_global(acteur) and ville_id:
+        from apps.zones.models import Ville
+
+        ville_obj = Ville.objects.filter(pk=ville_id).first()
+
     try:
         r = demander_retrait(
             gerant=acteur,
@@ -297,6 +310,7 @@ def retrait(request):
             beneficiaire=request.POST.get("beneficiaire") or "",
             code_totp=request.POST.get("code") or "",
             operateur=request.POST.get("operateur") or "",
+            ville=ville_obj,
             adresse_ip=adresse_ip(request),
         )
     except ErreurMetier as exc:

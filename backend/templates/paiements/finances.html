@@ -73,9 +73,16 @@
     <div class="chip bad" style="margin-bottom:10px">Retrait bloqué après 3 échecs du code. Réessayez dans {{ verrou_minutes }} minute(s).</div>
   {% endif %}
   <form method="post" action="{% url 'paiements_web:retrait' %}"
-        style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:flex-end"
+        style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:flex-end"
         onsubmit="return confirm('Confirmer le retrait ? L\'argent sera envoyé vers le numéro saisi.');">
     {% csrf_token %}
+    {% if not ville %}
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Ville</span>
+      <select name="ville" required class="inp" {% if not a_2fa or verrou_minutes %}disabled{% endif %}>
+        <option value="">— choisir —</option>
+        {% for r in registres_villes %}<option value="{{ r.ville.pk }}">{{ r.ville.nom }} · {{ r.disponible }} FCFA</option>{% endfor %}
+      </select></label>
+    {% endif %}
     <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Montant (FCFA)</span>
       <input type="number" name="montant" min="1" step="1" required class="inp" {% if not a_2fa or verrou_minutes %}disabled{% endif %}></label>
     <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Numéro bénéficiaire</span>

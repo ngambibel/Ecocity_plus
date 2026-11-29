@@ -187,3 +187,26 @@ def test_solde_campay_global_visible_par_admin_seulement(client):
     r = client.get(reverse("paiements_web:finances"))
     assert r.status_code == 200
     assert b"Solde CamPay" in r.content  # l'administrateur le voit
+
+
+def test_bouton_retrait_visible_gerant_et_admin(client):
+    from django.urls import reverse
+
+    ville, _ = _ville_et_client(code="ZB", tel="+237655700400")
+    gerant = Utilisateur.objects.create_user(
+        telephone="+237698700030", role=Role.SUPERVISEUR, ville=ville
+    )
+    client.force_login(gerant)
+    r = client.get(reverse("paiements_web:finances"))
+    assert r.status_code == 200
+    assert "Lancer le retrait" in r.content.decode()      # bouton présent pour le gérant
+    assert 'name="ville"' not in r.content.decode()        # pas de sélecteur (ville implicite)
+
+    admin = Utilisateur.objects.create_user(
+        telephone="+237698700031", role=Role.ADMINISTRATEUR
+    )
+    client.force_login(admin)
+    r = client.get(reverse("paiements_web:finances"))
+    assert r.status_code == 200
+    assert "Lancer le retrait" in r.content.decode()      # bouton AUSSI présent pour l'admin
+    assert 'name="ville"' in r.content.decode()            # avec sélecteur de ville
