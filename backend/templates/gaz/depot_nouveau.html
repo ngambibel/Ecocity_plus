@@ -24,6 +24,7 @@
     <label><small class="t3">Nom</small><input class="inp" name="nom" value="{{ d.nom }}" required placeholder="Dépôt Tradex Akwa" style="width:100%;height:40px"></label>
     <label><small class="t3">Adresse / repère (facultatif)</small><input class="inp" name="adresse" value="{{ d.adresse }}" style="width:100%;height:40px"></label>
     <label><small class="t3">Téléphone (facultatif)</small><input class="inp" name="telephone" value="{{ d.telephone }}" placeholder="+2376XXXXXXXX" style="width:100%;height:40px"></label>
+    <label><small class="t3">Frais de livraison (FCFA)</small><input class="inp" type="number" min="0" step="1" name="frais_livraison" value="{{ d.frais_livraison }}" placeholder="0" style="width:100%;height:40px"><small class="t3">Ajoutés au prix du gaz. Offerts pour la 1re livraison d'un client ayant payé l'abonnement à l'avance.</small></label>
     <div class="row" style="gap:10px">
       <label style="flex:1"><small class="t3">Latitude</small><input class="inp" name="lat" value="{{ d.lat }}" required placeholder="4.0511" style="width:100%;height:40px"></label>
       <label style="flex:1"><small class="t3">Longitude</small><input class="inp" name="lng" value="{{ d.lng }}" required placeholder="9.7679" style="width:100%;height:40px"></label>

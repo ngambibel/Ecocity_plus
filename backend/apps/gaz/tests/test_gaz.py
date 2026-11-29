@@ -23,7 +23,7 @@ from apps.gaz.models import (
     StockBouteille,
     TypeMouvement,
 )
-from apps.paiements.models import MoyenPaiement, NaturePaiement, Operateur, StatutPaiement
+from apps.paiements.models import MoyenPaiement, NaturePaiement, Operateur
 from apps.paiements.services import crediter_paiement
 from apps.planification.services import souscrire
 from apps.tarification.services import proposer_tarif
@@ -86,58 +86,62 @@ def test_sans_abonnement_actif_refuse():
         )
 
 
-def test_premiere_commande_est_prepayee_mobile_money():
+def test_toute_commande_est_a_la_livraison_et_1re_fournit_la_bouteille():
     compte, domicile = _compte_client_avec_abonnement()
     _depot_avec_stock(domicile.client.ville, prix=6500)
 
     commande, paiement, resultat = services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )
-    assert commande.reglement == Reglement.PREPAYE_MM
-    assert commande.statut == StatutCommande.EN_ATTENTE_PAIEMENT
+    assert commande.reglement == Reglement.A_LA_LIVRAISON  # paiement à la livraison
+    assert commande.statut == StatutCommande.A_LIVRER      # directement dans la file livreur
     assert commande.montant == 6500
-    assert paiement is not None
-    assert paiement.moyen == MoyenPaiement.MOBILE_MONEY
-    assert paiement.nature == NaturePaiement.GAZ
-    assert paiement.reference_interne.startswith("GAZ-")
-    assert commande.paiement_id == paiement.pk
+    assert commande.avec_echange is False  # 1re livraison : fournit la bouteille
+    assert paiement is None and resultat is None  # plus aucun prépaiement Mobile Money
 
 
-def test_credit_gaz_ne_cree_aucun_abonnement_et_met_a_livrer():
+def test_echange_a_partir_de_la_deuxieme_commande():
+    compte, domicile = _compte_client_avec_abonnement()
+    _depot_avec_stock(domicile.client.ville)
+    c1, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+    )
+    c2, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+    )
+    assert c1.avec_echange is False  # 1re : bouteille fournie
+    assert c2.avec_echange is True   # 2e : échange vide↔pleine
+    assert c2.reglement == Reglement.A_LA_LIVRAISON and c2.statut == StatutCommande.A_LIVRER
+
+
+def test_frais_de_livraison_ajoutes_au_montant():
+    compte, domicile = _compte_client_avec_abonnement()
+    _depot_avec_stock(domicile.client.ville, prix=6500)
+    DepotPartenaire.objects.filter(ville=domicile.client.ville).update(frais_livraison=500)
+    commande, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+    )
+    assert commande.frais_livraison == 500
+    assert commande.montant == 7000  # 6500 gaz + 500 frais
+    assert commande.livraison_offerte is False
+
+
+def test_credit_gaz_ne_cree_aucun_abonnement():
+    """Invariant monétaire : créditer un paiement de nature gaz n'ouvre aucun abonnement."""
+    from apps.paiements.services import initier_paiement_gaz_mobile
+
     compte, domicile = _compte_client_avec_abonnement()
     _depot_avec_stock(domicile.client.ville)
     avant = Abonnement.objects.filter(domicile=domicile).count()
-
-    commande, paiement, _ = services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
-    )
-    abo, cree = crediter_paiement(paiement, montant_confirme=paiement.montant)
-
-    assert cree is True
-    assert abo is None  # nature gaz : pas d'abonnement
-    assert Abonnement.objects.filter(domicile=domicile).count() == avant  # inchangé
-    commande.refresh_from_db()
-    assert commande.statut == StatutCommande.A_LIVRER
-    paiement.refresh_from_db()
-    assert paiement.statut == StatutPaiement.CONFIRME
-
-
-def test_deuxieme_commande_meme_periode_est_a_la_livraison():
-    compte, domicile = _compte_client_avec_abonnement()
-    _depot_avec_stock(domicile.client.ville)
-    # 1re commande (prépayée) crée une commande non annulée → consomme la "première".
-    services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
-    )
-    commande2, paiement2, _ = services.creer_commande(
+    commande, _, _ = services.creer_commande(
         utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )
-    assert commande2.reglement == Reglement.A_LA_LIVRAISON
-    assert commande2.statut == StatutCommande.A_LIVRER
-    assert paiement2 is None
+    paiement, _ = initier_paiement_gaz_mobile(
+        commande=commande, payeur=compte.telephone, operateur=Operateur.MTN,
+    )
+    abo, cree = crediter_paiement(paiement, montant_confirme=paiement.montant)
+    assert cree is True and abo is None  # nature gaz : aucun abonnement
+    assert Abonnement.objects.filter(domicile=domicile).count() == avant
 
 
 # --- Cycle de livraison & stock ----------------------------------------------
@@ -147,11 +151,6 @@ def test_livraison_especes_decremente_stock_et_cree_recu():
     livreur = Utilisateur.objects.create_user(
         telephone="+237688000001", role=Role.LIVREUR, ville=domicile.client.ville,
         telephone_verifie=True,
-    )
-    # 1re commande consommée → la 2e est à la livraison (espèces).
-    services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
     )
     commande, _, _ = services.creer_commande(
         utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
@@ -178,12 +177,9 @@ def test_enlevement_refuse_si_stock_insuffisant():
         telephone="+237688000002", role=Role.LIVREUR, ville=domicile.client.ville,
         telephone_verifie=True,
     )
-    commande, paiement, _ = services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
+    commande, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )
-    crediter_paiement(paiement, montant_confirme=paiement.montant)  # → à livrer
-    commande.refresh_from_db()
     services.prendre(commande=commande, livreur=livreur)
     # La dernière bouteille est partie entre la commande et l'enlèvement (autre livreur).
     stock = StockBouteille.objects.get(depot=depot, format=FormatBouteille.KG12)
@@ -198,12 +194,9 @@ def test_prise_reservee_a_un_seul_livreur():
     v = domicile.client.ville
     l1 = Utilisateur.objects.create_user(telephone="+237688000003", role=Role.LIVREUR, ville=v, telephone_verifie=True)
     l2 = Utilisateur.objects.create_user(telephone="+237688000004", role=Role.LIVREUR, ville=v, telephone_verifie=True)
-    commande, paiement, _ = services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
+    commande, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )
-    crediter_paiement(paiement, montant_confirme=paiement.montant)
-    commande.refresh_from_db()
     services.prendre(commande=commande, livreur=l1)
     with pytest.raises(ErreurConflit):
         services.prendre(commande=commande, livreur=l2)
@@ -215,12 +208,9 @@ def test_annulation_restitue_le_stock():
     livreur = Utilisateur.objects.create_user(
         telephone="+237688000005", role=Role.LIVREUR, ville=domicile.client.ville, telephone_verifie=True,
     )
-    commande, paiement, _ = services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
+    commande, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )
-    crediter_paiement(paiement, montant_confirme=paiement.montant)
-    commande.refresh_from_db()
     services.prendre(commande=commande, livreur=livreur)
     services.enlever_au_depot(commande=commande, livreur=livreur, depot_id=depot.pk)
     assert StockBouteille.objects.get(depot=depot, format=FormatBouteille.KG12).quantite == 4
@@ -234,12 +224,8 @@ def test_commandes_livreur_cloisonnees_par_ville():
     compte, domicile = _compte_client_avec_abonnement()
     _depot_avec_stock(domicile.client.ville)
     services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
-    )  # 1re = prépayée en_attente
-    # Rendre une commande "à livrer" :
-    commande = CommandeGaz.objects.first()
-    CommandeGaz.objects.filter(pk=commande.pk).update(statut=StatutCommande.A_LIVRER)
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+    )  # directement « à livrer »
 
     from apps.zones.models import Ville
 
@@ -328,20 +314,52 @@ def test_notifier_nouvelle_commande_previent_le_personnel_de_la_ville():
     assert not Message.objects.filter(destinataire=gerant_autre).exists()
 
 
-def test_commande_especes_programme_la_notification_apres_commit(django_capture_on_commit_callbacks):
-    """Une commande en espèces (réabonnement) planifie la notification de la ville après commit."""
+def test_commande_programme_la_notification_apres_commit(django_capture_on_commit_callbacks):
+    """Toute commande (à livrer dès la création) planifie la notification de la ville après commit."""
     from unittest.mock import patch
 
     compte, domicile = _compte_client_avec_abonnement()
-    _depot_avec_stock(domicile.client.ville)  # stock requis pour la 1re commande
-    # 1re commande (prépayée) pour que la suivante soit « à la livraison ».
-    services.creer_commande(
-        utilisateur_client=compte, domicile_id=domicile.pk,
-        format=FormatBouteille.KG12, operateur=Operateur.MTN,
-    )
+    _depot_avec_stock(domicile.client.ville)
     with patch("apps.gaz.tasks.notifier_commande_gaz.delay") as delai:
         with django_capture_on_commit_callbacks(execute=True):
             services.creer_commande(
                 utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
             )
     assert delai.called
+
+
+def test_livraison_offerte_pour_client_paye_a_lavance():
+    """Client dont l'abonnement est payé à l'avance : 1re livraison de gaz = frais offerts, 1 fois."""
+    _zone(3000)
+    agent = Utilisateur.objects.create_user(telephone="+237699000050", role=Role.AGENT)
+    domicile = enroler_domicile(
+        nom="Payeur", telephone="+237655000700", position=Point(9.705, 4.055),
+        precision_gps=5.0, agent=agent, montant_mensuel=3000, paye_a_lavance=True,
+    )
+    # L'abonnement est ouvert et le droit à la livraison offerte est posé.
+    assert Abonnement.objects.filter(domicile=domicile).exists()
+    domicile.refresh_from_db()
+    assert domicile.livraison_gaz_offerte is True
+    assert domicile.livraison_gaz_offerte_avant is not None
+
+    compte = Utilisateur.objects.create_user(
+        telephone="+237655000700", role=Role.CLIENT, telephone_verifie=True,
+    )
+    depot = _depot_avec_stock(domicile.client.ville, prix=6500)
+    DepotPartenaire.objects.filter(pk=depot.pk).update(frais_livraison=500)
+
+    c1, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+    )
+    assert c1.livraison_offerte is True
+    assert c1.frais_livraison == 0
+    assert c1.montant == 6500  # gaz payé à la livraison, frais offerts
+
+    # Droit consommé : la commande suivante paie les frais.
+    domicile.refresh_from_db()
+    assert domicile.livraison_gaz_offerte is False
+    c2, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+    )
+    assert c2.livraison_offerte is False
+    assert c2.frais_livraison == 500 and c2.montant == 7000

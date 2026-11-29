@@ -94,9 +94,14 @@ def creer_commande(*, utilisateur_client, domicile_id, format: str, quantite: in
                    operateur: str | None = None, adresse_ip: str | None = None):
     """Crée une commande de gaz pour un domicile du compte client.
 
-    Retourne `(commande, paiement, resultat)` : `paiement`/`resultat` non nuls seulement pour la
-    1re commande de la période (prépaiement Mobile Money ; `operateur` requis). Le montant est figé
-    au prix du dépôt le moins cher de la ville disposant du format.
+    **Toutes** les commandes se règlent **à la livraison** (espèces) ; un abonnement de collecte
+    actif reste exigé. Le montant figé = prix du gaz (dépôt le moins cher de la ville) + **frais
+    de livraison** du dépôt. La **1re livraison** d'un domicile **fournit** la bouteille ; les
+    suivantes sont un **échange** (vide↔pleine). Si le domicile a droit à une **livraison offerte**
+    (abonnement payé à l'avance) encore valable, les **frais de livraison** de cette 1re commande
+    sont **offerts** et le droit est consommé.
+
+    `operateur` est ignoré (conservé pour compatibilité d'API). Retourne `(commande, None, None)`.
     """
     if quantite < 1:
         raise ErreurValidation("Quantité invalide.")
@@ -105,20 +110,34 @@ def creer_commande(*, utilisateur_client, domicile_id, format: str, quantite: in
         raise ErreurIntrouvable("Domicile introuvable.")
 
     with transaction.atomic():
+        # Verrou de ligne du domicile : sérialise le calcul « 1re livraison » et la consommation
+        # du droit à la livraison offerte (pas de double consommation en cas de commandes simultanées).
+        domicile = type(domicile).objects.select_for_update().select_related("client__ville").get(pk=domicile.pk)
         abonnement = _abonnement_actif_verrouille(domicile)
         if abonnement is None:
             raise ErreurMetier("Un abonnement de collecte actif est requis pour commander du gaz.")
 
-        premiere = not (
-            CommandeGaz.objects.filter(abonnement=abonnement)
+        # 1re commande de gaz de ce domicile (toutes périodes, hors annulées) → fournit la bouteille.
+        premiere_gaz = not (
+            CommandeGaz.objects.filter(domicile=domicile)
             .exclude(statut=StatutCommande.ANNULEE)
             .exists()
         )
-        reglement = Reglement.PREPAYE_MM if premiere else Reglement.A_LA_LIVRAISON
 
         stock = _meilleur_stock(domicile.client.ville, format, quantite)
         if stock is None:
             raise ErreurConflit("Aucun dépôt ne dispose de ce format en stock pour le moment.")
+
+        # Livraison offerte : droit actif, encore valable (1er mois d'abonnement), et c'est la
+        # toute 1re livraison du domicile. Dans ce cas les **frais de livraison** sont offerts.
+        offerte = bool(
+            premiere_gaz
+            and domicile.livraison_gaz_offerte
+            and domicile.livraison_gaz_offerte_avant
+            and aujourdhui() <= domicile.livraison_gaz_offerte_avant
+        )
+        frais = 0 if offerte else stock.depot.frais_livraison
+        montant = stock.prix_unitaire * quantite + frais
 
         commande = CommandeGaz.objects.create(
             client=domicile.client,
@@ -127,39 +146,31 @@ def creer_commande(*, utilisateur_client, domicile_id, format: str, quantite: in
             format=format,
             quantite=quantite,
             prix_unitaire=stock.prix_unitaire,
-            montant=stock.prix_unitaire * quantite,
-            reglement=reglement,
+            frais_livraison=frais,
+            livraison_offerte=offerte,
+            avec_echange=not premiere_gaz,  # échange vide↔pleine dès la 2e livraison
+            montant=montant,
+            reglement=Reglement.A_LA_LIVRAISON,
             depot=stock.depot,  # dépôt suggéré (le livreur confirme à l'enlèvement)
-            statut=(
-                StatutCommande.EN_ATTENTE_PAIEMENT if premiere else StatutCommande.A_LIVRER
-            ),
+            statut=StatutCommande.A_LIVRER,
         )
+        if offerte:
+            # Droit à la livraison offerte consommé (une seule fois).
+            type(domicile).objects.filter(pk=domicile.pk).update(
+                livraison_gaz_offerte=False, modifie_le=timezone.now()
+            )
         journaliser(
             acteur=utilisateur_client, action=Action.GAZ_COMMANDE, objet=commande,
             apres={
                 "format": format, "quantite": quantite, "montant": commande.montant,
-                "reglement": reglement, "domicile": str(domicile.pk),
+                "frais_livraison": frais, "livraison_offerte": offerte,
+                "avec_echange": commande.avec_echange, "domicile": str(domicile.pk),
             },
             adresse_ip=adresse_ip,
         )
-        # Commande en espèces : déjà « à livrer » → on prévient le personnel de la ville
-        # (gérants, agents, livreurs) après commit. La 1re commande prépayée sera notifiée
-        # à la confirmation du paiement (cf. `confirmer_commande_gaz`).
-        if not premiere:
-            _planifier_notification(commande.pk)
-
-    # Prépaiement Mobile Money hors de la transaction (appel réseau fournisseur).
-    if reglement == Reglement.PREPAYE_MM:
-        from apps.paiements.models import Operateur
-        from apps.paiements.services import initier_paiement_gaz_mobile
-
-        if operateur not in Operateur.values:
-            raise ErreurValidation("Opérateur invalide (mtn ou orange).")
-        paiement, resultat = initier_paiement_gaz_mobile(
-            commande=commande, payeur=utilisateur_client.telephone, operateur=operateur,
-        )
-        commande.refresh_from_db()  # le paiement vient d'être rattaché en base
-        return commande, paiement, resultat
+        # La commande entre tout de suite dans la file « à livrer » → on prévient le personnel
+        # de la ville (gérants, agents, livreurs) après commit.
+        _planifier_notification(commande.pk)
 
     return commande, None, None
 
@@ -300,8 +311,9 @@ def annuler(*, commande, par=None):
 
 # --- Dépôts & création de stock (gérant, back-office) ------------------------
 @transaction.atomic
-def creer_depot(*, ville, nom: str, lat, lng, telephone: str = "", adresse: str = "", acteur=None):
-    """Enregistre un dépôt partenaire géolocalisé dans une ville."""
+def creer_depot(*, ville, nom: str, lat, lng, telephone: str = "", adresse: str = "",
+                frais_livraison: int = 0, acteur=None):
+    """Enregistre un dépôt partenaire géolocalisé dans une ville (avec frais de livraison)."""
     from django.contrib.gis.geos import Point
 
     nom = (nom or "").strip()
@@ -313,9 +325,15 @@ def creer_depot(*, ville, nom: str, lat, lng, telephone: str = "", adresse: str 
         point = Point(float(lng), float(lat))
     except (TypeError, ValueError) as exc:
         raise ErreurValidation("Position GPS (lat, lng) invalide.") from exc
+    try:
+        frais = int(frais_livraison or 0)
+    except (TypeError, ValueError) as exc:
+        raise ErreurValidation("Frais de livraison invalides.") from exc
+    if frais < 0:
+        raise ErreurValidation("Frais de livraison invalides.")
     return DepotPartenaire.objects.create(
         ville=ville, nom=nom, position=point, telephone=(telephone or "").strip(),
-        adresse=(adresse or "").strip(), cree_par=acteur,
+        adresse=(adresse or "").strip(), frais_livraison=frais, cree_par=acteur,
     )
 
 

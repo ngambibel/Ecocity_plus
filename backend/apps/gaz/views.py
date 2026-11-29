@@ -56,7 +56,8 @@ def depots_liste(request):
 def depot_nouveau(request):
     acteur = acteur_courant(request)
     villes = _villes_pour(acteur)
-    d = {"nom": "", "telephone": "", "adresse": "", "lat": "", "lng": "", "ville": ""}
+    d = {"nom": "", "telephone": "", "adresse": "", "lat": "", "lng": "", "ville": "",
+         "frais_livraison": "0"}
     if request.method == "POST":
         d |= {k: (request.POST.get(k) or "").strip() for k in d}
         ville = _ville_choisie(request, acteur)
@@ -65,7 +66,8 @@ def depot_nouveau(request):
                 raise ErreurMetier("Choisis une ville.")
             depot = services.creer_depot(
                 ville=ville, nom=d["nom"], lat=d["lat"], lng=d["lng"],
-                telephone=d["telephone"], adresse=d["adresse"], acteur=acteur,
+                telephone=d["telephone"], adresse=d["adresse"],
+                frais_livraison=d["frais_livraison"] or 0, acteur=acteur,
             )
         except (ErreurMetier, ValueError) as exc:
             messages.error(request, getattr(exc, "message", None) or str(exc))

@@ -1,7 +1,7 @@
 import {
   ApiError,
   ErreurReseau,
-  type Operateur,
+  type CommandeGazResume,
   type PrixFormatGaz,
 } from "@ecocity/api-client";
 import {
@@ -14,8 +14,8 @@ import {
   IonItem,
   IonLabel,
   IonList,
-  IonNote,
   IonModal,
+  IonNote,
   IonRadio,
   IonRadioGroup,
   IonSpinner,
@@ -23,8 +23,8 @@ import {
   IonTitle,
   IonToolbar,
 } from "@ionic/react";
-import { checkmarkCircle, closeCircle, cubeOutline } from "ionicons/icons";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { checkmarkCircle, cubeOutline } from "ionicons/icons";
+import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "../state/AuthContext";
 
@@ -33,12 +33,7 @@ export interface CibleGaz {
   repere: string;
 }
 
-type Phase = "choix" | "attente" | "confirme" | "livraison" | "echoue";
-
-const OPERATEURS: { valeur: Operateur; libelle: string }[] = [
-  { valeur: "mtn", libelle: "MTN Mobile Money" },
-  { valeur: "orange", libelle: "Orange Money" },
-];
+type Phase = "choix" | "livraison";
 
 export function CommanderGazModal({
   cible,
@@ -53,10 +48,8 @@ export function CommanderGazModal({
   const [chargement, setChargement] = useState(false);
   const [format, setFormat] = useState<string>("");
   const [quantite, setQuantite] = useState<number>(1);
-  const [operateur, setOperateur] = useState<Operateur>("mtn");
   const [erreur, setErreur] = useState<string | null>(null);
-  const [reference, setReference] = useState<string>("");
-  const timer = useRef<ReturnType<typeof setInterval>>();
+  const [resume, setResume] = useState<CommandeGazResume | null>(null);
 
   const prixChoisi = stock.find((s) => s.format === format)?.prix_unitaire ?? 0;
 
@@ -64,10 +57,8 @@ export function CommanderGazModal({
     setPhase("choix");
     setFormat("");
     setQuantite(1);
-    setOperateur("mtn");
     setErreur(null);
-    setReference("");
-    if (timer.current) clearInterval(timer.current);
+    setResume(null);
   }, []);
 
   // Charge le stock disponible à l'ouverture.
@@ -85,40 +76,19 @@ export function CommanderGazModal({
       .finally(() => setChargement(false));
   }, [cible, client]);
 
-  // Sondage du statut en phase « attente » (prépaiement Mobile Money).
-  useEffect(() => {
-    if (phase !== "attente" || !reference) return;
-    timer.current = setInterval(async () => {
-      try {
-        const p = await client.statutPaiement(reference);
-        if (p.statut === "confirme") setPhase("confirme");
-        else if (p.statut === "echoue") setPhase("echoue");
-      } catch {
-        /* réseau : prochain tick */
-      }
-    }, 4000);
-    return () => {
-      if (timer.current) clearInterval(timer.current);
-    };
-  }, [phase, reference, client]);
-
   if (!cible) return <IonModal isOpen={false} />;
 
   async function commander() {
     setErreur(null);
     try {
+      // Toute commande se règle à la livraison (espèces) : pas de prépaiement Mobile Money.
       const r = await client.commanderGaz({
         domicile_id: cible!.domicile_id,
         format: format as PrixFormatGaz["format"],
         quantite,
-        operateur,
       });
-      if (r.paiement) {
-        setReference(r.paiement.reference);
-        setPhase("attente");
-      } else {
-        setPhase("livraison");
-      }
+      setResume(r);
+      setPhase("livraison");
     } catch (err) {
       if (err instanceof ErreurReseau) setErreur("Réseau indisponible.");
       else if (err instanceof ApiError) setErreur(err.message);
@@ -131,7 +101,7 @@ export function CommanderGazModal({
     onFermer(commande);
   }
 
-  const abouti = phase === "confirme" || phase === "livraison";
+  const abouti = phase === "livraison";
 
   return (
     <IonModal isOpen={cible !== null} onDidDismiss={() => fermer(abouti)}>
@@ -177,20 +147,9 @@ export function CommanderGazModal({
                 </IonItem>
 
                 <IonNote style={{ display: "block", margin: "10px 0" }}>
-                  La 1re commande de la période se règle par Mobile Money ; les suivantes
-                  <b> en espèces à la livraison</b>.
+                  À régler <b>en espèces à la livraison</b>. Le livreur reprend ta bouteille vide
+                  et te laisse une pleine (la 1re livraison te fournit la bouteille).
                 </IonNote>
-
-                <IonText><p style={{ margin: "8px 0 4px", fontWeight: 600 }}>Opérateur (si Mobile Money)</p></IonText>
-                <IonRadioGroup value={operateur} onIonChange={(e) => setOperateur(e.detail.value)}>
-                  <IonList inset>
-                    {OPERATEURS.map((o) => (
-                      <IonItem key={o.valeur}>
-                        <IonRadio value={o.valeur}><IonLabel>{o.libelle}</IonLabel></IonRadio>
-                      </IonItem>
-                    ))}
-                  </IonList>
-                </IonRadioGroup>
 
                 {erreur && <IonNote color="danger" style={{ display: "block" }}>{erreur}</IonNote>}
                 <IonButton expand="block" disabled={!format} onClick={() => void commander()}>
@@ -202,42 +161,19 @@ export function CommanderGazModal({
           </>
         )}
 
-        {phase === "attente" && (
-          <div style={{ textAlign: "center", marginTop: 40 }}>
-            <IonSpinner name="crescent" />
-            <IonText><p>Validez le paiement sur votre téléphone…</p></IonText>
-            <IonNote>Confirmez la demande Mobile Money reçue par SMS/USSD.</IonNote>
-          </div>
-        )}
-
-        {phase === "confirme" && (
-          <div style={{ textAlign: "center", marginTop: 40 }}>
-            <IonIcon icon={checkmarkCircle} color="success" style={{ fontSize: 64 }} />
-            <IonText><h2>Commande payée</h2></IonText>
-            <IonNote>Un livreur te l'apportera bientôt.</IonNote>
-            <div className="ion-padding">
-              <IonButton expand="block" onClick={() => fermer(true)}>Terminer</IonButton>
-            </div>
-          </div>
-        )}
-
         {phase === "livraison" && (
           <div style={{ textAlign: "center", marginTop: 40 }}>
             <IonIcon icon={checkmarkCircle} color="success" style={{ fontSize: 64 }} />
             <IonText><h2>Commande enregistrée</h2></IonText>
-            <IonNote>À régler <b>en espèces à la livraison</b>. Un livreur te l'apportera bientôt.</IonNote>
+            <IonNote style={{ display: "block" }}>
+              À régler <b>{resume ? `${resume.montant} FCFA ` : ""}en espèces à la livraison</b>.
+              {resume?.livraison_offerte ? " Frais de livraison offerts 🎁." : null}
+              {resume?.avec_echange
+                ? " Prépare ta bouteille vide pour l'échange."
+                : " Le livreur te fournit la bouteille."}
+            </IonNote>
             <div className="ion-padding">
               <IonButton expand="block" onClick={() => fermer(true)}>Terminer</IonButton>
-            </div>
-          </div>
-        )}
-
-        {phase === "echoue" && (
-          <div style={{ textAlign: "center", marginTop: 40 }}>
-            <IonIcon icon={closeCircle} color="danger" style={{ fontSize: 64 }} />
-            <IonText><h2>Paiement échoué</h2></IonText>
-            <div className="ion-padding">
-              <IonButton expand="block" fill="outline" onClick={() => setPhase("choix")}>Réessayer</IonButton>
             </div>
           </div>
         )}

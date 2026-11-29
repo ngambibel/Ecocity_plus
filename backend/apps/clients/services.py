@@ -65,6 +65,9 @@ def enroler_domicile(
     volume: str = Volume.MOYEN,
     client: Client | None = None,
     agent=None,
+    montant_mensuel: int | None = None,
+    paye_a_lavance: bool = False,
+    duree_mois: int = 1,
 ) -> Domicile:
     """Enrôle un domicile sur place (agent commercial). Statut initial : Prospect.
 
@@ -72,6 +75,12 @@ def enroler_domicile(
     - La **ville** du client est celle de l'`agent` enrôleur (Étape 10) ; à défaut, la ville
       par défaut. La zone est résolue **dans cette ville** (point-dans-polygone, None si hors zone).
     - Réutilise `client` si fourni, sinon en crée un.
+    - Si `montant_mensuel` est fourni, propose le **tarif** du domicile (validé d'office au-dessus
+      du plancher, sinon soumis à l'administrateur).
+    - Si `paye_a_lavance` est vrai, l'agent **encaisse l'abonnement** (espèces) séance tenante :
+      l'abonnement de collecte est ouvert et le domicile obtient le **droit à une livraison de gaz
+      offerte** (frais de livraison), valable jusqu'à la fin de ce 1er mois d'abonnement. Exige un
+      tarif **validé** (au-dessus du plancher) ; sinon l'encaissement est refusé proprement.
     """
     if precision_gps is None or precision_gps > PRECISION_MAX_M:
         raise ErreurValidation(
@@ -96,6 +105,31 @@ def enroler_domicile(
     domicile.save()
     # Chaque domicile reçoit son QR dès l'enrôlement (collecte + réabonnement par scan).
     assurer_qr(domicile)
+
+    # Tarif proposé à l'enrôlement (l'app agent le saisit).
+    if montant_mensuel:
+        from apps.tarification.services import proposer_tarif
+
+        proposer_tarif(
+            domicile=domicile, montant_mensuel=int(montant_mensuel), auteur=agent,
+            applicable_a_partir_du=aujourdhui(),
+        )
+
+    # Abonnement payé à l'avance : l'agent encaisse → ouvre l'abonnement et accorde la livraison
+    # de gaz offerte (droit consommé à la 1re commande de gaz, dans le 1er mois).
+    if paye_a_lavance:
+        from apps.paiements.services import encaisser_especes
+
+        _paiement, abonnement, _collectes = encaisser_especes(
+            domicile=domicile, duree_mois=max(1, int(duree_mois or 1)),
+            encaisse_par=agent, acteur=agent, autoriser_agent=True,
+        )
+        domicile.livraison_gaz_offerte = True
+        domicile.livraison_gaz_offerte_avant = abonnement.fin
+        domicile.save(update_fields=[
+            "livraison_gaz_offerte", "livraison_gaz_offerte_avant", "modifie_le"
+        ])
+
     return domicile
 
 

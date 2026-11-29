@@ -151,7 +151,6 @@ class AgentEnrolerView(APIView):
         from django.contrib.gis.geos import Point
 
         from apps.clients.services import assurer_qr, enroler_domicile
-        from apps.tarification.services import proposer_tarif
 
         d = request.data
         nom = (d.get("nom") or "").strip()
@@ -164,19 +163,24 @@ class AgentEnrolerView(APIView):
         except (KeyError, TypeError, ValueError) as exc:
             raise ErreurValidation("Position GPS (lat, lng, precision) requise.") from exc
 
+        montant = d.get("montant_mensuel")
+        paye = bool(d.get("paye_a_lavance"))
+        try:
+            duree = int(d.get("duree_mois") or 1)
+        except (TypeError, ValueError):
+            duree = 1
+
+        # L'enrôlement propose le tarif et, si « payé à l'avance », encaisse l'abonnement et
+        # accorde la livraison de gaz offerte — toute la règle est dans le service.
         domicile = enroler_domicile(
             nom=nom, telephone=telephone, email=(d.get("email") or ""),
             position=Point(lng, lat), precision_gps=precision,
             repere=(d.get("repere") or ""), nb_personnes=int(d.get("nb_personnes") or 1),
             volume=(d.get("volume") or "moyen"), agent=request.user,
+            montant_mensuel=int(montant) if montant else None,
+            paye_a_lavance=paye, duree_mois=duree,
         )
         qr = assurer_qr(domicile)  # idempotent : enroler_domicile en a déjà posé un
-        montant = d.get("montant_mensuel")
-        if montant:
-            proposer_tarif(
-                domicile=domicile, montant_mensuel=int(montant), auteur=request.user,
-                applicable_a_partir_du=aujourdhui(),
-            )
         return Response(
             {
                 "domicile_id": str(domicile.pk),
@@ -187,6 +191,8 @@ class AgentEnrolerView(APIView):
                 # Lien de la fiche PDF du QR (même rendu que le dashboard), à télécharger sur place.
                 "qr_pdf": f"/api/v1/agent/domiciles/{domicile.pk}/qr.pdf",
                 "statut": domicile.statut,
+                "paye_a_lavance": bool(domicile.livraison_gaz_offerte),
+                "livraison_gaz_offerte": bool(domicile.livraison_gaz_offerte),
             },
             status=201,
         )

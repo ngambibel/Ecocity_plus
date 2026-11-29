@@ -208,6 +208,11 @@ export interface EnrolementEntree {
   nb_personnes?: number;
   volume?: "petit" | "moyen" | "gros";
   montant_mensuel?: number;
+  /** L'agent indique que le client a **payé l'abonnement à l'avance** : ouvre l'abonnement
+   *  (encaissé par l'agent) et accorde une **livraison de gaz offerte** (frais de livraison). */
+  paye_a_lavance?: boolean;
+  /** Durée payée à l'avance (mois), 1 par défaut. */
+  duree_mois?: number;
 }
 
 /** Résultat d'un enrôlement : domicile créé + QR attribué. */
@@ -220,6 +225,9 @@ export interface EnrolementResultat {
   /** Chemin de la fiche PDF du QR (même rendu que le dashboard), à télécharger sur place. */
   qr_pdf: string;
   statut: string;
+  /** Vrai si l'abonnement a été payé à l'avance et la livraison de gaz offerte accordée. */
+  paye_a_lavance?: boolean;
+  livraison_gaz_offerte?: boolean;
 }
 
 /** Entrée de création d'un tricycle par l'agent (ville forcée à celle de l'agent, côté serveur). */
@@ -334,11 +342,12 @@ export interface PrixFormatGaz {
   prix_unitaire: number;
 }
 
-/** Entrée d'une commande de gaz (client). `operateur` requis seulement si prépaiement MM. */
+/** Entrée d'une commande de gaz (client). Toute commande se règle **à la livraison**. */
 export interface CommandeGazEntree {
   domicile_id: string;
   format: FormatBouteille;
   quantite?: number;
+  /** @deprecated ignoré : plus de prépaiement Mobile Money pour le gaz. */
   operateur?: Operateur;
 }
 
@@ -349,6 +358,14 @@ export interface CommandeGazResume {
   format_libelle: string;
   quantite: number;
   montant: number;
+  /** Prix du gaz seul (hors frais de livraison). */
+  prix_gaz: number;
+  /** Frais de livraison facturés (0 si offerts). */
+  frais_livraison: number;
+  /** Vrai si les frais de livraison ont été offerts (1re livraison d'un client prépayé). */
+  livraison_offerte: boolean;
+  /** Vrai si la livraison est un échange vide↔pleine (dès la 2e commande). */
+  avec_echange: boolean;
   reglement: "prepaye_mm" | "a_la_livraison";
   reglement_libelle: string;
   statut: string;
@@ -357,8 +374,6 @@ export interface CommandeGazResume {
   paiement_reference: string | null;
   cree_le: string;
   livree_le: string | null;
-  /** Présent à la création d'une 1re commande (prépaiement Mobile Money). */
-  paiement?: { reference: string; statut: string; montant: number; lien: string };
 }
 
 /** Commande vue par le livreur : avec position GPS du domicile pour naviguer. */

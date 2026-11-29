@@ -101,6 +101,14 @@ class Domicile(ModeleBase):
     actif_depuis = models.DateField("actif depuis", null=True, blank=True)
     actif_jusquau = models.DateField("clos le", null=True, blank=True)
 
+    #: Droit à **une livraison de gaz avec frais de livraison offerts** (clients ayant payé
+    #: l'abonnement de collecte **à l'avance** à l'enrôlement). Consommé à la 1re commande de gaz
+    #: tant que `livraison_gaz_offerte_avant` n'est pas dépassé (fin du 1er mois d'abonnement).
+    livraison_gaz_offerte = models.BooleanField("livraison de gaz offerte", default=False)
+    livraison_gaz_offerte_avant = models.DateField(
+        "offre de livraison valable jusqu'au", null=True, blank=True
+    )
+
     class Meta:
         verbose_name = "domicile"
         ordering = ["-cree_le"]

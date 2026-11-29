@@ -69,10 +69,12 @@ def encaisser_especes(
     date_paiement=None,
     acteur=None,
     adresse_ip: str | None = None,
+    autoriser_agent: bool = False,
 ):
     """Encaisse un paiement espèces et ouvre l'abonnement correspondant.
 
     - `encaisse_par` doit être superviseur (ou administrateur), sinon `ErreurAutorisation`.
+      `autoriser_agent=True` autorise en plus un **agent** (prépaiement encaissé à l'enrôlement).
     - Si `montant` est fourni, il doit **égaler le montant dû** (tarif figé × durée − remise),
       sinon `ErreurValidation` (garde-fou contre une saisie erronée).
     - `date_paiement` par défaut aujourd'hui (antidatable pour une simulation de pilote).
@@ -80,7 +82,8 @@ def encaisser_especes(
     Retourne `(paiement, abonnement, collectes)`.
     """
     acteur = acteur or encaisse_par
-    if encaisse_par is None or getattr(encaisse_par, "role", None) not in _ROLES_ENCAISSEMENT:
+    roles = _ROLES_ENCAISSEMENT | {Role.AGENT} if autoriser_agent else _ROLES_ENCAISSEMENT
+    if encaisse_par is None or getattr(encaisse_par, "role", None) not in roles:
         raise ErreurAutorisation("Seul un superviseur peut encaisser un paiement en espèces.")
 
     # Souscription d'abord : elle calcule le montant dû au tarif figé et crée le programme.

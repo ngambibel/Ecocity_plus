@@ -3,6 +3,7 @@ import {
   IonBadge,
   IonButton,
   IonButtons,
+  IonCheckbox,
   IonContent,
   IonHeader,
   IonIcon,
@@ -42,6 +43,7 @@ export function EnrolementPage() {
   const [volume, setVolume] = useState<"petit" | "moyen" | "gros">("moyen");
   const [nbPersonnes, setNbPersonnes] = useState("4");
   const [montant, setMontant] = useState("");
+  const [payeAlavance, setPayeAlavance] = useState(false);
   const [pos, setPos] = useState<PositionAppareil | null>(null);
   const [gpsEnCours, setGpsEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -82,6 +84,7 @@ export function EnrolementPage() {
         nb_personnes: Number(nbPersonnes) || 1,
         volume,
         montant_mensuel: montant ? Number(montant) : undefined,
+        paye_a_lavance: payeAlavance || undefined,
       });
       setResultat(r);
     } catch (err) {
@@ -151,6 +154,11 @@ export function EnrolementPage() {
             <IonNote style={{ display: "block", marginTop: 8 }}>
               Colle le QR dont le jeton commence par <strong>{resultat.qr_jeton.slice(0, 8)}…</strong>
             </IonNote>
+            {resultat.livraison_gaz_offerte && (
+              <IonNote color="success" style={{ display: "block", marginTop: 8 }}>
+                Abonnement encaissé 🎁 Livraison de gaz offerte accordée (1re commande).
+              </IonNote>
+            )}
             {erreur && (
               <IonNote color="danger" style={{ display: "block", padding: "8px 16px" }}>{erreur}</IonNote>
             )}
@@ -204,6 +212,20 @@ export function EnrolementPage() {
                   type="number" inputmode="numeric" value={montant}
                   onIonInput={(e) => setMontant(e.detail.value ?? "")} />
               </IonItem>
+              <IonItem>
+                <IonCheckbox checked={payeAlavance} disabled={!montant}
+                  onIonChange={(e) => setPayeAlavance(e.detail.checked)}>
+                  Abonnement payé à l'avance (encaisser maintenant)
+                </IonCheckbox>
+              </IonItem>
+              {payeAlavance && (
+                <IonItem lines="none">
+                  <IonNote>
+                    J'encaisse l'abonnement (espèces) : l'abonnement est ouvert et le client reçoit
+                    une <b>livraison de gaz offerte</b> (frais de livraison) sur sa 1re commande.
+                  </IonNote>
+                </IonItem>
+              )}
             </IonList>
 
             <IonItem lines="none" style={{ marginTop: 4 }}>

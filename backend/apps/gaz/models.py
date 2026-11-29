@@ -47,6 +47,9 @@ class DepotPartenaire(ModeleBase):
     telephone = models.CharField(
         "téléphone", max_length=16, blank=True, default="", validators=[valider_e164]
     )
+    #: Frais de livraison (FCFA) ajoutés au prix du gaz, figés sur la commande au moment de
+    #: commander. Offerts pour la 1re livraison des clients ayant payé l'abonnement à l'avance.
+    frais_livraison = MontantFCFAField("frais de livraison", default=0)
     actif = models.BooleanField("actif", default=True)
     cree_par = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -157,6 +160,13 @@ class CommandeGaz(ModeleBase):
 
     #: Prix figé à la commande (le tarif du dépôt peut changer ensuite).
     prix_unitaire = MontantFCFAField("prix unitaire figé")
+    #: Frais de livraison figés (0 si offerts). Le `montant` total = gaz + frais (figé).
+    frais_livraison = MontantFCFAField("frais de livraison figés", default=0)
+    #: Vrai si les frais de livraison ont été **offerts** (1re livraison d'un client prépayé).
+    livraison_offerte = models.BooleanField("livraison offerte", default=False)
+    #: Échange de bouteille : vrai si le livreur **reprend une bouteille vide** et laisse une pleine
+    #: (commandes suivantes) ; faux pour la toute 1re livraison, qui **fournit** la bouteille.
+    avec_echange = models.BooleanField("échange vide↔pleine", default=False)
     montant = MontantFCFAField("montant total figé")
     reglement = models.CharField("règlement", max_length=16, choices=Reglement.choices)
 
