@@ -41,6 +41,20 @@ class ResultatPaiement:
 
 
 @dataclass(frozen=True)
+class SoldeFournisseur:
+    """Solde d'un compte chez le fournisseur de paiement (CamPay), en entier FCFA.
+
+    `disponible` est le montant réellement retirable ; `total` inclut les fonds non encore
+    disponibles. Un seul solde **global** côté fournisseur (il ne connaît pas les villes).
+    """
+
+    disponible: int
+    total: int = 0
+    devise: str = "XAF"
+    brut: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class ResultatEnvoi:
     """Réponse normalisée d'un envoi (SMS, e-mail, push)."""
 
@@ -69,6 +83,21 @@ class PasserellePaiement(abc.ABC):
     def lien_paiement(self, *, reference: str) -> str:
         """Lien de paiement hébergé (optionnel) ; vide par défaut (prompt USSD opérateur)."""
         return ""
+
+    def solde(self) -> SoldeFournisseur:
+        """Solde **global** du compte fournisseur (argent réel). À surcharger par l'adaptateur."""
+        raise NotImplementedError("Consultation de solde non supportée par cette passerelle.")
+
+    def decaisser(
+        self, *, reference: str, telephone: str, montant: int, description: str
+    ) -> ResultatPaiement:
+        """Décaisse (retrait) `montant` FCFA vers `telephone` (Mobile Money). Argent réel **sortant**.
+
+        Même sémantique d'erreurs que `collecter` : `PaiementRefuse` = décaissement certainement
+        non initié ; `PaiementIncertain` = issue inconnue (l'argent a **peut-être** été envoyé),
+        à réconcilier via `statut`. À surcharger par l'adaptateur.
+        """
+        raise NotImplementedError("Décaissement non supporté par cette passerelle.")
 
     def verifier_webhook(self, *, corps: bytes, entetes: dict) -> dict | None:
         """Vérifie l'authenticité d'un webhook et renvoie ses claims, ou `None` si invalide.

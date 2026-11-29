@@ -25,6 +25,7 @@ from apps.integrations.ports import (
     PaiementRefuse,
     PasserellePaiement,
     ResultatPaiement,
+    SoldeFournisseur,
     StatutPaiement,
 )
 
@@ -141,3 +142,73 @@ class AdaptateurCamPay(PasserellePaiement):
     def lien_paiement(self, *, reference) -> str:
         # CamPay privilégie le prompt USSD sur le téléphone du payeur ; pas de lien ici.
         return ""
+
+    # --- Solde & décaissement (argent réel sortant) -------------------------
+    @staticmethod
+    def _entier(valeur) -> int:
+        try:
+            return int(float(valeur))
+        except (TypeError, ValueError):
+            return 0
+
+    def solde(self) -> SoldeFournisseur:
+        """Lit le solde **global** du compte CamPay (`GET /balance/`). Lève en cas d'échec."""
+        try:
+            with self._client() as c:
+                r = c.get("/balance/", headers=self._entetes())
+            r.raise_for_status()
+            d = r.json()
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            raise PaiementRefuse("Solde CamPay indisponible.") from exc
+        # Clés défensives : l'API renvoie des libellés variables selon les comptes.
+        disponible = self._entier(
+            d.get("available_balance", d.get("total_balance", d.get("balance", 0)))
+        )
+        total = self._entier(d.get("total_balance", d.get("available_balance", disponible)))
+        return SoldeFournisseur(
+            disponible=disponible, total=total, devise=d.get("currency", "XAF"), brut=d,
+        )
+
+    def decaisser(self, *, reference, telephone, montant, description) -> ResultatPaiement:
+        """Décaisse `montant` FCFA vers `telephone` (`POST /withdraw/`). Argent réel **sortant**.
+
+        Mêmes garanties que `collecter` : un 4xx « franc » = refus certain (`PaiementRefuse`) ;
+        un 5xx / délai / réseau après envoi = issue incertaine (`PaiementIncertain`) à réconcilier.
+        """
+        montant = valider_fcfa(montant)
+        charge = {
+            "amount": str(montant),
+            "to": telephone.lstrip("+"),
+            "description": description,
+            "external_reference": reference,
+        }
+        try:
+            entetes = self._entetes()
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            raise PaiementRefuse("Authentification CamPay impossible.") from exc
+        try:
+            with self._client() as c:
+                r = c.post("/withdraw/", json=charge, headers=entetes)
+            r.raise_for_status()
+            d = r.json()
+            if not d.get("reference"):
+                raise ValueError("référence absente")
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            raise PaiementRefuse("CamPay injoignable.") from exc
+        except httpx.HTTPStatusError as exc:
+            code = exc.response.status_code
+            if code == 401:
+                cache.delete(_CLE_CACHE_JETON)
+            if 400 <= code < 500 and code not in (408, 409, 429):
+                raise PaiementRefuse(f"CamPay a refusé le décaissement (HTTP {code}).") from exc
+            raise PaiementIncertain(f"CamPay HTTP {code}.") from exc
+        except (httpx.HTTPError, ValueError, AttributeError) as exc:
+            raise PaiementIncertain("Réponse CamPay non reçue.") from exc
+        logger.info("CamPay withdraw %s -> %s", reference, d.get("reference"))
+        return ResultatPaiement(
+            reference=reference,
+            statut=StatutPaiement.EN_ATTENTE,
+            montant=montant,
+            reference_externe=d.get("reference", ""),
+            brut=d,
+        )

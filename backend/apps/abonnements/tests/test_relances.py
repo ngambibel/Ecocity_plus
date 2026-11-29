@@ -33,7 +33,22 @@ def test_rappels_j5_j2_j0(abonnement):
     assert traiter_relances(aujourd=fin - dt.timedelta(days=2))["j2"] == 1
     assert traiter_relances(aujourd=fin)["j0"] == 1
     types = set(abonnement.relances.values_list("type", flat=True))
-    assert types == {TypeRelance.J5, TypeRelance.J2, TypeRelance.J0}
+    assert {TypeRelance.J5, TypeRelance.J2, TypeRelance.J0} <= types
+
+
+def test_rappel_chaque_jour_pendant_les_7_derniers_jours(abonnement):
+    """Un rappel par jour pendant les 7 derniers jours (J-7 … J-1) puis le jour J (J0)."""
+    fin = abonnement.fin
+    attendus = {
+        7: "j7", 6: "j6", 5: "j5", 4: "j4", 3: "j3", 2: "j2", 1: "j1", 0: "j0",
+    }
+    for jours, type_ in attendus.items():
+        compteur = traiter_relances(aujourd=fin - dt.timedelta(days=jours))
+        assert compteur[type_] == 1, f"J-{jours} devrait envoyer {type_}"
+    # Huit rappels distincts, un par jour, sans doublon.
+    types = set(abonnement.relances.values_list("type", flat=True))
+    assert types == set(attendus.values())
+    assert abonnement.relances.count() == 8
 
 
 def test_relance_unique_meme_si_rejouee(abonnement):
@@ -51,6 +66,7 @@ def test_avis_de_suspension_apres_la_grace(abonnement):
 
 
 def test_aucune_relance_hors_echeance(abonnement):
+    # À J-10, hors de la fenêtre des 7 derniers jours : aucun rappel.
     compteur = traiter_relances(aujourd=abonnement.fin - dt.timedelta(days=10))
-    assert compteur == {"j5": 0, "j2": 0, "j0": 0, "suspension": 0}
+    assert all(v == 0 for v in compteur.values())
     assert Relance.objects.count() == 0

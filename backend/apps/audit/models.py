@@ -31,6 +31,8 @@ class Action(models.TextChoices):
     GAZ_COMMANDE = "gaz_commande", "Commande de gaz passée"
     GAZ_LIVRAISON_ESPECES = "gaz_livraison_especes", "Livraison de gaz payée en espèces"
     GAZ_STOCK_MOUVEMENT = "gaz_stock_mouvement", "Mouvement de stock de gaz"
+    RETRAIT = "retrait", "Retrait de fonds (décaissement)"
+    RETRAIT_ECHEC_2FA = "retrait_echec_2fa", "Échec du code 2FA sur un retrait"
 
 
 class JournalAudit(ModeleBase):

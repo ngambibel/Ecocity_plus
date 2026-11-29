@@ -267,3 +267,81 @@ def test_entree_et_inventaire_tracent_les_mouvements():
     assert stock.quantite == 7
     assert stock.mouvements.filter(type=TypeMouvement.ENTREE).count() == 1
     assert stock.mouvements.filter(type=TypeMouvement.INVENTAIRE).count() == 1
+
+
+# --- Notifications de nouvelle commande (gérant + agent + livreur, même ville) ---
+def _commande_a_livrer(domicile, depot):
+    abo = Abonnement.objects.filter(domicile=domicile).first()
+    return CommandeGaz.objects.create(
+        client=domicile.client, domicile=domicile, abonnement=abo,
+        format=FormatBouteille.KG12, quantite=1, prix_unitaire=6500, montant=6500,
+        reglement=Reglement.A_LA_LIVRAISON, depot=depot, statut=StatutCommande.A_LIVRER,
+    )
+
+
+def test_notifier_nouvelle_commande_previent_le_personnel_de_la_ville():
+    from apps.comptes.models import Appareil, Plateforme
+    from apps.gaz.notifications import EVENEMENT, notifier_nouvelle_commande
+    from apps.notifications.models import Canal, Message, NotificationInterne
+
+    compte, domicile = _compte_client_avec_abonnement()
+    ville = domicile.client.ville
+    depot = _depot_avec_stock(ville)
+
+    gerant = Utilisateur.objects.create_user(
+        telephone="+237698000010", role=Role.SUPERVISEUR, ville=ville, email="g@ec.test",
+    )
+    agent = Utilisateur.objects.create_user(
+        telephone="+237698000011", role=Role.AGENT, ville=ville,
+    )
+    Appareil.objects.create(
+        utilisateur=agent, identifiant_appareil="a1", jeton_fcm="tok-agent",
+        plateforme=Plateforme.WEB, actif=True,
+    )
+    livreur = Utilisateur.objects.create_user(
+        telephone="+237698000012", role=Role.LIVREUR, ville=ville,
+    )
+    Appareil.objects.create(
+        utilisateur=livreur, identifiant_appareil="l1", jeton_fcm="tok-livreur",
+        plateforme=Plateforme.WEB, actif=True,
+    )
+    # Personnel d'une AUTRE ville : ne doit jamais être prévenu (cloisonnement).
+    autre_ville = __import__("apps.zones.models", fromlist=["Ville"]).Ville.objects.create(
+        code="ZZ", nom="Ailleurs",
+    )
+    gerant_autre = Utilisateur.objects.create_user(
+        telephone="+237698000013", role=Role.SUPERVISEUR, ville=autre_ville, email="x@ec.test",
+    )
+
+    commande = _commande_a_livrer(domicile, depot)
+    traites = notifier_nouvelle_commande(commande)
+
+    assert traites == 3  # gérant + agent + livreur de la ville
+    # Cloche back-office pour le gérant de la ville, pas pour celui d'ailleurs.
+    assert NotificationInterne.objects.filter(destinataire=gerant, evenement=EVENEMENT).count() == 1
+    assert not NotificationInterne.objects.filter(destinataire=gerant_autre).exists()
+    # Push parti vers l'agent et le livreur (via simulateur) ; e-mail vers le gérant.
+    assert Message.objects.filter(destinataire=agent, canal=Canal.PUSH).exists()
+    assert Message.objects.filter(destinataire=livreur, canal=Canal.PUSH).exists()
+    assert Message.objects.filter(destinataire=gerant, canal=Canal.EMAIL).exists()
+    # Aucun message pour la ville voisine.
+    assert not Message.objects.filter(destinataire=gerant_autre).exists()
+
+
+def test_commande_especes_programme_la_notification_apres_commit(django_capture_on_commit_callbacks):
+    """Une commande en espèces (réabonnement) planifie la notification de la ville après commit."""
+    from unittest.mock import patch
+
+    compte, domicile = _compte_client_avec_abonnement()
+    _depot_avec_stock(domicile.client.ville)  # stock requis pour la 1re commande
+    # 1re commande (prépayée) pour que la suivante soit « à la livraison ».
+    services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk,
+        format=FormatBouteille.KG12, operateur=Operateur.MTN,
+    )
+    with patch("apps.gaz.tasks.notifier_commande_gaz.delay") as delai:
+        with django_capture_on_commit_callbacks(execute=True):
+            services.creer_commande(
+                utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+            )
+    assert delai.called

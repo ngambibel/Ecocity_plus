@@ -113,6 +113,55 @@ class Paiement(ModeleBase):
         return f"{prefixe}-{self.numero_recu:06d}"
 
 
+class StatutRetrait(models.TextChoices):
+    EN_ATTENTE = "en_attente", "En attente"  # décaissement lancé, pas encore confirmé
+    CONFIRME = "confirme", "Confirmé"
+    ECHOUE = "echoue", "Échoué"
+
+
+class Retrait(ModeleBase):
+    """Retrait de fonds (décaissement Mobile Money) demandé par le gérant d'une **ville**.
+
+    Chaque ville retire son propre argent : le montant retirable est plafonné au **registre
+    interne** de la ville (encaissements Mobile Money confirmés − retraits déjà engagés),
+    calculé dans `apps.paiements.finances`. Le décaissement réel sort l'argent du compte CamPay
+    **global** (un seul solde côté fournisseur). Sécurisé par un code Google Authenticator (TOTP)
+    avec blocage après 3 échecs. La trace est créée **avant** l'appel réseau (jamais d'appel
+    fournisseur dans une transaction, cf. cahier §1).
+    """
+
+    ville = models.ForeignKey(
+        "zones.Ville", on_delete=models.PROTECT, related_name="retraits", verbose_name="ville"
+    )
+    montant = MontantFCFAField("montant")
+    beneficiaire = models.CharField("téléphone bénéficiaire", max_length=16)
+    operateur = models.CharField(
+        "opérateur", max_length=10, choices=Operateur.choices, blank=True, default=""
+    )
+    statut = models.CharField(
+        max_length=12, choices=StatutRetrait.choices, default=StatutRetrait.EN_ATTENTE, db_index=True
+    )
+    #: Référence interne (préfixe RET + ULID) ; sert d'external_reference au fournisseur.
+    reference_interne = models.CharField(
+        "référence interne", max_length=40, null=True, blank=True, unique=True
+    )
+    #: Référence du fournisseur (transaction CamPay) — vide tant que non lancé.
+    reference = models.CharField("référence fournisseur", max_length=120, blank=True, default="")
+    demande_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="retraits_demandes",
+    )
+    erreur = models.TextField(blank=True, default="")
+
+    class Meta:
+        verbose_name = "retrait"
+        ordering = ["-cree_le"]
+        indexes = [models.Index(fields=["ville", "statut"])]
+
+    def __str__(self) -> str:
+        return f"Retrait {self.montant} FCFA → {self.beneficiaire} [{self.get_statut_display()}]"
+
+
 class EvenementWebhook(ModeleBase):
     """Notification brute reçue d'un fournisseur de paiement (CamPay).
 

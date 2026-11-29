@@ -94,8 +94,14 @@ class Avoir(ModeleBase):
 
 
 class TypeRelance(models.TextChoices):
+    #: Rappels quotidiens pendant les 7 derniers jours de l'abonnement, puis le jour J.
+    J7 = "j7", "Rappel J-7"
+    J6 = "j6", "Rappel J-6"
     J5 = "j5", "Rappel J-5"
+    J4 = "j4", "Rappel J-4"
+    J3 = "j3", "Rappel J-3"
     J2 = "j2", "Rappel J-2"
+    J1 = "j1", "Rappel J-1"
     J0 = "j0", "Rappel J0 (expiration)"
     SUSPENSION = "suspension", "Avis de suspension"
 

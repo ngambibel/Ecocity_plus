@@ -66,6 +66,7 @@ body{margin:0}a{color:#FF8A3D}a:hover{color:#FFB547}
         <button type="button" class="navg-head" :class="{open: open==='finance'}" @click="bascule('finance')" :aria-expanded="(open==='finance').toString()">Finance &amp; flotte<i class="ic i-chev navg-chev"></i></button>
         <div class="navg-body" x-show="open==='finance'">
           <a class="nav {% block nav_paiements %}{% endblock %}" href="{% url 'paiements_web:liste' %}"><i class="ic i-wallet"></i>Paiements</a>
+          <a class="nav {% block nav_finances %}{% endblock %}" href="{% url 'paiements_web:finances' %}"><i class="ic i-wallet"></i>Finances &amp; retraits</a>
           <a class="nav {% block nav_flotte %}{% endblock %}" href="{% url 'flotte_web:liste' %}"><i class="ic i-trike"></i>Flotte</a>
         </div>
       </div>

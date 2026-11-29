@@ -40,6 +40,24 @@ from apps.gaz.models import (
 )
 
 
+# --- Notifications -----------------------------------------------------------
+def _planifier_notification(commande_id) -> None:
+    """Programme la notification « nouvelle commande » **après commit** (best-effort).
+
+    La tâche Celery prévient le personnel de la ville. Si le courtier est indisponible, on
+    n'interrompt jamais le flux métier : on avale l'erreur de planification.
+    """
+    from apps.gaz.tasks import notifier_commande_gaz
+
+    def _envoyer():
+        try:
+            notifier_commande_gaz.delay(str(commande_id))
+        except Exception:  # noqa: BLE001 — un courtier indisponible ne casse pas la commande
+            pass
+
+    transaction.on_commit(_envoyer)
+
+
 # --- Commande ----------------------------------------------------------------
 def _abonnement_actif_verrouille(domicile):
     """Abonnement de collecte encore en cours pour ce domicile (fin > aujourd'hui), **verrouillé**.
@@ -124,6 +142,11 @@ def creer_commande(*, utilisateur_client, domicile_id, format: str, quantite: in
             },
             adresse_ip=adresse_ip,
         )
+        # Commande en espèces : déjà « à livrer » → on prévient le personnel de la ville
+        # (gérants, agents, livreurs) après commit. La 1re commande prépayée sera notifiée
+        # à la confirmation du paiement (cf. `confirmer_commande_gaz`).
+        if not premiere:
+            _planifier_notification(commande.pk)
 
     # Prépaiement Mobile Money hors de la transaction (appel réseau fournisseur).
     if reglement == Reglement.PREPAYE_MM:
@@ -149,9 +172,12 @@ def confirmer_commande_gaz(commande) -> None:
     """
     if commande is None:
         return
-    CommandeGaz.objects.filter(
+    bascule = CommandeGaz.objects.filter(
         pk=commande.pk, statut=StatutCommande.EN_ATTENTE_PAIEMENT
     ).update(statut=StatutCommande.A_LIVRER, modifie_le=timezone.now())
+    # La commande vient d'entrer dans la file de livraison : on prévient la ville (après commit).
+    if bascule:
+        _planifier_notification(commande.pk)
 
 
 # --- Cycle de livraison (livreur) --------------------------------------------

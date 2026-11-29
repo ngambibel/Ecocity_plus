@@ -20,6 +20,7 @@ from apps.integrations.ports import (
     PasserelleSMS,
     ResultatEnvoi,
     ResultatPaiement,
+    SoldeFournisseur,
     StatutPaiement,
 )
 
@@ -80,6 +81,29 @@ class SimulateurPaiement(PasserellePaiement):
 
     def lien_paiement(self, *, reference) -> str:
         return f"https://sim.ecocity.local/payer/{reference}"
+
+    #: Solde fictif global (FCFA), modifiable en test ; large par défaut.
+    _solde_disponible: int = 100_000_000
+
+    def solde(self) -> SoldeFournisseur:
+        return SoldeFournisseur(
+            disponible=self._solde_disponible, total=self._solde_disponible, devise="XAF",
+        )
+
+    def decaisser(self, *, reference, telephone, montant, description) -> ResultatPaiement:
+        montant = valider_fcfa(montant)
+        if montant <= 0:
+            return ResultatPaiement(reference=reference, statut=StatutPaiement.ECHEC, montant=montant)
+        ref_externe = f"SIMW-{uuid.uuid4().hex[:12]}"
+        self._etats[ref_externe] = {
+            "statut": StatutPaiement.EN_ATTENTE, "montant": montant, "reference": reference,
+        }
+        logger.info("Simulateur décaissement: %s (%s) %s FCFA -> %s", reference, ref_externe, montant, telephone)
+        return ResultatPaiement(
+            reference=reference, statut=StatutPaiement.EN_ATTENTE, montant=montant,
+            reference_externe=ref_externe,
+            brut={"telephone": telephone, "description": description, "simulateur": True},
+        )
 
 
 class SimulateurSMS(PasserelleSMS):

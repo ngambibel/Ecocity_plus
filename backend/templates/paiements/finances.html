@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}EcoCity · Finances & retraits{% endblock %}
+{% block nav_finances %}on{% endblock %}
+{% block crumb %}<span>Finance</span><i class="ic i-chev"></i><b>Finances & retraits</b>{% endblock %}
+
+{% block content %}
+<div class="phead rise">
+  <div>
+    <div class="eyebrow">{% if ville %}{{ ville.nom }}{% else %}Toutes les villes{% endif %}</div>
+    <h1>Finances & retraits</h1>
+    <p>Le <b>registre de la ville</b> = encaissements Mobile Money confirmés − retraits engagés :
+       c'est le montant retirable. Le <b>solde CamPay</b> est le solde réel du compte (global,
+       partagé entre les villes). Un retrait est sécurisé par votre code Google Authenticator.</p>
+  </div>
+</div>
+
+{% if messages %}
+  {% for m in messages %}
+  <div class="card rise" style="margin-bottom:12px;border-left:4px solid {% if m.tags == 'error' %}#F2495C{% elif m.tags == 'warning' %}#FFB547{% else %}#30C98B{% endif %}">
+    <div class="t2">{{ m }}</div>
+  </div>
+  {% endfor %}
+{% endif %}
+
+<div class="grid3 rise" style="margin-bottom:14px">
+  {% if registre %}
+  <div class="card kpi">
+    <div class="eyebrow">Registre {{ ville.nom }}</div>
+    <div class="kpi-val">{{ registre.disponible }} <span class="t3">FCFA</span></div>
+    <div class="t3">retirable · encaissé {{ registre.encaisse }} − retiré {{ registre.retire }}</div>
+  </div>
+  {% endif %}
+  <div class="card kpi">
+    <div class="eyebrow">Solde CamPay (global, réel)</div>
+    {% if campay %}
+      <div class="kpi-val">{{ campay.disponible }} <span class="t3">{{ campay.devise }}</span></div>
+      <div class="t3">disponible chez le fournisseur</div>
+    {% else %}
+      <div class="kpi-val t3">Indisponible</div>
+      <div class="t3">le solde réel n'a pas pu être lu</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if registres_villes %}
+<div class="card tight rise" style="margin-bottom:14px">
+  <div class="t2" style="padding:10px 12px"><b>Registre par ville</b></div>
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Ville</th><th class="r">Encaissé MM</th><th class="r">Retiré</th><th class="r">Retirable</th></tr></thead>
+    <tbody class="stg">
+      {% for r in registres_villes %}
+      <tr>
+        <td>{{ r.ville.nom }}</td>
+        <td class="r num">{{ r.encaisse }} FCFA</td>
+        <td class="r num">{{ r.retire }} FCFA</td>
+        <td class="r num"><b>{{ r.disponible }} FCFA</b></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{% if peut_retirer %}
+<div class="card rise" style="margin-bottom:14px">
+  <div class="t2" style="margin-bottom:10px"><b>Nouveau retrait</b></div>
+  {% if not a_2fa %}
+    <div class="chip warn" style="margin-bottom:10px">Google Authenticator non activé : activez la 2FA à la connexion pour pouvoir retirer.</div>
+  {% elif verrou_minutes %}
+    <div class="chip bad" style="margin-bottom:10px">Retrait bloqué après 3 échecs du code. Réessayez dans {{ verrou_minutes }} minute(s).</div>
+  {% endif %}
+  <form method="post" action="{% url 'paiements_web:retrait' %}"
+        style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:flex-end"
+        onsubmit="return confirm('Confirmer le retrait ? L\'argent sera envoyé vers le numéro saisi.');">
+    {% csrf_token %}
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Montant (FCFA)</span>
+      <input type="number" name="montant" min="1" step="1" required class="inp" {% if not a_2fa or verrou_minutes %}disabled{% endif %}></label>
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Numéro bénéficiaire</span>
+      <input type="tel" name="beneficiaire" placeholder="+2376XXXXXXXX" required class="inp" {% if not a_2fa or verrou_minutes %}disabled{% endif %}></label>
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Opérateur</span>
+      <select name="operateur" class="inp" {% if not a_2fa or verrou_minutes %}disabled{% endif %}>
+        <option value="">—</option>
+        {% for code, libelle in operateurs %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}
+      </select></label>
+    <label style="display:flex;flex-direction:column;gap:4px"><span class="t3">Code Google Authenticator</span>
+      <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*"
+             maxlength="6" placeholder="123456" required class="inp" {% if not a_2fa or verrou_minutes %}disabled{% endif %}></label>
+    <button class="btn" type="submit" {% if not a_2fa or verrou_minutes %}disabled{% endif %}>Lancer le retrait</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card tight rise">
+  <div class="t2" style="padding:10px 12px"><b>Retraits</b> · {{ total }}</div>
+  <div class="tw"><table class="tb">
+    <thead><tr><th>Date</th>{% if not ville %}<th>Ville</th>{% endif %}<th>Référence</th><th class="r">Montant</th><th>Bénéficiaire</th><th>Par</th><th>Statut</th></tr></thead>
+    <tbody class="stg">
+      {% for r in retraits %}
+      <tr>
+        <td class="t3">{{ r.cree_le|date:"d/m H:i" }}</td>
+        {% if not ville %}<td>{{ r.ville.nom }}</td>{% endif %}
+        <td class="num">{{ r.reference_interne }}</td>
+        <td class="r num">{{ r.montant }} FCFA</td>
+        <td class="num">{{ r.beneficiaire }}</td>
+        <td class="t3">{{ r.demande_par.nom|default:r.demande_par.telephone|default:"—" }}</td>
+        <td>
+          {% if r.statut == 'confirme' %}<span class="chip ok">Confirmé</span>
+          {% elif r.statut == 'echoue' %}<span class="chip bad">Échoué</span>
+          {% else %}<span class="chip warn">En attente</span>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="{% if ville %}6{% else %}7{% endif %}" class="t3" style="padding:28px;text-align:center">Aucun retrait pour le moment.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

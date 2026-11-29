@@ -36,6 +36,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2}"],
         // Ne jamais précacher le worker Firebase (cycle de vie propre).
         globIgnores: ["**/firebase-messaging-sw.js"],
+        // Relais local des rappels de réabonnement (periodicsync + message), importé dans le SW.
+        importScripts: ["/rappels-sw.js"],
         // Repli SPA pour les routes client, MAIS jamais pour le back-office / l'API / les tuiles.
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [

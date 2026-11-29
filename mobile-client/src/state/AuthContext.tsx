@@ -18,6 +18,7 @@ import { API_BASE_URL } from "../config";
 import { ecrire, effacer, lire } from "../data/storage";
 import { lireClaims, type ClaimsJeton } from "../data/jwt";
 import { initialiserPush } from "../native/push";
+import { programmerRappelsLocaux } from "../native/rappels";
 
 const CLE_JETONS = "ecocity.client.jetons";
 
@@ -69,9 +70,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [client]);
 
-  // Une fois connecté : enregistre l'appareil pour le push (natif seulement).
+  // Une fois connecté : enregistre l'appareil pour le push, puis arme le relais local des
+  // rappels de réabonnement (notifications sonores hors ligne, même app fermée).
   useEffect(() => {
-    if (claims) void initialiserPush(client);
+    if (claims) {
+      void initialiserPush(client);
+      void programmerRappelsLocaux(client);
+    }
   }, [claims, client]);
 
   const valeur = useMemo<AuthValeur>(

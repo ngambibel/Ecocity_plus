@@ -28,6 +28,15 @@ def _handler(request: httpx.Request) -> httpx.Response:
             "status": "SUCCESSFUL", "amount": "3000",
             "external_reference": "PAY-ABC", "reference": "CP-123", "operator": "MTN",
         })
+    if chemin.endswith("/balance/"):
+        return httpx.Response(200, json={
+            "total_balance": 50000, "available_balance": 42000, "currency": "XAF",
+        })
+    if chemin.endswith("/withdraw/"):
+        corps = json.loads(request.content)
+        return httpx.Response(200, json={
+            "reference": "CPW-999", "external_reference": corps["external_reference"],
+        })
     return httpx.Response(404)
 
 
@@ -55,6 +64,35 @@ def test_statut_mappe_successful_vers_reussi():
     assert r.statut == StatutPaiement.REUSSI
     assert r.montant == 3000
     assert r.reference == "PAY-ABC"  # external_reference
+
+
+def test_solde_lit_le_solde_disponible():
+    solde = _adaptateur().solde()
+    assert solde.disponible == 42000  # available_balance privilégié
+    assert solde.total == 50000
+    assert solde.devise == "XAF"
+
+
+def test_decaisser_renvoie_en_attente_avec_reference_fournisseur():
+    r = _adaptateur().decaisser(
+        reference="RET-ABC", telephone="+237690000000", montant=5000, description="Retrait"
+    )
+    assert r.statut == StatutPaiement.EN_ATTENTE
+    assert r.reference == "RET-ABC"
+    assert r.reference_externe == "CPW-999"
+
+
+def test_decaisser_refuse_sur_4xx_franc():
+    from apps.integrations.ports import PaiementRefuse
+
+    def handler_refus(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/token/"):
+            return httpx.Response(200, json={"token": "jeton-test"})
+        return httpx.Response(400, json={"detail": "fonds insuffisants"})
+
+    adaptateur = AdaptateurCamPay(transport=httpx.MockTransport(handler_refus))
+    with pytest.raises(PaiementRefuse):
+        adaptateur.decaisser(reference="RET-X", telephone="+237690000000", montant=5000, description="x")
 
 
 @override_settings(CAMPAY_WEBHOOK_KEY="secret-webhook")

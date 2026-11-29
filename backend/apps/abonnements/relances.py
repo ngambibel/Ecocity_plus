@@ -14,7 +14,18 @@ from apps.abonnements.models import Abonnement, Relance, StatutAbonnement, TypeR
 from apps.core.dates import aujourdhui
 
 #: Jours avant expiration déclenchant un rappel → type de relance.
-_RAPPELS = {5: TypeRelance.J5, 2: TypeRelance.J2, 0: TypeRelance.J0}
+#: **Rappel chaque jour pendant les 7 derniers jours** (J-7 … J-1), puis le jour J (J0).
+#: La tâche quotidienne envoie au plus un rappel par jour et par abonnement (unicité par type).
+_RAPPELS = {
+    7: TypeRelance.J7,
+    6: TypeRelance.J6,
+    5: TypeRelance.J5,
+    4: TypeRelance.J4,
+    3: TypeRelance.J3,
+    2: TypeRelance.J2,
+    1: TypeRelance.J1,
+    0: TypeRelance.J0,
+}
 #: Durée de grâce après expiration avant l'avis de suspension (scénario : 3 jours).
 GRACE_JOURS = 3
 

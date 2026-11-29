@@ -217,6 +217,105 @@ def encaisser(request):
         return redirect("paiements_web:liste")
 
 
+def finances(request):
+    """Finances de la ville : registre interne, **solde CamPay réel**, retraits, et retrait sécurisé.
+
+    Un gérant (superviseur) voit **sa** ville et peut lancer un retrait ; l'administrateur global
+    voit le registre de **toutes** les villes (lecture seule, sans formulaire de retrait).
+    """
+    from apps.comptes.acces import ville_de
+    from apps.paiements.finances import (
+        secondes_avant_deverrouillage,
+        solde_campay_global,
+        solde_ville,
+    )
+    from apps.paiements.models import Retrait
+
+    acteur = acteur_courant(request)
+    ville = ville_de(acteur)
+
+    registre = solde_ville(ville) if ville is not None else None
+    registres_villes = None
+    if ville is None:  # administrateur global : vue d'ensemble par ville
+        from apps.zones.models import Ville
+
+        registres_villes = [
+            {"ville": v, **solde_ville(v)}
+            for v in Ville.objects.filter(actif=True).order_by("code")
+        ]
+
+    campay = solde_campay_global()
+    retraits = list(
+        restreindre(
+            Retrait.objects.select_related("ville", "demande_par").order_by("-cree_le"),
+            acteur,
+            chemin="ville",
+        )[:100]
+    )
+
+    a_2fa = False
+    if acteur is not None:
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        a_2fa = TOTPDevice.objects.filter(user=acteur, confirmed=True).exists()
+
+    reste = secondes_avant_deverrouillage(acteur) if acteur is not None else 0
+    ctx = {
+        "ville": ville,
+        "registre": registre,
+        "registres_villes": registres_villes,
+        "campay": campay,
+        "retraits": retraits,
+        "total": len(retraits),
+        "operateurs": Operateur.choices,
+        "a_2fa": a_2fa,
+        "verrou_minutes": (reste // 60 + 1) if reste > 0 else 0,
+        "peut_retirer": ville is not None,
+    }
+    return render(request, "paiements/finances.html", ctx)
+
+
+@require_POST
+def retrait(request):
+    """Lance un retrait pour la ville du gérant (protégé par code Google Authenticator)."""
+    from apps.paiements.finances import demander_retrait
+    from apps.paiements.models import StatutRetrait
+
+    acteur = acteur_courant(request)
+    try:
+        montant = int((request.POST.get("montant") or "0").strip() or 0)
+    except (TypeError, ValueError):
+        montant = 0
+    try:
+        r = demander_retrait(
+            gerant=acteur,
+            montant=montant,
+            beneficiaire=request.POST.get("beneficiaire") or "",
+            code_totp=request.POST.get("code") or "",
+            operateur=request.POST.get("operateur") or "",
+            adresse_ip=adresse_ip(request),
+        )
+    except ErreurMetier as exc:
+        messages.error(request, exc.message)
+        return redirect("paiements_web:finances")
+
+    if r.statut == StatutRetrait.EN_ATTENTE and r.reference:
+        messages.success(
+            request,
+            f"Retrait de {r.montant} FCFA lancé vers {r.beneficiaire} "
+            f"(réf. {r.reference_interne}). En attente de confirmation de l'opérateur.",
+        )
+    elif r.statut == StatutRetrait.EN_ATTENTE:
+        messages.warning(
+            request,
+            "Retrait pris en compte mais issue incertaine chez l'opérateur — à vérifier avant "
+            "de relancer (ne pas réémettre : l'argent est peut-être déjà parti).",
+        )
+    else:
+        messages.error(request, "Le retrait n'a pas abouti.")
+    return redirect("paiements_web:finances")
+
+
 def recu(request, pk):
     paiement = get_object_or_404(
         Paiement.objects.select_related("client", "domicile__zone", "encaisse_par", "abonnement"),
