@@ -34,7 +34,9 @@ ion-content.eco-screen {
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 50;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* 5 éléments (Accueil · Programme · Scanner · Paiements · Profil) → 5 colonnes,
+     sinon le 5e passe à la ligne. Le Scanner (3e) tombe pile au centre. */
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: end;
   padding: 8px 6px;
   border-radius: 24px;
