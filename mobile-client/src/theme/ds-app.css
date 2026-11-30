@@ -1,0 +1,137 @@
+/* EcoCity — app client : intégration du design « Ember Grid » dans la coquille Ionic.
+ * S'appuie sur ds-core.css (jetons + composants) et ds-client.css (blocs client).
+ * Ici : barre d'onglets flottante, en-tête collant, fond d'écran, et quelques
+ * ajustements pour que les composants rendus dans <ion-content> respirent bien. */
+
+/* Fond de marque de l'écran (repris de .capp), posé sur la partie fond d'Ionic. */
+ion-content.eco-screen {
+  --background: radial-gradient(520px 360px at 100% -5%, rgba(242, 106, 27, 0.22), transparent 65%),
+    radial-gradient(420px 360px at -10% 105%, rgba(56, 214, 255, 0.07), transparent 60%),
+    var(--bg);
+}
+
+/* En-tête client (logo + salutation + actions), collant en haut du scroll. */
+.chead {
+  padding-top: calc(14px + env(safe-area-inset-top, 0px));
+}
+.chead .av {
+  text-decoration: none;
+}
+
+/* Zone de contenu : marge basse pour dégager la barre flottante + l'encoche. */
+.cmain {
+  padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------------------------------------------------------------------------
+   Barre d'onglets flottante (téléphone), avec bouton Scanner central en relief.
+   Reprend le style de .tabbar des maquettes, mais pilotée par le routeur React.
+   --------------------------------------------------------------------------- */
+.ecotab {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  padding: 8px 6px;
+  border-radius: 24px;
+  background: rgba(22, 18, 26, 0.92);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line2);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.9);
+}
+.ecotab .tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--tx3);
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 14px;
+  position: relative;
+  text-decoration: none;
+  font-family: inherit;
+}
+.ecotab .tab .ic {
+  width: 21px;
+  height: 21px;
+}
+.ecotab .tab.on {
+  color: var(--or2);
+}
+.ecotab .tab.on .ic {
+  filter: drop-shadow(0 0 8px rgba(255, 138, 61, 0.8));
+}
+.ecotab .tab.on::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 18px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--grad);
+}
+.ecotab .tab .pt {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 16px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--or);
+  box-shadow: 0 0 0 2px var(--s1);
+}
+.ecotab .fab {
+  justify-self: center;
+  align-self: center;
+  width: 58px;
+  height: 58px;
+  margin-top: -34px;
+  border: 0;
+  cursor: pointer;
+  border-radius: 20px;
+  background: var(--grad);
+  display: grid;
+  place-items: center;
+  color: #1a0a03;
+  text-decoration: none;
+  box-shadow: 0 14px 30px -8px rgba(242, 106, 27, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.ecotab .fab .ic {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------------------------------------------------------------------------
+   Petits utilitaires repris des maquettes, utilisés par les écrans réécrits.
+   --------------------------------------------------------------------------- */
+.ringwrap {
+  position: relative;
+}
+/* Bouton « plein largeur » neutre (balise <button> stylée comme une carte). */
+button.cardbtn {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+button.cardbtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* Liens/boutons d'action sans soulignement dans les cartes. */
+.dom a,
+.qa a,
+.alert a {
+  text-decoration: none;
+}
+
+/* L'app force le thème sombre : rien à faire en clair. */

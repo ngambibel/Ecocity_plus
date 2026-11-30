@@ -354,6 +354,8 @@ export interface CommandeGazEntree {
 /** Commande de gaz vue par le client. */
 export interface CommandeGazResume {
   id: string;
+  /** Domicile concerné (pour savoir si une commande est déjà en cours pour ce domicile). */
+  domicile_id: string;
   format: FormatBouteille;
   format_libelle: string;
   quantite: number;

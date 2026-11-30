@@ -18,6 +18,11 @@ import "leaflet/dist/leaflet.css";
 
 import "./theme/variables.css";
 import "./theme/ecocity.css";
+// Design system « Ember Grid » (maquettes app client) : polices, jetons + composants, coquille.
+import "./theme/ds-fonts.css";
+import "./theme/ds-core.css";
+import "./theme/ds-client.css";
+import "./theme/ds-app.css";
 
 setupIonicReact({ mode: "md" });
 

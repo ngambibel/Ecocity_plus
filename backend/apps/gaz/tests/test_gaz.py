@@ -102,16 +102,47 @@ def test_toute_commande_est_a_la_livraison_et_1re_fournit_la_bouteille():
 
 def test_echange_a_partir_de_la_deuxieme_commande():
     compte, domicile = _compte_client_avec_abonnement()
-    _depot_avec_stock(domicile.client.ville)
+    depot = _depot_avec_stock(domicile.client.ville, quantite=5)
+    livreur = Utilisateur.objects.create_user(
+        telephone="+237688000010", role=Role.LIVREUR, ville=domicile.client.ville,
+        telephone_verifie=True,
+    )
     c1, _, _ = services.creer_commande(
         utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )
+    # La 1re commande doit être **livrée** avant d'en passer une autre pour ce domicile
+    # (une seule commande ouverte à la fois) : on la mène au bout du cycle.
+    services.prendre(commande=c1, livreur=livreur)
+    services.enlever_au_depot(commande=c1, livreur=livreur, depot_id=depot.pk)
+    services.livrer(commande=c1, livreur=livreur)
+
     c2, _, _ = services.creer_commande(
         utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )
     assert c1.avec_echange is False  # 1re : bouteille fournie
     assert c2.avec_echange is True   # 2e : échange vide↔pleine
     assert c2.reglement == Reglement.A_LA_LIVRAISON and c2.statut == StatutCommande.A_LIVRER
+
+
+def test_une_seule_commande_ouverte_par_domicile():
+    """Tant qu'une commande n'est ni livrée ni annulée, impossible d'en passer une autre
+    pour **ce domicile** (règle « une commande de gaz à la fois »)."""
+    compte, domicile = _compte_client_avec_abonnement()
+    _depot_avec_stock(domicile.client.ville)
+    premiere, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+    )
+    assert premiere.statut == StatutCommande.A_LIVRER  # en cours de traitement
+    with pytest.raises(ErreurConflit):
+        services.creer_commande(
+            utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+        )
+    # Une fois la 1re annulée, une nouvelle commande redevient possible.
+    services.annuler(commande=premiere, par=compte)
+    suivante, _, _ = services.creer_commande(
+        utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
+    )
+    assert suivante.statut == StatutCommande.A_LIVRER
 
 
 def test_frais_de_livraison_ajoutes_au_montant():
@@ -348,6 +379,10 @@ def test_livraison_offerte_pour_client_paye_a_lavance():
     depot = _depot_avec_stock(domicile.client.ville, prix=6500)
     DepotPartenaire.objects.filter(pk=depot.pk).update(frais_livraison=500)
 
+    livreur = Utilisateur.objects.create_user(
+        telephone="+237688000050", role=Role.LIVREUR, ville=domicile.client.ville,
+        telephone_verifie=True,
+    )
     c1, _, _ = services.creer_commande(
         utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )
@@ -358,6 +393,12 @@ def test_livraison_offerte_pour_client_paye_a_lavance():
     # Droit consommé : la commande suivante paie les frais.
     domicile.refresh_from_db()
     assert domicile.livraison_gaz_offerte is False
+
+    # La 1re commande doit être livrée avant d'en passer une autre pour ce domicile.
+    services.prendre(commande=c1, livreur=livreur)
+    services.enlever_au_depot(commande=c1, livreur=livreur, depot_id=depot.pk)
+    services.livrer(commande=c1, livreur=livreur)
+
     c2, _, _ = services.creer_commande(
         utilisateur_client=compte, domicile_id=domicile.pk, format=FormatBouteille.KG12,
     )

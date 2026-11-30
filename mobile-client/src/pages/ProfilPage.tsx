@@ -1,22 +1,16 @@
 import { type AbsenceResume, ApiError } from "@ecocity/api-client";
-import {
-  IonBadge,
-  IonButton,
-  IonContent,
-  IonHeader,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonListHeader,
-  IonNote,
-  IonPage,
-  IonSpinner,
-  IonTitle,
-  IonToolbar,
-} from "@ionic/react";
+import { IonSpinner } from "@ionic/react";
 import { useCallback, useEffect, useState } from "react";
 
+import { EcranClient } from "../components/EcranClient";
 import { useAuth } from "../state/AuthContext";
+
+function initiales(nom?: string | null): string {
+  const n = (nom || "").trim();
+  if (!n) return "EC";
+  const mots = n.split(/\s+/).filter(Boolean);
+  return (mots.length >= 2 ? mots[0]![0]! + mots[1]![0]! : n.slice(0, 2)).toUpperCase();
+}
 
 export function ProfilPage() {
   const { claims, client, seDeconnecter } = useAuth();
@@ -45,66 +39,69 @@ export function ProfilPage() {
   }, [charger]);
 
   return (
-    <IonPage>
-      <IonHeader>
-        <IonToolbar><IonTitle>Profil</IonTitle></IonToolbar>
-      </IonHeader>
-      <IonContent className="ion-padding">
-        <div style={{ textAlign: "center", padding: "18px 0 8px" }}>
-          <div
-            style={{
-              width: 76, height: 76, margin: "0 auto 12px", borderRadius: "50%",
-              background: "var(--eco-grad)", display: "grid", placeItems: "center",
-              fontFamily: "Sora, sans-serif", fontWeight: 800, fontSize: 28, color: "#fff",
-              boxShadow: "0 10px 26px rgba(242,106,27,.35)",
-            }}
-          >
-            {(claims?.nom || "C").trim().slice(0, 2).toUpperCase()}
+    <EcranClient salutation="Mon compte" titre="Profil" onRefresh={estClient ? charger : undefined}>
+      {/* Carte d'identité */}
+      <section className="hero-c sheen" style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <span className="av" style={{ width: 60, height: 60, borderRadius: 18, fontSize: 20 }}>
+          {initiales(claims?.nom)}
+        </span>
+        <div className="grow">
+          <div style={{ font: "600 20px var(--f-d)" }}>{claims?.nom || "Client"}</div>
+          <div className="t2" style={{ fontSize: 13, textTransform: "capitalize" }}>
+            {claims?.role}{claims?.ville_nom ? ` · ${claims.ville_nom}` : ""}
           </div>
-          <h2 style={{ margin: 0, fontWeight: 800 }}>{claims?.nom || "Client"}</h2>
-          <p style={{ margin: "2px 0 0", opacity: 0.55, textTransform: "capitalize" }}>
-            {claims?.role}
-            {claims?.ville_nom ? ` · ${claims.ville_nom}` : ""}
-          </p>
         </div>
+      </section>
 
-        {!estClient && (
-          <IonNote color="warning" style={{ display: "block", padding: "0 16px 12px" }}>
+      {!estClient && (
+        <div className="alert or">
+          <span className="tile"><i className="ic i-warn" /></span>
+          <div className="grow t2" style={{ fontSize: 13 }}>
             Ce compte n'est pas un compte client : certaines fonctions peuvent être indisponibles.
-          </IonNote>
-        )}
-
-        {estClient && (
-          <IonList inset>
-            <IonListHeader><IonLabel>Mes absences signalées</IonLabel></IonListHeader>
-            {chargement ? (
-              <div style={{ textAlign: "center", padding: 16 }}><IonSpinner name="crescent" /></div>
-            ) : erreur ? (
-              <IonItem><IonNote color="danger">{erreur}</IonNote></IonItem>
-            ) : absences.length === 0 ? (
-              <IonItem><IonNote color="medium">Aucune absence signalée.</IonNote></IonItem>
-            ) : (
-              absences.map((a) => (
-                <IonItem key={a.id}>
-                  <IonLabel>
-                    <h3>{a.debut} → {a.fin}</h3>
-                    {a.motif && <p>{a.motif}</p>}
-                  </IonLabel>
-                  <IonBadge slot="end" color={a.confirmee ? "success" : "warning"}>
-                    {a.confirmee ? "appliquée" : "en attente"}
-                  </IonBadge>
-                </IonItem>
-              ))
-            )}
-          </IonList>
-        )}
-
-        <div className="ion-padding">
-          <IonButton expand="block" color="danger" fill="outline" onClick={() => void seDeconnecter()}>
-            Se déconnecter
-          </IonButton>
+          </div>
         </div>
-      </IonContent>
-    </IonPage>
+      )}
+
+      {estClient && (
+        <>
+          <div className="row sp">
+            <h3 style={{ fontSize: 17 }}>Mes absences signalées</h3>
+            <small className="t3">{absences.length}</small>
+          </div>
+
+          {chargement ? (
+            <div style={{ textAlign: "center", padding: 16 }}><IonSpinner name="crescent" /></div>
+          ) : erreur ? (
+            <div className="alert rose"><div className="grow t2" style={{ fontSize: 13 }}>{erreur}</div></div>
+          ) : absences.length === 0 ? (
+            <div className="card col" style={{ gap: 8, alignItems: "center", textAlign: "center" }}>
+              <span className="tile vio"><i className="ic i-calx" /></span>
+              <p className="t2" style={{ fontSize: 13 }}>Aucune absence signalée.</p>
+            </div>
+          ) : (
+            <div className="card" style={{ padding: 0 }}>
+              <div className="list" style={{ padding: "0 16px" }}>
+                {absences.map((a) => (
+                  <div className="li" key={a.id}>
+                    <span className="tile vio"><i className="ic i-calx" /></span>
+                    <div className="grow">
+                      <b style={{ display: "block" }}>{a.debut} → {a.fin}</b>
+                      {a.motif && <div className="t3" style={{ fontSize: 12 }}>{a.motif}</div>}
+                    </div>
+                    <span className={a.confirmee ? "chip ok" : "chip warn"}>
+                      {a.confirmee ? "appliquée" : "en attente"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      <button type="button" className="btn danger" style={{ width: "100%", justifyContent: "center", marginTop: 8 }} onClick={() => void seDeconnecter()}>
+        <i className="ic i-logout" />Se déconnecter
+      </button>
+    </EcranClient>
   );
 }

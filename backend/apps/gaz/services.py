@@ -117,6 +117,27 @@ def creer_commande(*, utilisateur_client, domicile_id, format: str, quantite: in
         if abonnement is None:
             raise ErreurMetier("Un abonnement de collecte actif est requis pour commander du gaz.")
 
+        # Une seule commande de gaz « en cours de traitement » par domicile : tant qu'une
+        # commande n'est ni livrée ni annulée (en attente de paiement, à livrer ou en cours),
+        # le client ne peut pas en passer une autre pour ce domicile. Le verrou de ligne du
+        # domicile pris ci-dessus sérialise deux créations simultanées, ce qui empêche aussi
+        # le doublon en cas de double-tap ou de requêtes concurrentes.
+        if (
+            CommandeGaz.objects.filter(domicile=domicile)
+            .filter(
+                statut__in=(
+                    StatutCommande.EN_ATTENTE_PAIEMENT,
+                    StatutCommande.A_LIVRER,
+                    StatutCommande.EN_COURS,
+                )
+            )
+            .exists()
+        ):
+            raise ErreurConflit(
+                "Une commande de gaz est déjà en cours pour ce domicile. "
+                "Attendez sa livraison (ou son annulation) avant d'en passer une autre."
+            )
+
         # 1re commande de gaz de ce domicile (toutes périodes, hors annulées) → fournit la bouteille.
         premiere_gaz = not (
             CommandeGaz.objects.filter(domicile=domicile)

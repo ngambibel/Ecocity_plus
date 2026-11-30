@@ -8,6 +8,7 @@ from apps.gaz.models import CommandeGaz, DepotPartenaire
 def commande_resume(c: CommandeGaz) -> dict:
     return {
         "id": str(c.pk),
+        "domicile_id": str(c.domicile_id),
         "format": c.format,
         "format_libelle": c.get_format_display(),
         "quantite": c.quantite,
