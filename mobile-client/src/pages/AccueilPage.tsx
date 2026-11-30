@@ -186,8 +186,6 @@ export function AccueilPage() {
           <div className="qa">
             <button
               type="button"
-              className="cardbtn"
-              style={{ border: "none", background: "var(--s1)" }}
               disabled={!principal || Object.keys(principal.montants).length === 0}
               onClick={() => principal && setCible({ domicile_id: principal.domicile_id, repere: principal.repere, montants: principal.montants, origine: "bouton" })}
             >
@@ -196,8 +194,6 @@ export function AccueilPage() {
             <Link to="/scanner"><span className="tile amb"><i className="ic i-qr" /></span>Scanner</Link>
             <button
               type="button"
-              className="cardbtn"
-              style={{ border: "none", background: "var(--s1)" }}
               disabled={!principal}
               onClick={() => principal && setAbsence({ domicile_id: principal.domicile_id, repere: principal.repere })}
             >

@@ -141,6 +141,35 @@ button.cardbtn:disabled {
   text-decoration: none;
 }
 
+/* Actions rapides de l'accueil : <a> ET <button> stylés pareil, pour que la tuile
+   (icône) soit parfaitement centrée dans chaque case, quel que soit l'élément. */
+.qa a,
+.qa button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 6px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--s1);
+  color: var(--tx);
+  font: 500 11.5px var(--f-b);
+  text-align: center;
+  cursor: pointer;
+}
+.qa a .tile,
+.qa button .tile {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+.qa button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Calendrier Programme : états non prévus par les maquettes (collecte manquée, absence). */
 .cal .miss {
   box-shadow: inset 0 0 0 1.5px rgba(255, 92, 122, 0.6);
