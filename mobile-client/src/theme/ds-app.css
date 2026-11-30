@@ -61,8 +61,13 @@ ion-content.eco-screen {
   font-family: inherit;
 }
 .ecotab .tab .ic {
-  width: 21px;
-  height: 21px;
+  width: 23px;
+  height: 23px;
+}
+/* Barre icônes seules : les libellés sont masqués (gardés pour les lecteurs d'écran
+   via aria-label sur les boutons) afin que tout tienne sur une seule ligne. */
+.ecotab .tab b {
+  display: none;
 }
 .ecotab .tab.on {
   color: var(--or2);

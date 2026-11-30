@@ -1,23 +1,27 @@
 import { IonInput, IonSelect, IonSelectOption } from "@ionic/react";
 import { useMemo, useState } from "react";
 
-import { composerE164, PAYS, PAYS_DEFAUT } from "../data/telephone";
+import { composerE164, decomposerE164, PAYS, PAYS_DEFAUT } from "../data/telephone";
 
 /**
  * Champ téléphone intelligent : sélecteur de pays (drapeau + indicatif) + numéro local.
  * L'utilisateur ne saisit PAS l'indicatif ; le composant émet l'E.164 complet via `onChange`.
+ * `defaultE164` prérenseigne le pays et le numéro (ex. numéro du compte).
  */
 export function ChampTelephone({
   onChange,
   disabled,
   label = "Téléphone",
+  defaultE164,
 }: {
   onChange: (e164: string) => void;
   disabled?: boolean;
   label?: string;
+  defaultE164?: string | null;
 }) {
-  const [iso, setIso] = useState(PAYS_DEFAUT.iso);
-  const [local, setLocal] = useState("");
+  const depart = useMemo(() => decomposerE164(defaultE164), [defaultE164]);
+  const [iso, setIso] = useState(depart.iso);
+  const [local, setLocal] = useState(depart.local);
 
   const pays = useMemo(() => PAYS.find((p) => p.iso === iso) ?? PAYS_DEFAUT, [iso]);
 

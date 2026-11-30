@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
@@ -21,6 +22,7 @@ from apps.clients.api.serializers import (
     paiement_resume,
 )
 from apps.clients.services import domiciles_du_compte, resoudre_qr_pour_compte
+from apps.comptes.models import valider_e164
 from apps.comptes.permissions import EstAgent, EstClient
 from apps.core.dates import aujourdhui
 from apps.core.exceptions import ErreurIntrouvable, ErreurValidation
@@ -364,9 +366,19 @@ class RenouvelerView(APIView):
         if operateur not in Operateur.values:
             raise ErreurValidation("Opérateur invalide (mtn ou orange).")
 
+        # Numéro à débiter : saisi par le client (il peut payer avec un autre numéro que
+        # celui de son compte) ; à défaut, le numéro du compte. Validé au format E.164.
+        payeur = (request.data.get("payeur") or "").strip() or request.user.telephone
+        try:
+            valider_e164(payeur)
+        except DjangoValidationError as exc:
+            raise ErreurValidation(
+                "Numéro de paiement invalide (format international, ex. +2376XXXXXXXX)."
+            ) from exc
+
         origine = request.data.get("origine") or "bouton"
         paiement, _resultat = initier_paiement_mobile(
-            domicile=domicile, duree_mois=duree, payeur=request.user.telephone,
+            domicile=domicile, duree_mois=duree, payeur=payeur,
             operateur=operateur, origine=origine if origine in {"bouton", "scan_qr"} else "bouton",
         )
         return Response(

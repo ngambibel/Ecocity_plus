@@ -39,3 +39,14 @@ export function composerE164(indicatif: string, local: string): string {
   const n = normaliserLocal(local);
   return n ? `+${indicatif}${n}` : "";
 }
+
+/** Décompose un E.164 en pays + numéro local (pour préremplir un champ téléphone).
+ * Essaie les indicatifs connus du plus long au plus court ; repli sur le pays par défaut. */
+export function decomposerE164(e164: string | null | undefined): { iso: string; local: string } {
+  const sansPlus = (e164 || "").replace(/[^\d]/g, "");
+  const pays = [...PAYS]
+    .sort((a, b) => b.indicatif.length - a.indicatif.length)
+    .find((p) => sansPlus.startsWith(p.indicatif));
+  if (pays) return { iso: pays.iso, local: sansPlus.slice(pays.indicatif.length) };
+  return { iso: PAYS_DEFAUT.iso, local: sansPlus };
+}

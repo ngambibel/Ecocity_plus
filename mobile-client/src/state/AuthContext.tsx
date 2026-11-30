@@ -21,11 +21,14 @@ import { initialiserPush } from "../native/push";
 import { programmerRappelsLocaux } from "../native/rappels";
 
 const CLE_JETONS = "ecocity.client.jetons";
+const CLE_TEL = "ecocity.client.telephone";
 
 interface AuthValeur {
   pret: boolean;
   connecte: boolean;
   claims: ClaimsJeton | null;
+  /** Numéro de téléphone du compte (mémorisé à la connexion) — ex. pour préremplir le payeur. */
+  telephone: string | null;
   client: EcoCityClient;
   seConnecter: (telephone: string, motDePasse: string) => Promise<void>;
   seDeconnecter: () => Promise<void>;
@@ -36,6 +39,7 @@ const AuthContext = createContext<AuthValeur | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [pret, setPret] = useState(false);
   const [claims, setClaims] = useState<ClaimsJeton | null>(null);
+  const [telephone, setTelephone] = useState<string | null>(null);
 
   const clientRef = useRef<EcoCityClient>();
   if (!clientRef.current) {
@@ -59,6 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const jetons = JSON.parse(brut) as JetonsAuth;
           client.restaurer(jetons);
           setClaims(lireClaims(jetons.access));
+          const tel = await lire(CLE_TEL);
+          if (!annule && tel) setTelephone(tel);
         } catch {
           /* jetons illisibles */
         }
@@ -84,15 +90,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pret,
       connecte: claims !== null,
       claims,
+      telephone,
       client,
-      seConnecter: async (telephone, motDePasse) => {
-        await client.obtenirJetons(telephone, motDePasse);
+      seConnecter: async (tel, motDePasse) => {
+        await client.obtenirJetons(tel, motDePasse);
+        setTelephone(tel);
+        void ecrire(CLE_TEL, tel);
       },
       seDeconnecter: async () => {
         client.deconnecter();
+        setTelephone(null);
+        void effacer(CLE_TEL);
       },
     }),
-    [pret, claims, client],
+    [pret, claims, telephone, client],
   );
 
   return <AuthContext.Provider value={valeur}>{children}</AuthContext.Provider>;

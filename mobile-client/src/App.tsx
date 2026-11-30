@@ -46,22 +46,22 @@ function BarreOnglets() {
   const actif = (prefixe: string) => (pathname.startsWith(prefixe) ? "tab on" : "tab");
   return (
     <nav className="ecotab" aria-label="Navigation principale">
-      <button type="button" className={actif("/accueil")} onClick={aller("/accueil")}>
+      <button type="button" className={actif("/accueil")} onClick={aller("/accueil")} aria-label="Accueil">
         <i className="ic i-home" />
         <b>Accueil</b>
       </button>
-      <button type="button" className={actif("/programme")} onClick={aller("/programme")}>
+      <button type="button" className={actif("/programme")} onClick={aller("/programme")} aria-label="Programme">
         <i className="ic i-cal" />
         <b>Programme</b>
       </button>
       <button type="button" className="fab" onClick={aller("/scanner")} aria-label="Scanner le QR">
         <i className="ic i-qr" />
       </button>
-      <button type="button" className={actif("/historique")} onClick={aller("/historique")}>
+      <button type="button" className={actif("/historique")} onClick={aller("/historique")} aria-label="Paiements">
         <i className="ic i-wallet" />
         <b>Paiements</b>
       </button>
-      <button type="button" className={actif("/profil")} onClick={aller("/profil")}>
+      <button type="button" className={actif("/profil")} onClick={aller("/profil")} aria-label="Profil">
         <i className="ic i-user" />
         <b>Profil</b>
       </button>

@@ -182,6 +182,8 @@ export interface RenouvellementEntree {
   domicile_id: string;
   duree_mois: number;
   operateur: Operateur;
+  /** Numéro Mobile Money à débiter (E.164). Si omis, le serveur débite le numéro du compte. */
+  payeur?: string;
   origine?: "bouton" | "scan_qr";
 }
 

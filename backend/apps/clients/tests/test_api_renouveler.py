@@ -72,6 +72,45 @@ def test_renouveler_initie_un_paiement_en_attente(zone):
     assert any(p["reference"] == ref for p in rh.data)
 
 
+def test_renouveler_sans_payeur_debite_le_numero_du_compte(zone):
+    dom = _domicile_abonne("+237655000111")
+    api = _api("+237655000111")
+    r = api.post(
+        "/api/v1/moi/renouveler/",
+        {"domicile_id": str(dom.pk), "duree_mois": 1, "operateur": Operateur.MTN},
+        format="json",
+    )
+    assert r.status_code == 201
+    p = Paiement.objects.get(reference_interne=r.data["reference"])
+    assert p.payeur == "+237655000111"  # défaut : numéro du compte
+
+
+def test_renouveler_avec_numero_payeur_saisi(zone):
+    """Le client peut payer avec un autre numéro que celui de son compte : c'est lui qui est débité."""
+    dom = _domicile_abonne("+237655000111")
+    api = _api("+237655000111")
+    r = api.post(
+        "/api/v1/moi/renouveler/",
+        {"domicile_id": str(dom.pk), "duree_mois": 1, "operateur": Operateur.MTN, "payeur": "+237699111222"},
+        format="json",
+    )
+    assert r.status_code == 201
+    p = Paiement.objects.get(reference_interne=r.data["reference"])
+    assert p.payeur == "+237699111222"  # le numéro saisi est bien celui débité
+
+
+def test_renouveler_numero_payeur_invalide_refuse(zone):
+    dom = _domicile_abonne("+237655000111")
+    api = _api("+237655000111")
+    r = api.post(
+        "/api/v1/moi/renouveler/",
+        {"domicile_id": str(dom.pk), "duree_mois": 1, "operateur": Operateur.MTN, "payeur": "abc"},
+        format="json",
+    )
+    assert r.status_code == 400
+    assert Paiement.objects.count() == 0
+
+
 def test_renouveler_operateur_invalide_refuse(zone):
     dom = _domicile_abonne("+237655000111")
     api = _api("+237655000111")
