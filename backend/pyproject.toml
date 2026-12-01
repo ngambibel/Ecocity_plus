@@ -1,3 +1,11 @@
+[build-system]
+# Épingle le backend de build : sans ça, pip tire le setuptools le plus récent de
+# PyPI, dont la découverte « flat-layout » refuse de construire le wheel car
+# backend/ a plusieurs dossiers de premier niveau (apps, config, static, templates).
+# C'est ce qui faisait échouer le job CI « backend » (pip install .[dev]).
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "ecocity-backend"
 version = "0.1.0"
@@ -32,6 +40,11 @@ dependencies = [
     "pillow>=10.3",
     "packaging>=24.0",  # requis par kombu (transport Redis)
 ]
+
+[tool.setuptools.packages.find]
+# Les packages Python réels du backend ; exclut static/, templates/, tests/ de
+# l'auto-découverte pour lever l'ambiguïté « flat-layout » de setuptools.
+include = ["apps*", "config*"]
 
 [project.optional-dependencies]
 dev = [
